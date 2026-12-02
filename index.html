@@ -73,6 +73,17 @@ h2 small{font-weight:400}
 .wt{font-family:"Noto Serif Thai",serif;color:var(--mute);font-size:.95em}.wl .wt{color:inherit}.sep{color:var(--mute)}
 button.wl{min-height:30px}
 .fx{font-family:"Noto Serif Thai",serif}.rom{color:var(--mute);font-size:.9em;font-style:italic}
+.hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.rt-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
+.rt-tools input[type=search]{flex:1;min-width:180px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.rt-tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--robe)}
+.rt-tools label{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
+.rt-g{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 4px;margin:14px 0 0;font:600 15px "Noto Sans Thai",sans-serif;color:var(--robe);border-bottom:2px solid var(--leaf2)}
+.rv .unc{color:var(--mute);font-style:italic}
+.cand{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 14px;font-size:15px}
+.cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
+header{flex-wrap:wrap}h1{white-space:nowrap}
+@media(max-width:600px){.hbtns .btn{font-size:14px;padding:0 10px;min-height:40px}}
 .acts{margin-left:auto;display:flex;gap:2px}
 .ib{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mute);cursor:pointer}
 .ib:hover{background:var(--card)}.ib svg{width:21px;height:21px}.ib[aria-pressed=true]{color:var(--saff)}
@@ -116,7 +127,7 @@ footer a{color:var(--saff)}
 <div class="wrap">
   <header>
     <h1>พจนานุกรมบาลี</h1>
-    <button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button>
+    <span class="hbtns"><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button></span>
   </header>
 
   <div class="leaf">
@@ -298,8 +309,8 @@ async function loadThaiSources(only) {
 }
 async function boot() {
   loadThai(); loadThaiSources();
-  fetchJSON('data/th-roots.json').then(x => { thRoots = x; search(true); }).catch(() => {});
-  fetchJSON('data/dpd-root-gloss.json').then(x => { rootGloss = x; search(true); }).catch(() => {});
+  fetchJSON('data/th-roots.json').then(x => { thRoots = x; rootCache.clear(); search(true); }).catch(() => {});
+  fetchJSON('data/dpd-root-gloss.json').then(x => { rootGloss = x; rootCache.clear(); search(true); }).catch(() => {});
   try {
     const core = await fetchJSON('data/dpd-core.json', 16.6e6, (g, t) => {
       $('#prog').style.width = Math.min(100, g / t * 100) + '%';
@@ -594,9 +605,15 @@ let thRoots = null;   // Thai root meanings from the dhatu app (ธาตุป�
 let rootGloss = null; // DPD dhātupāṭha glosses per root (bold = sense of this homonym), e.g. √sam 2 -> khede, nirodhe
 // Pick the Thai entries for THIS root: their Pali gloss (e.g. เขเท) must match DPD's dhātupāṭha gloss (khede).
 // Only when DPD has a single root of that form may we fall back to matching the gaṇa alone. Otherwise show nothing rather than a wrong root.
-function rootMeaningTh(rk) {
+const rootCache = new Map();
+function rootMatch(rk) {
   if (!thRoots || !rootGloss) return null;
-  const { use } = P.matchRoot(rk, dpd.roots, thRoots, rootGloss);
+  if (!rootCache.has(rk)) rootCache.set(rk, P.matchRoot(rk, dpd.roots, thRoots, rootGloss));
+  return rootCache.get(rk);
+}
+function rootMeaningTh(rk) {
+  const mr = rootMatch(rk); if (!mr) return null;
+  const { use } = mr;
   if (!use.length) return null;
   // merge the glosses of the matching entries into one list without repeats
   const seen = new Set(), th = [], pali = [];
@@ -607,11 +624,47 @@ function rootMeaningTh(rk) {
   return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', ') };
 }
 function rootLine(rk, root) {
-  const m = rootMeaningTh(rk, root && root[1]);
+  const m = rootMeaningTh(rk), mr = rootMatch(rk);
+  const unsure = !m && mr && mr.cands.length;
   return rootChip(rk, true) + (m ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
     (root ? ` <span class="sep">·</span> ${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` (${esc(P.romanToThai(root[2]))})` : ''}` : '') +
-    ` <span class="rom">[${esc(rk)}${root ? ' · ' + esc(root[0]) : ''}]</span>`;
+    ` <span class="rom">[${esc(rk)}${root ? ' · ' + esc(root[0]) : ''}]</span>` +
+    (unsure ? `<br><button type="button" class="wl how" data-root="${esc(rk)}">ความหมายไทยยังไม่ยืนยัน · ดูรายการในตารางธาตุ</button>` : '');
 }
+// The Thai entries found for a root that could not be matched for sure, shown for reference only
+function candHtml(rk) {
+  const mr = rootMatch(rk); if (!mr || !mr.cands.length || mr.use.length) return '';
+  const seen = new Set(), items = mr.cands.filter(e => { const k = e[0] + e[1] + e[2]; if (seen.has(k)) return false; seen.add(k); return true; });
+  return `<div class="cand"><b>ความหมายไทยยังไม่ยืนยัน</b> — รายการในฐานข้อมูลธาตุไทยที่มีรูปเดียวกัน ยังไม่แน่ใจว่าตรงกับธาตุนี้ใน DPD:
+    <ul>${items.slice(0, 8).map(e => `<li>${esc(e[4])} [${esc(e[0])}] ${esc(e[2])} <span class="wt">(${esc(e[1])})</span></li>`).join('')}</ul></div>`;
+}
+let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'roots'} or {k:'root', rk}
+// leaving a table/root page: typing in the search box, or tapping a word, a history chip or the back to search
+document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-h]')) view = null; }, true);
+function rootsTable() {
+  view = { k: 'roots' }; setMode('fwd'); $('#conv').textContent = '';
+  const groups = {};
+  for (const rk of Object.keys(dpd.roots)) { const g = dpd.roots[rk][1] || '?'; (groups[g] = groups[g] || []).push(rk); }
+  const f = rtFilter.trim().toLowerCase(), fr = P.isThai(f) ? P.thaiToRoman(f) : f;
+  let shown = 0;
+  const body = Object.keys(groups).sort().map(g => {
+    const list = groups[g].map(rk => ({ rk, th: rootThai(rk), m: rootMeaningTh(rk), n: (dpd.rootIds().get(rk) || []).length }))
+      .filter(x => (!rtUnsure || !x.m) && (!f || x.th.includes(f) || x.rk.includes(fr) || (x.m && x.m.th.includes(f)) || dpd.roots[x.rk][0].toLowerCase().includes(f)))
+      .sort((a, b) => a.th.localeCompare(b.th, 'th'));
+    shown += list.length;
+    if (!list.length) return '';
+    return `<div class="rt-g">${esc(ROOT_GROUP[g] || g)} <small>${list.length}</small></div>` + list.map(x =>
+      `<button type="button" class="rv" data-root="${esc(x.rk)}"><span><b>${esc(x.th)}</b><span class="ro">${esc(x.rk)}</span></span><span class="how">${x.n} คำ</span>
+        <span class="g">${x.m ? esc(x.m.th) : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
+  }).join('');
+  $('#out').innerHTML = `<h2>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></h2>
+    <div class="rt-tools"><input id="rtq" type="search" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
+    <label><input type="checkbox" id="rtu" ${rtUnsure ? 'checked' : ''}> เฉพาะที่ยังไม่มีความหมายไทย</label></div>
+    <p class="empty">ความหมายไทยมาจากฐานข้อมูลธาตุของ Pali Dhatu App แสดงเฉพาะที่นิยามบาลีหรือคณะตรงกับ DPD แตะที่ธาตุเพื่อดูคำทั้งหมดที่มาจากธาตุนั้น</p>` + body;
+  const q = $('#rtq'); q.addEventListener('input', () => { rtFilter = q.value; const pos = q.selectionStart; rootsTable(); const n = $('#rtq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
+  $('#rtu').addEventListener('change', e => { rtUnsure = e.target.checked; rootsTable(); });
+}
+$('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
 const rootThai = rk => '√' + P.romanToThai(rk.replace(/^√/, '').replace(/\s+\d+$/, ''));
 function rootChip(rk, thaiOnly) {
   rk = rk.trim();
@@ -622,17 +675,20 @@ function rootChip(rk, thaiOnly) {
   return key || dpd.rootIds().has(rk) ? `<button type="button" class="wl" data-root="${esc(rk)}">${inner}</button>` : `<span class="wn">${inner}</span>`;
 }
 function rootView(rk) {
+  view = { k: 'root', rk };
   const ids = dpd.rootIds().get(rk) || [], r = dpd.roots[rk] || dpd.roots[rk.replace(/\s+\d+$/, '')];
   $('#conv').textContent = '';
   const m = rootMeaningTh(rk, r && r[1]);
-  $('#out').innerHTML = `<h2>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></h2>` +
+  $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></h2>` + candHtml(rk) +
     ids.slice(0, 400).map(i => { const l = dpd.get(i, 'lemma_1'), c = P.cleanLemma(l);
       return `<button type="button" class="rv" data-s="${esc(c)}"><span><b>${esc(dpd.lemmaThai(i))}</b><span class="ro">${esc(l)}</span></span>
         <span class="pos">${esc(POS_TH[dpd.get(i, 'pos')] || dpd.get(i, 'pos'))}</span><span class="g" lang="en">${esc(dpd.get(i, 'meaning'))}</span></button>`; }).join('') +
     (ids.length > 400 ? `<p class="empty">แสดง 400 คำแรก</p>` : '');
-  window.scrollTo({ top: 0 });
 }
-$('#out').addEventListener('click', e => { const b = e.target.closest('[data-root]'); if (!b) return; e.stopPropagation(); rootView(b.dataset.root); }, true);
+$('#out').addEventListener('click', e => {
+  if (e.target.id === 'backRoots') { e.stopPropagation(); rootsTable(); window.scrollTo({ top: 0 }); return; }
+  const b = e.target.closest('[data-root]'); if (!b) return; e.stopPropagation(); rootView(b.dataset.root); window.scrollTo({ top: 0 });
+}, true);
 
 /* Pali words inside an entry: show Thai script beside the roman, and link the ones that are DPD headwords */
 function wordChip(w, noLink, thaiOnly) {
@@ -683,6 +739,7 @@ function entry(h) {
 
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
+  if (view && force) { view.k === 'roots' ? rootsTable() : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
   if (autoMode && q.trim()) { const want = looksThaiWord(q) ? 'rev' : 'fwd'; if (want !== mode && (want === 'rev' || P.isThai(q))) setMode(want, true); }
@@ -711,7 +768,7 @@ function search(force) {
   out.innerHTML = html;
 }
 
-let t, ht; $('#q').addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
+let t, ht; $('#q').addEventListener('input', () => { view = null; clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ht); addHistory($('#q').value); $('#q').blur(); } });
 $('#out').addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-root],[data-h]')) setTimeout(() => addHistory($('#q').value), 0); });
 $('#out').addEventListener('click', e => {
@@ -724,10 +781,10 @@ document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click
 }));
 
 search(); boot();
-window.paliDebug = { rootMeaning: rk => rootMeaningTh(rk, dpd.roots[rk] && dpd.roots[rk][1]), roots: () => Object.keys(dpd.roots) };   // for testing in the browser console
+window.paliDebug = { rootMeaning: rk => rootMeaningTh(rk), roots: () => Object.keys(dpd.roots) };   // for testing in the browser console
 
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-$('#ver').textContent = 'เวอร์ชัน 1.0.3';
+$('#ver').textContent = 'เวอร์ชัน 1.1';
 }
 </script>
 </body>
