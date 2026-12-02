@@ -628,12 +628,15 @@ function rootMeaningTh(rk) {
     for (let w of e[2].split(/[,;]/)) { w = w.trim().replace(/^['"]+|['".]+$/g, ''); if (w && !seen.has(w)) { seen.add(w); th.push(w); } }
     for (let w of e[1].split(/[,;]/)) { w = w.trim(); if (w && !pali.includes(w)) pali.push(w); }
   }
-  return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', ') };
+  // the root as Thai textbooks name it, when that differs from the DPD spelling (กขิ for √kaṅkh, คมุ for √gam)
+  const plain = rootThai(rk).slice(1).replace(/\u0E3A$/, ''), forms = [...new Set(use.map(e => e[4]))].filter(f => f !== plain);
+  return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', '), forms };
 }
 function rootLine(rk, root) {
   const m = rootMeaningTh(rk), mr = rootMatch(rk);
   const unsure = !m && mr && mr.cands.length;
-  return rootChip(rk, true) + (m ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
+  return rootChip(rk, true) + (m && m.forms.length ? ` <span class="wt">(${esc(m.forms.join(', '))} ธาตุ)</span>` : '') +
+    (m ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
     (root ? ` <span class="sep">·</span> ${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` (${esc(P.romanToThai(root[2]))})` : ''}` : '') +
     ` <span class="rom">[${esc(rk)}${root ? ' · ' + esc(root[0]) : ''}]</span>` +
     (unsure ? `<br><button type="button" class="wl how" data-root="${esc(rk)}">ความหมายไทยยังไม่ยืนยัน · ดูรายการในตารางธาตุ</button>` : '');
@@ -809,7 +812,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.1.3';
+$('#ver').textContent = 'เวอร์ชัน 1.1.4';
 }
 </script>
 </body>

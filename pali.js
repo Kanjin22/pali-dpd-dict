@@ -195,6 +195,12 @@
         const at = pos.map(([st], i) => mine.includes(st) ? i : -1).filter(i => i >= 0);
         const segs = e[2].split(';').map(x => x.trim()).filter(Boolean);
         if (at.length && pos.length > 1 && pos.length === segs.length) { use.push([e[0], e[1], at.map(i => segs[i]).join('; '), e[3], e[4], e[5]]); how = 'แยกจากนิยามสมาส'; }
+        // by elimination: two homonyms, a gloss of two senses, and the other homonym claims the first part
+        // (กงฺข "อิจฺฉาสํสเย" = ปรารถนา; สงสัย -> √kaṅkh 1 wish takes อิจฺฉา, so สํสย "สงสัย" is √kaṅkh 2 doubt)
+        else if (!at.length && homs.length === 2 && segs.length === 2 && pos.length === 1 && pos[0][1] === 0) {
+          const other = homs.find(k => k !== rk), otherStems = (GL[other] || []).map(stem);
+          if (otherStems.includes(pos[0][0])) { use.push([e[0], e[1], segs[1], e[3], e[4], 'ตัดส่วนที่เป็นของ ' + other]); how = 'แยกจากนิยามสมาส'; }
+        }
       }
     }
     if (!use.length && homs.length === 1) { use = cand.filter(e => e[0] === GS[grp]); if (use.length) how = 'คณะตรง (ธาตุเดียว)'; }
