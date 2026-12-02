@@ -74,6 +74,7 @@ h2 small{font-weight:400}
 .wt{font-family:"Noto Serif Thai",serif;color:var(--mute);font-size:.95em}.wl .wt{color:inherit}.sep{color:var(--mute)}
 button.wl{min-height:30px}
 .fx{font-family:"Noto Serif Thai",serif}.rom{color:var(--mute);font-size:.9em;font-style:italic}
+[hidden]{display:none!important}
 .linebar{background:color-mix(in srgb,var(--saff) 14%,var(--bg));border:1px solid var(--saff);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .linebar .btn{display:inline-flex;align-items:center;text-decoration:none}
 .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
@@ -813,7 +814,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.1.5';
+$('#ver').textContent = 'เวอร์ชัน 1.1.6';
 }
 </script>
 </body>
