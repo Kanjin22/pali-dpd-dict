@@ -163,6 +163,46 @@
     }
   }
 
-  const api = { thaiToRoman, romanToThai, exampleToThai, isThai, fold, cleanLemma, DPD };
+  /* Match a DPD root (e.g. "√car 2") with entries of the Thai root database (keys like "จร", "คมุ", "ลพิ").
+     roots: DPD roots {rk: [meaning, group, sign]}, TH: Thai roots {form: [[gaṇa, pali gloss, thai meaning, source]]},
+     GL: DPD dhātupāṭha gloss words {rk: [...]}. Returns {use: [[gaṇa, pali, thai, source, form]], how, cands}. */
+  const GS = { 1: 'ภู', 2: 'รุธ', 3: 'ทิว', 4: 'สุ', 5: 'กี', 6: 'คห', 7: 'ตน', 8: 'จุร' };
+  function matchRoot(rk, roots, TH, GL) {
+    const grp = roots[rk] ? roots[rk][1] : '', bare = rk.replace(/^√/, '').replace(/\s+\d+$/, '');
+    // spellings Thai books use for the same root: ḍah = ทห, lamb = ลพิ (nasal shown by the ิ marker), ādā = ทา with อา
+    const forms = new Map();
+    const addForm = (r, how, needPrefix) => { const t = romanToThai(r).replace(/ฺ$/, '');
+      for (const k of [t, t + 'ุ', t + 'ู', t + 'ิ', t + 'ี']) if (TH[k] && !forms.has(k)) forms.set(k, { how, needPrefix }); };
+    addForm(bare, '');
+    addForm(bare.replace(/ḍ/g, 'd').replace(/ṭ/g, 't').replace(/ḷ/g, 'l'), 'สะกด ฑ/ฏ/ฬ เป็น ท/ต/ล');
+    const denas = bare.replace(/[ṃṅñṇnm](?=[kgcjṭḍtdpb]h?$)/, '');
+    if (denas !== bare) { const t = romanToThai(denas).replace(/ฺ$/, '') + 'ิ'; if (TH[t] && !forms.has(t)) forms.set(t, { how: 'นิคหิตอาคม (อิ อนุพันธ์)' }); }
+    if (/^ā../.test(bare) && !forms.size) addForm(bare.slice(1), 'อา บทหน้า', 'อา');
+    const cand = [];
+    for (const [k, f] of forms) for (const e of TH[k]) if (!f.needPrefix || e[1].includes(f.needPrefix)) cand.push([e[0], e[1], e[2], e[3], k, f.how]);
+    const g = (GL[rk] || []).map(fold);
+    const near = (a, c) => { if (a === c) return true; const k = Math.min(a.length, c.length) - 2; return k >= 3 && Math.abs(a.length - c.length) <= 3 && a.slice(0, k) === c.slice(0, k); };
+    const words = e => fold(thaiToRoman(e[1]).toLowerCase()).split(/[-\s;,.()]+/).filter(w => w.length >= 4);
+    let use = cand.filter(e => words(e).some(w => g.some(x => near(w, x)))), how = use.length ? 'นิยามบาลีตรง' : '';
+    const base = rk.replace(/\s+\d+$/, ''), homs = Object.keys(roots).filter(k => k.replace(/\s+\d+$/, '') === base);
+    if (!use.length && g.length) {
+      // one Thai entry may join several senses in a compound gloss: จร "คตฺยาจารภกฺเข" = gati + ācāra + bhakkha -> "ไป…; ประพฤติ; กิน"
+      const stem = w => fold(w).slice(0, 3), mine = g.map(stem), all = [...new Set(homs.flatMap(k => (GL[k] || []).map(stem)))];
+      for (const e of cand) {
+        if (e[0] !== GS[grp]) continue;
+        const comp = fold(thaiToRoman(e[1]).toLowerCase()).replace(/[^a-z]/g, '');
+        const pos = all.map(st => [st, comp.indexOf(st)]).filter(([, i]) => i >= 0).sort((a, c) => a[1] - c[1]);
+        const at = pos.map(([st], i) => mine.includes(st) ? i : -1).filter(i => i >= 0);
+        const segs = e[2].split(';').map(x => x.trim()).filter(Boolean);
+        if (at.length && pos.length > 1 && pos.length === segs.length) { use.push([e[0], e[1], at.map(i => segs[i]).join('; '), e[3], e[4], e[5]]); how = 'แยกจากนิยามสมาส'; }
+      }
+    }
+    if (!use.length && homs.length === 1) { use = cand.filter(e => e[0] === GS[grp]); if (use.length) how = 'คณะตรง (ธาตุเดียว)'; }
+    // entries that say the prefix themselves ("มี อา เป็นบทหน้า …") are about this prefixed root even if the gaṇa differs
+    if (!use.length && cand.length && cand.every(e => e[5] === 'อา บทหน้า')) { use = cand; how = 'มีบทหน้าตรงกัน'; }
+    return { use, how, cands: cand, homs };
+  }
+
+  const api = { thaiToRoman, romanToThai, exampleToThai, matchRoot, isThai, fold, cleanLemma, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);

@@ -594,33 +594,9 @@ let thRoots = null;   // Thai root meanings from the dhatu app (ธาตุป�
 let rootGloss = null; // DPD dhātupāṭha glosses per root (bold = sense of this homonym), e.g. √sam 2 -> khede, nirodhe
 // Pick the Thai entries for THIS root: their Pali gloss (e.g. เขเท) must match DPD's dhātupāṭha gloss (khede).
 // Only when DPD has a single root of that form may we fall back to matching the gaṇa alone. Otherwise show nothing rather than a wrong root.
-function rootMeaningTh(rk, group) {
+function rootMeaningTh(rk) {
   if (!thRoots || !rootGloss) return null;
-  const b = rootThai(rk).slice(1).replace(/\u0E3A$/, '');
-  const cand = [b, b + 'ุ', b + 'ู', b + 'ิ', b + 'ี'].flatMap(k => thRoots[k] || []);
-  if (!cand.length) return null;
-  const near = (a, c) => { const k = Math.min(a.length, c.length) - 2; return k >= 4 && Math.abs(a.length - c.length) <= 3 && a.slice(0, k) === c.slice(0, k); };
-  const words = e => P.thaiToRoman(e[1]).toLowerCase().split(/[-\s;,.]+/).filter(w => w.length >= 4);
-  const g = rootGloss[rk] || [];
-  let use = cand.filter(e => words(e).some(w => g.some(x => near(w, x))));
-  const base = rk.replace(/\s+\d+$/, ''), homs = Object.keys(dpd.roots).filter(k => k.replace(/\s+\d+$/, '') === base);
-  if (!use.length && g.length) {
-    // One Thai entry may join several senses in a compound gloss, e.g. จร "คตฺยาจารภกฺเข" = gati + ācāra + bhakkha
-    // with meanings "ไป…; ประพฤติ; กิน". Find each DPD homonym's gloss stem inside the compound (diacritics ignored);
-    // when the parts found match the number of ";" groups in the Thai meaning, take only the group for this root.
-    const stem = w => P.fold(w).slice(0, 3);
-    const mine = g.map(stem);
-    const all = [...new Set(homs.flatMap(k => (rootGloss[k] || []).map(stem)))];
-    for (const e of cand) {
-      if (e[0] !== GROUP_SHORT[group]) continue;
-      const comp = P.fold(P.thaiToRoman(e[1]).toLowerCase()).replace(/[^a-z]/g, '');
-      const pos = all.map(st => [st, comp.indexOf(st)]).filter(([, i]) => i >= 0).sort((a, c) => a[1] - c[1]);
-      const at = pos.map(([st], i) => mine.includes(st) ? i : -1).filter(i => i >= 0);
-      const segs = e[2].split(';').map(x => x.trim()).filter(Boolean);
-      if (at.length && pos.length > 1 && pos.length === segs.length) use.push([e[0], e[1], at.map(i => segs[i]).join('; '), e[3]]);
-    }
-  }
-  if (!use.length && homs.length === 1) use = cand.filter(e => e[0] === GROUP_SHORT[group]);
+  const { use } = P.matchRoot(rk, dpd.roots, thRoots, rootGloss);
   if (!use.length) return null;
   // merge the glosses of the matching entries into one list without repeats
   const seen = new Set(), th = [], pali = [];
@@ -751,7 +727,7 @@ search(); boot();
 window.paliDebug = { rootMeaning: rk => rootMeaningTh(rk, dpd.roots[rk] && dpd.roots[rk][1]), roots: () => Object.keys(dpd.roots) };   // for testing in the browser console
 
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-$('#ver').textContent = 'เวอร์ชัน 1.0.2';
+$('#ver').textContent = 'เวอร์ชัน 1.0.3';
 }
 </script>
 </body>
