@@ -797,8 +797,15 @@ if (/ Line\//i.test(navigator.userAgent) && /^https?:/.test(location.protocol)) 
 search(); boot();
 window.paliDebug = { rootMeaning: rk => rootMeaningTh(rk), roots: () => Object.keys(dpd.roots) };   // for testing in the browser console
 
-if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-$('#ver').textContent = 'เวอร์ชัน 1.1.1';
+if ('serviceWorker' in navigator) {
+  try {
+    // when a new version takes over a page that an older one served, reload once so people see the update straight away
+    const hadOld = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadOld && !reloaded) { reloaded = true; location.reload(); } });
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  } catch (e) {}
+}
+$('#ver').textContent = 'เวอร์ชัน 1.1.2';
 }
 </script>
 </body>
