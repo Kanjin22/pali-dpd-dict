@@ -1,7 +1,7 @@
 """Build the app's DPD data files from a checkout of github.com/digitalpalidictionary/dpd-db
 
 Usage:  python3 build/build_dpd.py <path-to-dpd-db>
-Writes: data/dpd-core.json, data/dpd-examples.json, data/dpd-root-gloss.json (next to this repo's index.html)
+Writes: data/dpd-core.json, data/dpd-examples.json, data/dpd-root-gloss.json, data/dpd-freq.json (next to this repo's index.html)
 Needs only the dpd-db folders db/backup_tsv and db/inflections/templates.
 """
 import csv, glob, json, os, re, sys
@@ -35,7 +35,7 @@ for p in glob.glob(f'{SRC}/inflections/templates/*.tsv'):
 
 CF = ['lemma_1', 'pos', 'grammar', 'meaning', 'meaning_lit', 'construction', 'root_key', 'root_base', 'compound_type',
       'compound_construction', 'sanskrit', 'plus_case', 'stem', 'pattern', 'derived_from', 'synonym', 'antonym', 'notes']
-core, examples = [], []
+core, examples, freq = [], [], []
 for r in rows:
     row = []
     for k in CF:
@@ -50,6 +50,11 @@ for r in rows:
     core.append(row)
     e = [r['source_1'], r['sutta_1'], r['example_1']]
     examples.append(e if any(e) else 0)
+    # how often the headword (with its declensions) occurs in the CST Tipitaka: lets the word splitter prefer common words
+    try:
+        freq.append(sum(json.loads(r['freq_data']).get('CstFreq', [])) if r.get('freq_data') else 0)
+    except Exception:
+        freq.append(0)
 
 used = {r['root_key'] for r in rows}
 roots = {r['root']: [r.get('root_meaning', ''), r.get('root_group', ''), r.get('root_sign', '')]
@@ -76,4 +81,5 @@ def dump(name, obj):
 dump('dpd-core.json', {'fields': CF, 'rows': core, 'roots': roots, 'templates': templates})
 dump('dpd-examples.json', examples)
 dump('dpd-root-gloss.json', gloss)
+dump('dpd-freq.json', freq)
 print(f'{len(core)} headwords, {len(roots)} roots, {len(templates)} inflection templates')
