@@ -1,0 +1,168 @@
+/* Pali script conversion (Thai <-> Roman) and DPD lookup. Works in browser and Node. */
+(function (root) {
+  const TH_C = {'ก':'k','ข':'kh','ค':'g','ฆ':'gh','ง':'ṅ','จ':'c','ฉ':'ch','ช':'j','ฌ':'jh','ญ':'ñ',
+    'ฏ':'ṭ','ฐ':'ṭh','ฑ':'ḍ','ฎ':'ḍ','ฒ':'ḍh','ณ':'ṇ','ต':'t','ถ':'th','ท':'d','ธ':'dh','น':'n',
+    'ป':'p','ผ':'ph','พ':'b','ภ':'bh','ม':'m','ย':'y','ร':'r','ล':'l','ฬ':'ḷ','ว':'v','ส':'s','ห':'h'};
+  const TH_V = {'า':'ā','ิ':'i','ี':'ī','ุ':'u','ู':'ū','ึ':'iṃ'};   // ึ = ิ + ํ (สึ = siṃ)
+  const TH_PRE = {'เ':'e','โ':'o'};
+  const PHINTHU = 'ฺ', NIK = 'ํ';
+  const isThai = s => /[฀-๿]/.test(s);
+
+  function thaiToRoman(s) {
+    s = s.normalize('NFC').replace(/[​-‍﻿\s]+/g, ' ').replace(/ำ/g, 'ํา');
+    let out = '', pre = '';
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (TH_PRE[ch]) { pre = TH_PRE[ch]; continue; }
+      if (TH_C[ch] !== undefined || ch === 'อ') {
+        const base = ch === 'อ' ? '' : TH_C[ch];
+        const nx = s[i + 1] || '';
+        if (nx === PHINTHU) { out += base; i++; continue; }      // dead consonant, keep pending pre-vowel
+        if (pre) { out += base + pre; pre = ''; continue; }
+        if (TH_V[nx]) { out += base + TH_V[nx]; i++; continue; }
+        out += base + 'a'; continue;
+      }
+      if (ch === NIK) { out += 'ṃ'; continue; }
+      if (TH_V[ch]) { out += TH_V[ch]; continue; }
+      out += ch;
+    }
+    return out;
+  }
+
+  const RO_C = [['kh','ข'],['gh','ฆ'],['ch','ฉ'],['jh','ฌ'],['ṭh','ฐ'],['ḍh','ฒ'],['th','ถ'],['dh','ธ'],['ph','ผ'],['bh','ภ'],
+    ['k','ก'],['g','ค'],['ṅ','ง'],['c','จ'],['j','ช'],['ñ','ญ'],['ṭ','ฏ'],['ḍ','ฑ'],['ṇ','ณ'],['t','ต'],['d','ท'],['n','น'],
+    ['p','ป'],['b','พ'],['m','ม'],['y','ย'],['r','ร'],['l','ล'],['ḷ','ฬ'],['v','ว'],['s','ส'],['h','ห']];
+  const RO_V = {'a':'','ā':'า','i':'ิ','ī':'ี','u':'ุ','ū':'ู','e':'e','o':'o'};
+  const RO_IV = {'a':'อ','ā':'อา','i':'อิ','ī':'อี','u':'อุ','ū':'อู','e':'เอ','o':'โอ'};
+
+  function romanToThai(s) {
+    s = s.normalize('NFC').toLowerCase().replace(/ṁ/g, 'ṃ')
+      .replace(/([bcdghjklmnprstvyṅñṭḍṇḷ])['’]([aāiīuūeo])/g, '$1$2');   // dukkham'idaṃ -> ทุกฺขมิทํ (Thai script joins elided sandhi)
+    let out = '', cluster = [], atStart = true, i = 0;
+    const flushCluster = (vowel) => {
+      if (!cluster.length) {
+        if (vowel !== null) out += RO_IV[vowel];
+        return;
+      }
+      const onsetLen = vowel === null ? 0 : (atStart ? cluster.length : 1);
+      const coda = cluster.slice(0, cluster.length - onsetLen), onset = cluster.slice(cluster.length - onsetLen);
+      out += coda.map(c => c + PHINTHU).join('');
+      if (vowel === null) { cluster = []; return; }
+      const pv = vowel === 'e' ? 'เ' : vowel === 'o' ? 'โ' : '';
+      out += pv + onset.map((c, k) => k < onset.length - 1 ? c + PHINTHU : c).join('') + (pv ? '' : RO_V[vowel]);
+      cluster = [];
+    };
+    while (i < s.length) {
+      let m = RO_C.find(([r]) => s.startsWith(r, i));
+      if (m) { cluster.push(m[1]); i += m[0].length; continue; }
+      const ch = s[i];
+      if (RO_V[ch] !== undefined) { flushCluster(ch); atStart = false; i++; continue; }
+      if (ch === 'ṃ') { flushCluster(null); out += NIK; i++; continue; }
+      flushCluster(null); out += ch; atStart = true; i++;   // any other character (space, punctuation, quote) starts a new word
+    }
+    flushCluster(null);
+    return out;
+  }
+
+  // Convert a DPD example (roman Pali with <b> tags) to Thai script, leaving tags untouched
+  const exampleToThai = html => html.split(/(<[^>]*>)/).map(t => t.startsWith('<') ? t : romanToThai(t)).join('');
+
+  const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ṃ|ṁ/g, 'm');
+  const cleanLemma = l => l.replace(/\s+\d[\d.]*$/, '');
+
+  class DPD {
+    constructor(core) {
+      this.F = core.fields; this.rows = core.rows; this.roots = core.roots;
+      const fi = {}; this.F.forEach((f, i) => fi[f] = i); this.fi = fi;
+      this.lemma = new Map(); this.stem = new Map(); this.folded = new Map(); this.sorted = [];
+      this.endings = new Map();            // ending -> Set(pattern)
+      for (const [pat, ends] of Object.entries(core.templates))
+        for (const e of ends) { if (!this.endings.has(e)) this.endings.set(e, new Set()); this.endings.get(e).add(pat); }
+      this.rows.forEach((r, i) => {
+        const lc = cleanLemma(r[0]);
+        push(this.lemma, lc, i); push(this.folded, fold(lc), i);
+        const st = r[fi.stem] || '', pat = r[fi.pattern] || '';
+        if (st !== '-' && pat) push(this.stem, st, i);
+      });
+      this.sorted = [...this.lemma.keys()].sort();
+      function push(m, k, v) { const a = m.get(k); a ? a.push(v) : m.set(k, [v]); }
+    }
+    get(i, f) { return this.rows[i][this.fi[f]] || ''; }
+    // headword as Thai textbooks write it (roman): kattar -> kattu, bhagavant -> bhagavantu, manas -> mana
+    thaiStem(i) {
+      const l = cleanLemma(this.rows[i][0]), pat = this.get(i, 'pattern');
+      if (/^(ar2?|mātar) (masc|fem)/.test(pat) && /ar$/.test(l)) return l.slice(0, -2) + 'u';
+      if (/^arahant/.test(pat) && /nt$/.test(l)) return l + 'a';
+      if (/^ant (adj|masc)/.test(pat) && /nt$/.test(l)) return l + 'u';
+      if (/^as masc/.test(pat) && /as$/.test(l)) return l.slice(0, -1);
+      return l;
+    }
+    lemmaThai(i) { return romanToThai(this.thaiStem(i)); }
+    wordThai(w, affix) {
+      const ids = affix ? null : this.lemma.get(w);
+      if (ids) { const c = ids.find(i => this.thaiStem(i) !== cleanLemma(this.rows[i][0])); return this.lemmaThai(c ?? ids[0]); }
+      // not a headword (e.g. a suffix in a construction): tar -> ตุ, vant/mant -> วนฺตุ/มนฺตุ, as in Thai grammar books
+      return romanToThai(w === 'ant' ? 'anta' : w.replace(/ar$/, 'u').replace(/([vm]ant)$/, '$1u'));   // ant -> อนฺต ปัจจัย
+    }
+    rootIds() {                           // root_key -> [row ids], built on first use
+      if (!this._roots) { this._roots = new Map(); const k = this.fi.root_key;
+        this.rows.forEach((r, i) => { const rk = r[k]; if (rk) { const a = this._roots.get(rk); a ? a.push(i) : this._roots.set(rk, [i]); } }); }
+      return this._roots;
+    }
+    inflected(word) {                     // [{i, base}] where word is an inflected form of row i
+      const res = [];
+      for (let k = 0; k <= word.length; k++) {
+        const pats = this.endings.get(word.slice(k)); if (!pats) continue;
+        const ids = this.stem.get(word.slice(0, k)); if (!ids) continue;
+        for (const i of ids) if (pats.has(this.get(i, 'pattern'))) res.push(i);
+      }
+      return res;
+    }
+    lookup(raw) {
+      let w = raw.trim().toLowerCase().replace(/ṁ/g, 'ṃ');
+      if (!w) return { query: '', roman: '', hits: [], suggest: [] };
+      const roman = isThai(w) ? thaiToRoman(w) : w;
+      const seen = new Map();
+      const add = (ids, how, form) => ids.forEach(i => { if (!seen.has(i)) seen.set(i, { i, how, form }); });
+      const tryForm = (f, how) => {
+        add(this.lemma.get(f) || [], how || 'exact', f);
+        add(this.inflected(f), how || 'inflect', f);
+      };
+      // Thai textbooks name some stems differently from DPD: กตฺตุ = kattar, ภควนฺตุ = bhagavant, มน = manas
+      const conv = [];
+      if (/ntu$/.test(roman)) conv.push(roman.slice(0, -1));
+      if (/nta$/.test(roman)) conv.push(roman.slice(0, -1));
+      if (/u$/.test(roman)) conv.push(roman.slice(0, -1) + 'ar');
+      if (/a$/.test(roman)) conv.push(roman + 's');
+      for (const c of conv) add((this.lemma.get(c) || []).filter(i => this.thaiStem(i) === roman), 'exact', c);
+      tryForm(roman);
+      if (!seen.size) {                    // particles joined by sandhi: -pi -ti -ca -va -hi -eva -iti
+        for (const suf of ['eva', 'iti', 'api', 'pi', 'ti', 'ca', 'va', 'hi', 'ñca', 'nti', 'mpi', 'mpi']) {
+          if (!roman.endsWith(suf) || roman.length <= suf.length + 1) continue;
+          let b = roman.slice(0, -suf.length);
+          const cands = new Set([b, b.replace(/[mñn]$/, 'ṃ'), b + 'ṃ', b.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]);
+          if (suf === 'nti' || suf === 'mpi') cands.add(b + 'ṃ');
+          for (const c of cands) tryForm(c, 'sandhi');
+        }
+      }
+      if (!seen.size) add(this.folded.get(fold(roman)) || [], 'fold', roman);
+      const hits = [...seen.values()];
+      const rank = { exact: 0, inflect: 1, sandhi: 2, fold: 3 };
+      hits.sort((a, b) => rank[a.how] - rank[b.how] || a.i - b.i);
+      return { query: raw, roman, hits, suggest: this.prefix(roman, 24) };
+    }
+    prefix(p, n) {
+      let lo = 0, hi = this.sorted.length;
+      while (lo < hi) { const m = (lo + hi) >> 1; this.sorted[m] < p ? lo = m + 1 : hi = m; }
+      const out = [];
+      for (let k = lo; k < this.sorted.length && out.length < n && this.sorted[k].startsWith(p); k++) out.push(this.sorted[k]);
+      if (!out.length && p.length > 3) {   // longest headword that the word starts with (helps with compounds)
+        for (let L = p.length - 1; L >= 3 && out.length < 6; L--) if (this.lemma.has(p.slice(0, L))) out.push(p.slice(0, L));
+      }
+      return out;
+    }
+  }
+
+  const api = { thaiToRoman, romanToThai, exampleToThai, isThai, fold, cleanLemma, DPD };
+  if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
+})(this);

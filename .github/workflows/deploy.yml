@@ -1,0 +1,64 @@
+# Publishes the app on GitHub Pages, and once a month refreshes the DPD data from dpd-db.
+# Settings → Pages → Build and deployment → Source: "GitHub Actions"
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 20 1 * *'      # 1st of every month, 03:17 Bangkok time
+  workflow_dispatch:            # "Run workflow" button in the Actions tab
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  update-dpd:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch dpd-db (only the files the build needs)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/digitalpalidictionary/dpd-db.git dpd-db
+          git -C dpd-db sparse-checkout set db/backup_tsv db/inflections/templates
+      - name: Build data
+        run: python3 build/build_dpd.py dpd-db
+      - name: Commit if DPD changed
+        run: |
+          rm -rf dpd-db
+          if git diff --quiet -- data; then echo "DPD unchanged"; exit 0; fi
+          v="pali-$(date -u +%Y%m%d)"
+          sed -i "s/const VERSION = '[^']*'/const VERSION = '$v'/" sw.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add data sw.js
+          git commit -m "Update DPD data ($v)"
+          git push
+
+  deploy:
+    needs: update-dpd
+    if: always() && (needs.update-dpd.result == 'success' || needs.update-dpd.result == 'skipped')
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deployment
+        uses: actions/deploy-pages@v4
