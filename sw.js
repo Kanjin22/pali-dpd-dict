@@ -1,5 +1,5 @@
 // Offline cache: app shell + DPD data. Bump VERSION when files change.
-const VERSION = 'pali-v1.1.6';
+const VERSION = 'pali-v1.1.7';
 const FILES = ['./', 'index.html', 'pali.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'data/dpd-core.json', 'data/dpd-examples.json', 'data/th-insan14.json', 'data/th-insan58.json', 'data/th-general.json', 'data/th-bhumibalo.json', 'data/th-jina.json', 'data/th-reverse.json', 'data/th-roots.json', 'data/dpd-root-gloss.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));

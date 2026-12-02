@@ -167,7 +167,21 @@
      roots: DPD roots {rk: [meaning, group, sign]}, TH: Thai roots {form: [[gaṇa, pali gloss, thai meaning, source]]},
      GL: DPD dhātupāṭha gloss words {rk: [...]}. Returns {use: [[gaṇa, pali, thai, source, form]], how, cands}. */
   const GS = { 1: 'ภู', 2: 'รุธ', 3: 'ทิว', 4: 'สุ', 5: 'กี', 6: 'คห', 7: 'ตน', 8: 'จุร' };
+  // Pairings checked by reading both meanings, where the automatic rules cannot decide (อิ อนุพันธ์ roots whose
+  // Pali gloss differs from DPD's). add: also use these Thai forms; replace: use only these.
+  const ROOT_OVERRIDES = {
+    '√saṃs 2': { forms: ['สสิ'], mode: 'add' },      // สสิ อาสิเส "ปรารถนา, มุ่งหวัง" = wish, desire
+    '√vambh': { forms: ['วภิ'], mode: 'replace' },    // วภิ นินฺทายํ "นินทา, ติเตียน; ข่ม; เยาะเย้ย" = despise
+    '√vand': { forms: ['วทิ'], mode: 'add' }          // วทิ วนฺทนถเว "กราบไหว้, สรรเสริญ" = bow, honour
+  };
   function matchRoot(rk, roots, TH, GL) {
+    const r = matchRootAuto(rk, roots, TH, GL), ov = ROOT_OVERRIDES[rk];
+    if (!ov) return r;
+    const extra = ov.forms.flatMap(k => (TH[k] || []).map(e => [e[0], e[1], e[2], e[3], k, 'ตรวจความหมายแล้ว']));
+    const use = ov.mode === 'replace' ? extra : [...r.use, ...extra.filter(x => !r.use.some(u => u[4] === x[4] && u[1] === x[1]))];
+    return { ...r, use, how: 'ตรวจความหมายแล้ว' + (ov.mode === 'add' && r.how ? ' + ' + r.how : '') };
+  }
+  function matchRootAuto(rk, roots, TH, GL) {
     const grp = roots[rk] ? roots[rk][1] : '', bare = rk.replace(/^√/, '').replace(/\s+\d+$/, '');
     // spellings Thai books use for the same root: ḍah = ทห, lamb = ลพิ (nasal shown by the ิ marker), ādā = ทา with อา
     const forms = new Map();
@@ -175,7 +189,8 @@
       for (const k of [t, t + 'ุ', t + 'ู', t + 'ิ', t + 'ี']) if (TH[k] && !forms.has(k)) forms.set(k, { how, needPrefix }); };
     addForm(bare, '');
     addForm(bare.replace(/ḍ/g, 'd').replace(/ṭ/g, 't').replace(/ḷ/g, 'l'), 'สะกด ฑ/ฏ/ฬ เป็น ท/ต/ล');
-    const denas = bare.replace(/[ṃṅñṇnm](?=[kgcjṭḍtdpb]h?$)/, '');
+    // อิ อนุพันธ์: a nasal (or niggahita) right before the root's last consonant came from the ิ marker: kaṅkh = กขิ, hiṃs = หิสิ
+    const denas = bare.replace(/[ṃṅñṇnm](?=(?:[kgcjṭḍtdpb]h?|[yrlvsḷ])$)/, '');
     if (denas !== bare) { const t = romanToThai(denas).replace(/ฺ$/, '') + 'ิ'; if (TH[t] && !forms.has(t)) forms.set(t, { how: 'นิคหิตอาคม (อิ อนุพันธ์)' }); }
     if (/^ā../.test(bare) && !forms.size) addForm(bare.slice(1), 'อา บทหน้า', 'อา');
     const cand = [];
