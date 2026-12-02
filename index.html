@@ -73,6 +73,8 @@ h2 small{font-weight:400}
 .wt{font-family:"Noto Serif Thai",serif;color:var(--mute);font-size:.95em}.wl .wt{color:inherit}.sep{color:var(--mute)}
 button.wl{min-height:30px}
 .fx{font-family:"Noto Serif Thai",serif}.rom{color:var(--mute);font-size:.9em;font-style:italic}
+.linebar{background:color-mix(in srgb,var(--saff) 14%,var(--bg));border:1px solid var(--saff);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.linebar .btn{display:inline-flex;align-items:center;text-decoration:none}
 .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .rt-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
 .rt-tools input[type=search]{flex:1;min-width:180px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -130,6 +132,10 @@ footer a{color:var(--saff)}
     <span class="hbtns"><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button></span>
   </header>
 
+  <div id="lineBar" class="linebar" hidden>
+    <b>กำลังเปิดในแอป LINE</b> — เบราว์เซอร์ใน LINE โหลดพจนานุกรมไม่ได้ กดปุ่มนี้เพื่อเปิดใน Safari หรือ Chrome
+    <a class="btn pri" id="lineOpen" href="#">เปิดในเบราว์เซอร์</a>
+  </div>
   <div class="leaf">
     <div class="mode" role="group" aria-label="ทิศทางการค้นหา">
       <button type="button" id="mFwd" aria-pressed="true">บาลี → ไทย/อังกฤษ</button>
@@ -434,7 +440,7 @@ async function copyText(text, label) {
   }
   toast(ok ? `คัดลอก ${label || text} แล้ว` : 'คัดลอกไม่ได้ในเบราว์เซอร์นี้');
 }
-const appUrl = () => /^https?:/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname : '';
+const appUrl = () => /^https?:/.test(location.protocol) && !/claude/.test(location.hostname) ? location.origin + location.pathname + '?openExternalBrowser=1' : '';
 async function shareText(title, text) {
   const url = appUrl(), body = text + '\n\n— พจนานุกรมบาลี (DPD + ไทย)' + (url ? '\n' + url : '');
   if (navigator.share) { try { await navigator.share({ title, text: body }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
@@ -780,11 +786,19 @@ document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click
   const p = s + b.dataset.k.length; try { q.setSelectionRange(p, p); } catch (e) {} search();
 }));
 
+// LINE's in-app browser cannot hold the dictionary data: send the page to the phone's own browser.
+// LINE opens any link that carries ?openExternalBrowser=1 in Safari / Chrome.
+const extUrl = () => location.origin + location.pathname + '?openExternalBrowser=1';
+if (/ Line\//i.test(navigator.userAgent) && /^https?:/.test(location.protocol)) {
+  $('#lineBar').hidden = false; $('#lineOpen').href = extUrl();
+  let tried = false; try { tried = sessionStorage.getItem('pali-line-redirect') === '1'; sessionStorage.setItem('pali-line-redirect', '1'); } catch (e) {}
+  if (!tried && !/openExternalBrowser=1/.test(location.search)) location.href = extUrl();
+}
 search(); boot();
 window.paliDebug = { rootMeaning: rk => rootMeaningTh(rk), roots: () => Object.keys(dpd.roots) };   // for testing in the browser console
 
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-$('#ver').textContent = 'เวอร์ชัน 1.1';
+$('#ver').textContent = 'เวอร์ชัน 1.1.1';
 }
 </script>
 </body>
