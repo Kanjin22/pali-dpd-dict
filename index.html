@@ -221,8 +221,10 @@ function updateThaiCount() {
   $('#thCount').textContent = userList.length ? `นำเข้าไว้ ${userList.length.toLocaleString('th')} บรรทัด` : 'ยังไม่ได้นำเข้าไฟล์เพิ่มเติม';
   $('#srcList').innerHTML = SOURCES.filter(s => s.id !== 'user' || userList.length).map(s => `<label class="src">
     <input type="checkbox" data-src="${s.id}" ${off.has(s.id) ? '' : 'checked'}>
-    <i style="background:${s.color}"></i><span>${esc(s.label)}</span><small>${loaded.has(s.id) ? '' : 'กำลังโหลด…'}</small></label>`).join('');
+    <i style="background:${s.color}"></i><span>${esc(s.label)}</span><small>${loaded.has(s.id) ? '' : failed.has(s.id) ? 'โหลดไม่สำเร็จ' : 'กำลังโหลด…'}</small></label>`).join('') +
+    (failed.size ? `<div class="row"><button type="button" class="btn" id="retryTh">โหลดเล่มที่ไม่สำเร็จอีกครั้ง</button></div>` : '');
 }
+$('#srcList').addEventListener('click', e => { if (e.target.id === 'retryTh') { const ids = [...failed]; failed.clear(); updateThaiCount(); loadThaiSources(ids); } });
 $('#srcList').addEventListener('change', e => {
   const id = e.target.dataset.src; if (!id) return;
   e.target.checked ? off.delete(id) : off.add(id);
@@ -277,13 +279,22 @@ function updateStatus() {
   if (!dpd) return;
   const n = loaded.size - (loaded.has('user') ? 1 : 0);
   $('#status').textContent = `พร้อมใช้ · DPD ${dpd.rows.length.toLocaleString('th')} คำตั้ง · ` +
-    (thaiLeft ? 'กำลังโหลดพจนานุกรมไทย…' : `พจนานุกรมไทย ${n} เล่ม ${thai.size.toLocaleString('th')} คำ`);
+    (thaiLeft ? `กำลังโหลดพจนานุกรมไทย… (${n}/5)` : `พจนานุกรมไทย ${n} เล่ม ${thai.size.toLocaleString('th')} คำ`) +
+    (failed.size ? ` · โหลดไม่สำเร็จ ${failed.size} เล่ม` : '');
 }
-function loadThaiSources() {
-  for (const s of SOURCES) if (s.mb) fetchJSON(`data/th-${s.id}.json`).then(rows => { addSource(s.id, rows); })
-    .catch(() => {}).finally(() => {
-      thaiLeft--; updateThaiCount(); updateStatus(); search(true); if (!thaiLeft) loadRev();
-    });
+// Load the Thai dictionaries one after another (less memory at once on phones), retry once, and remember failures
+const failed = new Set();
+async function loadOne(s) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try { addSource(s.id, await fetchJSON(`data/th-${s.id}.json`)); failed.delete(s.id); return; }
+    catch (e) { await new Promise(r => setTimeout(r, 1500)); }
+  }
+  failed.add(s.id);
+}
+async function loadThaiSources(only) {
+  const list = SOURCES.filter(s => s.mb && (!only || only.includes(s.id)));
+  for (const s of list) { await loadOne(s); updateThaiCount(); updateStatus(); search(true); }
+  thaiLeft = 0; updateThaiCount(); updateStatus(); loadRev();
 }
 async function boot() {
   loadThai(); loadThaiSources();
@@ -725,7 +736,7 @@ document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click
 search(); boot();
 
 if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {} }
-$('#ver').textContent = 'เวอร์ชัน 1.0';
+$('#ver').textContent = 'เวอร์ชัน 1.0.1';
 }
 </script>
 </body>
