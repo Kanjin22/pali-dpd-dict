@@ -320,7 +320,11 @@ async function loadThaiSources(only) {
 }
 async function boot() {
   loadThai(); loadThaiSources();
-  fetchJSON('data/th-roots.json').then(x => { thRoots = x; rootCache.clear(); search(true); }).catch(() => {});
+  // th-roots.json is built from the dhatu app; th-roots-extra.json holds entries added here by hand (kept across rebuilds)
+  Promise.all([fetchJSON('data/th-roots.json'), fetchJSON('data/th-roots-extra.json').catch(() => ({}))]).then(([x, extra]) => {
+    for (const [k, arr] of Object.entries(extra)) x[k] = [...(x[k] || []), ...arr];
+    thRoots = x; rootCache.clear(); search(true);
+  }).catch(() => {});
   fetchJSON('data/dpd-root-gloss.json').then(x => { rootGloss = x; rootCache.clear(); search(true); }).catch(() => {});
   try {
     const core = await fetchJSON('data/dpd-core.json', 16.6e6, (g, t) => {
@@ -823,7 +827,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.2';
+$('#ver').textContent = 'เวอร์ชัน 1.2.1';
 }
 </script>
 </body>
