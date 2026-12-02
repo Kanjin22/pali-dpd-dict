@@ -84,6 +84,8 @@ button.wl{min-height:30px}
 .rt-tools label{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
 .rt-g{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 4px;margin:14px 0 0;font:600 15px "Noto Sans Thai",sans-serif;color:var(--robe);border-bottom:2px solid var(--leaf2)}
 .rv .unc{color:var(--mute);font-style:italic}
+.prehit{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--saff) 14%,transparent)}
+.prelist{font-size:15px;margin:6px 0 12px}
 .cand{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 14px;font-size:15px}
 .cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
 header{flex-wrap:wrap}h1{white-space:nowrap}
@@ -623,7 +625,7 @@ function rootMatch(rk) {
 function rootMeaningTh(rk) {
   const mr = rootMatch(rk); if (!mr) return null;
   const { use } = mr;
-  if (!use.length) return null;
+  if (!use.length && !mr.prefixed.length) return null;
   // merge the glosses of the matching entries into one list without repeats
   const seen = new Set(), th = [], pali = [];
   for (const e of use) {
@@ -632,16 +634,22 @@ function rootMeaningTh(rk) {
   }
   // the root as Thai textbooks name it, when that differs from the DPD spelling (กขิ for √kaṅkh, คมุ for √gam)
   const plain = rootThai(rk).slice(1).replace(/\u0E3A$/, ''), forms = [...new Set(use.map(e => e[4]))].filter(f => f !== plain);
-  return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', '), forms };
+  return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', '), forms, prefixed: mr.prefixed };
 }
-function rootLine(rk, root) {
+// meanings that hold only with a prefix, as "นิ + : มอบให้, ฝากไว้"
+const preList = m => (m && m.prefixed || []).map(x => `<b>${esc(x.pre.join(' + '))}</b> + ${esc(x.th)}`).join(' · ');
+function rootLine(rk, root, wordPre) {
   const m = rootMeaningTh(rk), mr = rootMatch(rk);
+  // this word's own prefixes pick out the prefixed meaning that applies to it: ava + √lamb -> อว + "พึ่งพา"
+  const hit = m && wordPre && wordPre.length ? m.prefixed.filter(x => x.pre.join() === wordPre.join() || x.pre.includes(wordPre[0])) : [];
   const unsure = !m && mr && mr.cands.length;
   return rootChip(rk, true) + (m && m.forms.length ? ` <span class="wt">(${esc(m.forms.join(', '))} ธาตุ)</span>` : '') +
-    (m ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
+    (m && m.th ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
     (root ? ` <span class="sep">·</span> ${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` (${esc(P.romanToThai(root[2]))})` : ''}` : '') +
     ` <span class="rom">[${esc(rk)}${root ? ' · ' + esc(root[0]) : ''}]</span>` +
-    (unsure ? `<br><button type="button" class="wl how" data-root="${esc(rk)}">ความหมายไทยยังไม่ยืนยัน · ดูรายการในตารางธาตุ</button>` : '');
+    (unsure ? `<br><button type="button" class="wl how" data-root="${esc(rk)}">ความหมายไทยยังไม่ยืนยัน · ดูรายการในตารางธาตุ</button>` : '') +
+    (hit.length ? `<br><span class="prehit">ในคำนี้ ${hit.map(x => `${esc(x.pre.join(' + '))} + ${esc(rootThai(rk).slice(1))}: <b>${esc(x.th)}</b>`).join(' · ')}</span>` : '') +
+    (m && m.prefixed.length && !hit.length ? `<br><span class="how">เมื่อมีอุปสรรค: ${preList(m)}</span>` : '');
 }
 // The Thai entries found for a root that could not be matched for sure, shown for reference only
 function candHtml(rk) {
@@ -667,7 +675,7 @@ function rootsTable() {
     if (!list.length) return '';
     return `<div class="rt-g">${esc(ROOT_GROUP[g] || g)} <small>${list.length}</small></div>` + list.map(x =>
       `<button type="button" class="rv" data-root="${esc(x.rk)}"><span><b>${esc(x.th)}</b><span class="ro">${esc(x.rk)}</span></span><span class="how">${x.n} คำ</span>
-        <span class="g">${x.m ? esc(x.m.th) : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
+        <span class="g">${x.m && x.m.th ? esc(x.m.th) : x.m ? '<span class="unc">มีเฉพาะความหมายเมื่อมีอุปสรรค</span>' : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'}${x.m && x.m.prefixed.length ? ` <span class="how">· ${x.m.prefixed.map(p => esc(p.pre.join('+')) + '+').join(' ')}</span>` : ''} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
   }).join('');
   $('#out').innerHTML = `<h2>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></h2>
     <div class="rt-tools"><input id="rtq" type="search" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
@@ -692,6 +700,7 @@ function rootView(rk) {
   $('#conv').textContent = '';
   const m = rootMeaningTh(rk, r && r[1]);
   $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></h2>` + candHtml(rk) +
+    (m && m.prefixed.length ? `<p class="prelist"><span class="how">ความหมายเมื่อมีอุปสรรคนำหน้า (จากฐานข้อมูลธาตุไทย)</span><br>${preList(m)}</p>` : '') +
     ids.slice(0, 400).map(i => { const l = dpd.get(i, 'lemma_1'), c = P.cleanLemma(l);
       return `<button type="button" class="rv" data-s="${esc(c)}"><span><b>${esc(dpd.lemmaThai(i))}</b><span class="ro">${esc(l)}</span></span>
         <span class="pos">${esc(POS_TH[dpd.get(i, 'pos')] || dpd.get(i, 'pos'))}</span><span class="g" lang="en">${esc(dpd.get(i, 'meaning'))}</span></button>`; }).join('') +
@@ -730,7 +739,7 @@ function entry(h) {
   const rk = g('root_key'), root = rk ? dpd.roots[rk.replace(/\s+\d+$/, '')] || dpd.roots[rk] : null;
   const rows = [
     ['ไวยากรณ์', gram(g('grammar'))], ['ความหมายตามศัพท์', g('meaning_lit')],
-    ['ธาตุ', rk ? { html: rootLine(rk, root) +
+    ['ธาตุ', rk ? { html: rootLine(rk, root, P.wordPrefixes(g('construction'))) +
       (g('root_base') ? `<br><span class="how">ฐานธาตุ</span> ${parts(g('root_base')).html}` : '') } : ''],
     ['แยกศัพท์', parts(g('construction'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
     ['มาจาก', words(g('derived_from'))], ['ใช้กับ', gram(g('plus_case'), true)], ['สันสกฤต', g('sanskrit')],
@@ -814,7 +823,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.1.7';
+$('#ver').textContent = 'เวอร์ชัน 1.2';
 }
 </script>
 </body>

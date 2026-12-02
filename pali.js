@@ -174,12 +174,40 @@
     '√vambh': { forms: ['วภิ'], mode: 'replace' },    // วภิ นินฺทายํ "นินทา, ติเตียน; ข่ม; เยาะเย้ย" = despise
     '√vand': { forms: ['วทิ'], mode: 'add' }          // วทิ วนฺทนถเว "กราบไหว้, สรรเสริญ" = bow, honour
   };
+  // A Thai entry that names prefixes: "วิ บทหน้า …", "มี อา เป็นบทหน้า …", "ปติ, สํ บทหน้า …" -> ['วิ'], ['อา'], ['ปติ','สํ']
+  const PREFIX_RE = /^(?:มี\s*)?((?:(?:อติ|อธิ|อนุ|อป|อปิ|อภิ|อว|อา|อุ|อุป|ทุ|นิ|นี|ป|ปฏิ|ปติ|ปรา|ปริ|วิ|สํ|สุ|โอ)[\s,]*)+?)\s*(?:เป็น\s*)?บทหน้า\s*/;
+  function entryPrefixes(gloss) { const m = (gloss || '').match(PREFIX_RE); return m ? m[1].split(/[\s,]+/).filter(Boolean) : []; }
+  // DPD prefixes as Thai writes them (vi -> วิ, saṃ -> สํ, ud -> อุ)
+  const PFX_TH = { ā: 'อา', abhi: 'อภิ', adhi: 'อธิ', anu: 'อนุ', apa: 'อป', api: 'อปิ', ava: 'อว', ni: 'นิ', nī: 'นี', pa: 'ป', parā: 'ปรา',
+    pari: 'ปริ', pati: 'ปติ', paṭi: 'ปฏิ', saṃ: 'สํ', sam: 'สํ', u: 'อุ', ud: 'อุ', upa: 'อุป', vi: 'วิ', ati: 'อติ', du: 'ทุ', su: 'สุ', o: 'โอ', nir: 'นิ', ni_: 'นิ' };
   function matchRoot(rk, roots, TH, GL) {
-    const r = matchRootAuto(rk, roots, TH, GL), ov = ROOT_OVERRIDES[rk];
-    if (!ov) return r;
-    const extra = ov.forms.flatMap(k => (TH[k] || []).map(e => [e[0], e[1], e[2], e[3], k, 'ตรวจความหมายแล้ว']));
-    const use = ov.mode === 'replace' ? extra : [...r.use, ...extra.filter(x => !r.use.some(u => u[4] === x[4] && u[1] === x[1]))];
-    return { ...r, use, how: 'ตรวจความหมายแล้ว' + (ov.mode === 'add' && r.how ? ' + ' + r.how : '') };
+    let r = matchRootAuto(rk, roots, TH, GL); const ov = ROOT_OVERRIDES[rk];
+    if (ov) {
+      const extra = ov.forms.flatMap(k => (TH[k] || []).map(e => [e[0], e[1], e[2], e[3], k, 'ตรวจความหมายแล้ว']));
+      const use = ov.mode === 'replace' ? extra : [...r.use, ...extra.filter(x => !r.use.some(u => u[4] === x[4] && u[1] === x[1]))];
+      r = { ...r, use, how: 'ตรวจความหมายแล้ว' + (ov.mode === 'add' && r.how ? ' + ' + r.how : '') };
+    }
+    // Split off meanings that hold only with a prefix (นิ + ธา "มอบให้"), unless the prefix is part of the DPD root itself (√ādā with อา)
+    const bare = rk.replace(/^√/, '').replace(/\s+\d+$/, ''), bares = new Set(Object.keys(roots).map(k => k.replace(/^√/, '').replace(/\s+\d+$/, '')));
+    const own = Object.keys(PFX_TH).filter(p => bare.startsWith(p) && bares.has(bare.slice(p.length))).map(p => PFX_TH[p]);
+    const isPre = e => { const ps = entryPrefixes(e[1]); return ps.length && !ps.every(p => own.includes(p)); };
+    const base = r.use.filter(e => !isPre(e));
+    const grp = roots[rk] ? GS[roots[rk][1]] : '', forms = new Set(base.map(e => e[4]));
+    // prefixed entries of the same Thai root form and gaṇa as the confirmed meaning belong to this root too
+    const seen = new Set(), prefixed = [];
+    for (const e of [...r.use.filter(isPre), ...r.cands.filter(e => forms.has(e[4]) && e[0] === grp && isPre(e))]) {
+      const key = e[1] + '|' + e[2]; if (seen.has(key)) continue; seen.add(key);
+      prefixed.push({ pre: entryPrefixes(e[1]), pali: e[1].replace(PREFIX_RE, ''), th: e[2], form: e[4] });
+    }
+    return { ...r, use: base.length ? base : r.use.filter(e => !isPre(e)), prefixed };
+  }
+  // the prefixes that open a DPD construction: "vi + ā + √dhā > dhe + ana" -> ['วิ','อา'], "ava + lamba + ti" -> ['อว']
+  function wordPrefixes(construction) {
+    const out = [];
+    for (const t of (construction || '').split('\n')[0].split('+').map(t => t.split('>')[0].trim())) {
+      if (PFX_TH[t]) out.push(PFX_TH[t]); else break;
+    }
+    return out;
   }
   function matchRootAuto(rk, roots, TH, GL) {
     const grp = roots[rk] ? roots[rk][1] : '', bare = rk.replace(/^√/, '').replace(/\s+\d+$/, '');
@@ -224,6 +252,6 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, exampleToThai, matchRoot, isThai, fold, cleanLemma, DPD };
+  const api = { thaiToRoman, romanToThai, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);
