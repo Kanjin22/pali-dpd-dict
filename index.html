@@ -135,6 +135,7 @@ footer a{color:var(--saff)}
   <div id="lineBar" class="linebar" hidden>
     <b>กำลังเปิดในแอป LINE</b> — เบราว์เซอร์ใน LINE โหลดพจนานุกรมไม่ได้ กดปุ่มนี้เพื่อเปิดใน Safari หรือ Chrome
     <a class="btn pri" id="lineOpen" href="#">เปิดในเบราว์เซอร์</a>
+    <button type="button" class="btn" id="lineClose">ปิดข้อความนี้</button>
   </div>
   <div class="leaf">
     <div class="mode" role="group" aria-label="ทิศทางการค้นหา">
@@ -789,7 +790,10 @@ document.querySelectorAll('.keys button').forEach(b => b.addEventListener('click
 // LINE's in-app browser cannot hold the dictionary data: send the page to the phone's own browser.
 // LINE opens any link that carries ?openExternalBrowser=1 in Safari / Chrome.
 const extUrl = () => location.origin + location.pathname + '?openExternalBrowser=1';
-if (/ Line\//i.test(navigator.userAgent) && /^https?:/.test(location.protocol)) {
+// LINE's own browser says "Line/<version>" in its user agent; Safari, Chrome and an installed app never do
+const inLine = / Line\/\d/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone;
+$('#lineClose').onclick = () => { $('#lineBar').hidden = true; };
+if (inLine && /^https?:/.test(location.protocol)) {
   $('#lineBar').hidden = false; $('#lineOpen').href = extUrl();
   let tried = false; try { tried = sessionStorage.getItem('pali-line-redirect') === '1'; sessionStorage.setItem('pali-line-redirect', '1'); } catch (e) {}
   if (!tried && !/openExternalBrowser=1/.test(location.search)) location.href = extUrl();
@@ -805,7 +809,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.1.2';
+$('#ver').textContent = 'เวอร์ชัน 1.1.3';
 }
 </script>
 </body>
