@@ -47,6 +47,9 @@ details.part{margin-top:14px}details.part summary{font-size:15px;color:var(--saf
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .keys button{font:600 20px/1 "Noto Serif Thai",serif;min-width:44px;min-height:40px;border-radius:8px;border:1px solid color-mix(in srgb,var(--robe) 30%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--ink);cursor:pointer}
 #conv{margin-top:8px;font:italic 400 17px/1.4 "Noto Serif",serif;color:var(--robe);min-height:24px;overflow-wrap:anywhere}
+#conv .cw{display:block;margin-top:4px;font:400 14px/1.5 "Noto Sans Thai",sans-serif;font-style:normal;color:light-dark(#8a4b00,#f0b36b)}
+#conv .cw button{font:inherit;font-size:13.5px;min-height:36px;padding:0 12px;margin-left:6px;border-radius:18px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
+button.lnk{font:inherit;color:var(--saff);background:none;border:0;border-bottom:1px dotted currentColor;min-height:36px;padding:0 4px;cursor:pointer}
 #status{font-size:14px;color:var(--mute);margin:12px 2px}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--saff);transition:width .2s}
 h2{font:600 15px/1.3 "Noto Sans Thai",sans-serif;color:var(--mute);margin:26px 0 8px;display:flex;gap:8px;align-items:baseline}
@@ -392,8 +395,9 @@ function setMode(m, auto) {
   $('#q').placeholder = m === 'fwd' ? 'พิมพ์คำบาลี เช่น เกสคฺคมตฺต' : 'พิมพ์คำไทยหรืออังกฤษ เช่น หวัง, hope';
   if (m === 'rev') loadRev();
 }
-$('#mFwd').onclick = () => { setMode('fwd'); search(true); $('#q').focus(); };
-$('#mRev').onclick = () => { setMode('rev'); search(true); $('#q').focus(); };
+// choosing a search mode leaves the roots table / reader and goes back to searching (otherwise search(true) redraws the table and resets the mode)
+$('#mFwd').onclick = () => { view = null; wsHide(); setMode('fwd'); search(true); $('#q').focus(); };
+$('#mRev').onclick = () => { view = null; wsHide(); setMode('rev'); search(true); $('#q').focus(); };
 function scoreHit(g, q) {
   const i = g.indexOf(q); if (i < 0) return -1;
   const before = i ? g[i - 1] : ' ', after = g[i + q.length] || ' ';
@@ -1011,27 +1015,50 @@ $('#wsheet').addEventListener('click', e => {
   search(true); addHistory($('#q').value); window.scrollTo({ top: 0 });
 });
 
+/* The line under the search box: the Roman reading, what was left out of the search, and a warning when the text has letters
+   that Pali does not use. Typing is never blocked; the person is told, and can switch to a Thai/English search. */
+const MARK_RE = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
+function convLine(conv, ins, styled) {
+  let h = conv ? `→ ${esc(conv)}` : '';
+  if (ins.strip.length) h += `<span class="cw">ไม่นับ ${ins.strip.map(c => esc(c)).join(' ')} ในการค้น</span>`;
+  if (ins.bad.length && !styled) {
+    const show = ins.bad.map(c => esc(MARK_RE.test(c) ? '\u25CC' + c : c)).join(' ');
+    const th = ins.bad.some(c => P.isThai(c)) || P.isThai(ins.clean);
+    h += `<span class="cw">บาลีไม่ใช้ ${show}${ins.bad.includes('w') ? ' (ใช้ v แทน w)' : ''} <button type="button" data-go="rev">${th ? 'ค้นเป็นคำไทย' : 'ค้นเป็นอังกฤษ'}</button></span>`;
+  }
+  $('#conv').innerHTML = h;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]')) { setMode('rev'); search(true); $('#q').focus(); } });
+
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
   if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'read' ? readerRefresh() : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
-  if (autoMode && q.trim()) { const want = looksThaiWord(q) ? 'rev' : 'fwd'; if (want !== mode && (want === 'rev' || P.isThai(q))) setMode(want, true); }
+  const ins = P.inspect(q), qc = ins.clean;       // qc: what is searched, without punctuation, digits and zero-width characters
+  if (autoMode && qc) { const want = looksThaiWord(qc) && !(dpd && dpd.styleRead(qc)) ? 'rev' : 'fwd'; if (want !== mode && (want === 'rev' || P.isThai(qc))) setMode(want, true); }
   if (mode === 'rev') {
     $('#conv').textContent = '';
-    $('#out').innerHTML = q.trim() ? reverseHtml(q) : homeHtml('พิมพ์คำไทย เช่น หวัง หรือคำอังกฤษ เช่น hope เพื่อหาศัพท์บาลีที่มีความหมายนั้น');
+    $('#out').innerHTML = qc ? reverseHtml(qc) : homeHtml('พิมพ์คำไทย เช่น หวัง หรือคำอังกฤษ เช่น hope เพื่อหาศัพท์บาลีที่มีความหมายนั้น');
     return;
   }
-  const conv = q.trim() && P.isThai(q) ? P.thaiToRoman(q.trim()) : '';
-  $('#conv').textContent = conv ? `→ ${conv}` : '';
+  let conv = qc && P.isThai(qc) ? P.thaiToRoman(qc) : '';
+  convLine(conv, ins, false);
   const out = $('#out');
-  if (!q.trim()) { out.innerHTML = homeHtml('พิมพ์บาลีเป็นอักษรไทย (มีพินทุ) หรืออักษรโรมันก็ได้ ระบบจะหาทั้งคำตั้ง รูปที่แจกวิภัตติแล้ว และคำที่ต่อสนธิกับนิบาต เช่น -ปิ -ติ -จ'); return; }
-  if (!dpd) { out.innerHTML = thaiBlock([keyOf(q)]); return; }
+  if (!qc) { out.innerHTML = homeHtml('พิมพ์บาลีเป็นอักษรไทย (มีพินทุ) หรืออักษรโรมันก็ได้ ระบบจะหาทั้งคำตั้ง รูปที่แจกวิภัตติแล้ว และคำที่ต่อสนธิกับนิบาต เช่น -ปิ -ติ -จ'); return; }
+  if (!dpd) { out.innerHTML = thaiBlock([keyOf(qc)]); return; }
   wsHide();
-  let r = dpd.lookup(pinned && pinned.th === q ? pinned.ro : q), alt = '';
+  let r = dpd.lookup(pinned && pinned.th === q ? pinned.ro : qc), alt = '', style = '';
   if (!r.hits.length && decon && decon.spell[r.roman]) { const r2 = dpd.lookup(decon.spell[r.roman]); if (r2.hits.length) { alt = r.roman; r = { ...r2, query: r.query }; } }
+  // Thai spelling of a Pali word (ธัมมะ, นิพพาน): when the Pali-script reading finds nothing anywhere, read it the way Thai spells it
+  if (!r.hits.length && !alt && P.isThai(qc) && !(thai.get(r.roman) || []).some(e => !off.has(e[0]))) {
+    const sr = dpd.styleRead(qc);
+    if (sr) { r = dpd.lookup(sr); style = sr; conv = sr; }
+  }
+  convLine(conv, ins, !!style);
   const keys = [r.roman, ...r.hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))];
-  let html = thaiBlock([...new Set(keys)]);
+  let html = style ? `<p class="empty">อ่าน “${esc(qc)}” ตามการสะกดแบบไทยเป็น <b>${esc(P.romanToThai(style))}</b> (${esc(style)}) · ไม่ใช่คำนี้? <button type="button" class="lnk" data-go="rev">ค้นเป็นคำไทย</button></p>` : '';
+  html += thaiBlock([...new Set(keys)]);
   html += `<h2>Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
   const dc = r.hits.length ? '' : deconHtml(r.roman);
@@ -1040,9 +1067,9 @@ function search(force) {
   const sug = r.suggest.filter(s => s !== r.roman);
   if (sug.length) html += `<h2>คำที่ขึ้นต้นใกล้เคียง</h2><div class="sug">${sug.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}<span>${esc(P.romanToThai(s))}</span></button>`).join('')}</div>`;
   const thaiHits = [...new Set(keys)].some(k => (thai.get(k) || []).some(e => !off.has(e[0])));
-  if (!r.hits.length && !thaiHits && P.isThai(q) && !dc) {     // a plain Thai word typed in Pali mode: show reverse results
+  if (!r.hits.length && !thaiHits && P.isThai(qc) && !dc) {     // a plain Thai word typed in Pali mode: show reverse results
     loadRev();
-    html = `<p class="empty">ไม่พบ “${esc(q)}” เป็นศัพท์บาลี จึงค้นเป็นคำไทยให้แทน</p>` + reverseHtml(q) + (sug.length ? html.slice(html.indexOf('<h2>คำที่ขึ้นต้นใกล้เคียง')) : '');
+    html = `<p class="empty">ไม่พบ “${esc(qc)}” เป็นศัพท์บาลี จึงค้นเป็นคำไทยให้แทน</p>` + reverseHtml(qc) + (sug.length ? html.slice(html.indexOf('<h2>คำที่ขึ้นต้นใกล้เคียง')) : '');
   }
   out.innerHTML = html;
 }
@@ -1081,7 +1108,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.3.2';
+$('#ver').textContent = 'เวอร์ชัน 1.3.3';
 }
 </script>
 </body>

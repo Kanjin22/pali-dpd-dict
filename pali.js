@@ -29,6 +29,65 @@
     return out;
   }
 
+  /* ---- What a search box may hold (v1.3.3). Nothing is blocked while typing; instead inspect() says which characters
+     are not Pali (bad: warn) and which are only punctuation or digits (strip: dropped from the search, shown to the person). ---- */
+  const OK_TH = new Set([...Object.keys(TH_C), 'อ', ...Object.keys(TH_V), ...Object.keys(TH_PRE), 'ำ', NIK, PHINTHU]);
+  const OK_RO = /^[abcdeghijklmnoprstuvyāīūṅñṭḍṇḷṃṁ]$/;
+  const STRIP_QUIET = /[​-‍⁠﻿]/g;      // zero-width characters: invisible, so never worth mentioning
+  const STRIP_SHOWN = /[0-9๐-๙.,;:!?"“”„‘()\[\]{}<>«»…\/\\|*_+=#@%&^~`$ฯๆ]/;
+  function inspect(s) {
+    const str = s.normalize('NFC').replace(STRIP_QUIET, '');
+    let clean = ''; const strip = [], bad = [];
+    for (const raw of str) {
+      const ch = raw.toLowerCase();
+      if (/\s/.test(ch) || ch === '-' || ch === "'" || ch === '’') { clean += raw; continue; }
+      if (STRIP_SHOWN.test(ch)) { if (!strip.includes(ch)) strip.push(ch); continue; }
+      if (!OK_TH.has(ch) && !OK_RO.test(ch) && !bad.includes(ch)) bad.push(ch);
+      clean += raw;
+    }
+    return { clean: clean.replace(/\s+/g, ' ').trim(), strip, bad };
+  }
+
+  /* Thai spelling of a Pali word, as people write it without phinthu: ธัมมะ = dhamma, นิพพาน = nibbāna, พุทธะ = buddha.
+     ั and ะ stand for the vowel a, the consonant after ั is its final, and a consonant with no vowel sign may carry
+     a or none (นิพพาน: พ may be "ba" or the first half of "bb"). Returns every reading, fewest "none" choices first,
+     for the caller to check against the dictionary. */
+  function thaiStyleCandidates(s, cap = 8) {
+    s = s.normalize('NFC').replace(/[​-‍﻿\s]+/g, '').replace(/ำ/g, 'ํา').replace(/[็-์]/g, '');   // tone marks, ็ and ์ dropped
+    if (s.length > 40) return [thaiToRoman(s)];
+    const items = []; let pre = '', coda = false, free = 0;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (TH_PRE[ch]) { pre = TH_PRE[ch]; continue; }
+      if (TH_C[ch] !== undefined || ch === 'อ') {
+        const base = ch === 'อ' ? '' : TH_C[ch], nx = s[i + 1] || '', isCoda = coda; coda = false;
+        if (nx === PHINTHU) { items.push(base); i++; continue; }
+        if (pre) { items.push(base + pre); pre = ''; continue; }
+        if (nx === 'ั') { items.push(base + 'a'); i++; coda = true; continue; }
+        if (nx === 'ะ') { items.push(base + 'a'); i++; continue; }
+        if (TH_V[nx]) { items.push(base + TH_V[nx]); i++; continue; }
+        if (isCoda) { items.push(base); continue; }
+        if (ch === 'อ') { items.push('a'); continue; }
+        items.push([base + 'a', base]); free++; continue;
+      }
+      if (ch === NIK) { items.push('ṃ'); continue; }
+      if (TH_V[ch]) { items.push(TH_V[ch]); continue; }
+      if (ch === PHINTHU || ch === 'ั' || ch === 'ะ') continue;
+      items.push(ch);
+    }
+    if (free > cap) return [thaiToRoman(s)];
+    const frees = []; items.forEach((x, i) => { if (Array.isArray(x)) frees.push(i); });
+    const pop = m => { let c = 0; for (; m; m &= m - 1) c++; return c; };
+    const masks = Array.from({ length: 1 << frees.length }, (_, m) => m).sort((a, b) => pop(a) - pop(b) || a - b);
+    const out = [], seen = new Set();
+    for (const m of masks) {
+      const dead = new Set(frees.filter((_, k) => m >> k & 1));
+      const r = items.map((x, i) => Array.isArray(x) ? (dead.has(i) ? x[1] : x[0]) : x).join('');
+      if (!seen.has(r)) { seen.add(r); out.push(r); }
+    }
+    return out;
+  }
+
   const RO_C = [['kh','ข'],['gh','ฆ'],['ch','ฉ'],['jh','ฌ'],['ṭh','ฐ'],['ḍh','ฒ'],['th','ถ'],['dh','ธ'],['ph','ผ'],['bh','ภ'],
     ['k','ก'],['g','ค'],['ṅ','ง'],['c','จ'],['j','ช'],['ñ','ญ'],['ṭ','ฏ'],['ḍ','ฑ'],['ṇ','ณ'],['t','ต'],['d','ท'],['n','น'],
     ['p','ป'],['b','พ'],['m','ม'],['y','ย'],['r','ร'],['l','ล'],['ḷ','ฬ'],['v','ว'],['s','ส'],['h','ห']];
@@ -151,6 +210,18 @@
       hits.sort((a, b) => rank[a.how] - rank[b.how] || a.i - b.i);
       return { query: raw, roman, hits, suggest: this.prefix(roman, 24) };
     }
+    styleRead(s) {                        // Thai spelling of a Pali word (ธัมมะ): the reading that is a real DPD form, else null
+      const m = this._sr ||= new Map();
+      if (m.has(s)) return m.get(s);
+      let res = null;
+      // Not for short words (มัน, วัน, พระ, นะ are ordinary Thai; their readings man, van, bara, na are chance hits: three consonants at least),
+      // nor for words with a tone mark or ใ ไ ฤ ฦ, which Pali never has.
+      if (isThai(s) && s.length <= 40 && !/[\u0E48-\u0E4B\u0E43\u0E44\u0E24\u0E26]/.test(s) && [...s].filter(ch => TH_C[ch] !== undefined || ch === 'อ').length >= 3)
+        for (const c of thaiStyleCandidates(s))
+          if (this.lookup(c).hits.some(h => h.how === 'exact' || h.how === 'inflect')) { res = c; break; }
+      if (m.size > 200) m.clear();
+      m.set(s, res); return res;
+    }
     prefix(p, n) {
       let lo = 0, hi = this.sorted.length;
       while (lo < hi) { const m = (lo + hi) >> 1; this.sorted[m] < p ? lo = m + 1 : hi = m; }
@@ -252,6 +323,6 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, DPD };
+  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);
