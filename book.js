@@ -57,6 +57,9 @@
     return out;
   }
 
+  // pasted text: the same join. Copying may shrink the gap to one space or a tab, so one is enough here.
+  const joinPasted = text => resolveJoins(text.split(/\r?\n/).map(l => l.replace(/([ก-๎])-\s+(?=[ก-๎])/g, '$1'))).join('\n');
+
   // the line view keeps the printed lines, so nothing is merged: the pieces of a word that a hyphen splits are tied instead.
   // A line gets lk = [{ g: group, pos: 'first' | 'mid' | 'last', whole: the whole word }]; 'last' (the first word of the line) comes before
   // 'first' (the last word) when one line both ends a word and starts another. The * marker of a continuation line is dropped.
@@ -116,6 +119,6 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // old iPhones lack Object.hasOwn
   const thaiNum = n => String(n).replace(/\d/g, d => TH_DIGITS[d]);
 
-  const api = { RD_TOKEN, toRoman, forms, analyse, lemmaKeys, resolveJoins, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
+  const api = { RD_TOKEN, toRoman, forms, analyse, lemmaKeys, resolveJoins, joinPasted, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);

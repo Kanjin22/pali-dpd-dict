@@ -1020,7 +1020,7 @@ function readerRefresh() {
   let raw = ta.value; store.set('pali-read', raw);
   if (!raw.trim()) { out.innerHTML = '<p class="empty">พิมพ์หรือวางข้อความบาลีด้านบน ระบบจะแยกเป็นคำ ๆ แล้วแสดงตัวอักษรไทย แตะคำใดก็ได้เพื่อดูความหมาย รูปแจกวิภัตติ หรือการแยกสนธิ/สมาส</p>'; rdToks = []; return; }
   let note = ''; if (raw.length > 8000) { raw = raw.slice(0, 8000); note = '<p class="how">ข้อความยาวเกิน 8,000 ตัวอักษร วิเคราะห์เฉพาะส่วนแรก</p>'; }
-  const text = PaliBook.toRoman(raw);
+  const text = PaliBook.toRoman(PaliBook.joinPasted(raw));
   rdToks = []; const acc = rdAcc(); const lines = rdLinesHtml(text, '', acc); const { seen, nOk, nSplit, nNo } = acc;
   const gl = [...seen.values()];
   out.innerHTML = `<div class="rdtext" translate="no">${lines}</div>${note}
@@ -1400,7 +1400,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.6.0';
+$('#ver').textContent = 'เวอร์ชัน 1.6.1';
 }
 </script>
 </body>

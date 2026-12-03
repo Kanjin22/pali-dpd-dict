@@ -93,11 +93,11 @@ async def main():
         check('no page errors in the book', not pg.errs, str(pg.errs))
         await ctx.close()
 
-        # ---- the pasted-text reader does not join or tie ----
+        # ---- the pasted-text reader joins Thai words (Roman text is left alone) ----
         ctx, pg = await new_page(b)
-        await pg.click('#openRead'); await pg.wait_for_selector('#rdIn'); await pg.fill('#rdIn', 'sabba-   dhammo\nkusalassa-\nupasampadā'); await pg.click('#rdGo'); await pg.wait_for_timeout(900)
+        await pg.click('#openRead'); await pg.wait_for_selector('#rdIn'); await pg.fill('#rdIn', 'ยตฺถปฺปติฏฺฐิตญฺเจต-      เมตํ วตฺวา\nsabba-   dhammo'); await pg.click('#rdGo'); await pg.wait_for_timeout(900)
         ids = await pg.evaluate("[...document.querySelectorAll('#rdOut .tk')].map(b => b.dataset.tk)")
-        check('reader: every word is its own button', len(ids) == 4 and len(set(ids)) == 4, str(ids))
+        check('reader: a hyphenated Thai word is one button', len(ids) == 4 and len(set(ids)) == 4, str(ids))
         check('no page errors in the reader', not pg.errs, str(pg.errs))
         await ctx.close()
 

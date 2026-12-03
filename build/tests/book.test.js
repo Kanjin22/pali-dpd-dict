@@ -233,3 +233,8 @@ test('lemmaKeys counts the intended word as a direct hit', () => {
   const info = B.analyse(dpd, decon, 'mahākaruṇikassa', null, stubSp('mahākaruṇikassa', 'mahākāruṇikassa'));
   assert.deepEqual(B.lemmaKeys(dpd, info), { direct: ['mahākāruṇika'], viaSplit: [] });
 });
+
+test('joinPasted joins Thai words in pasted text and leaves the rest alone', () => {
+  for (const gap of ['      ', ' ', '\t', '\n', '\r\n']) assert.equal(B.joinPasted('ยตฺถปฺปติฏฺฐิตญฺเจต-' + gap + 'เมตํ'), 'ยตฺถปฺปติฏฺฐิตญฺเจตเมตํ', JSON.stringify(gap));
+  for (const t of ['ปริปูรีการีติ- ๒-', 'ก-ข', 'sabba- dhammo\nkusalassa-\nupasampadā', 'ก-\n\nข', 'นโม\n\nนโม']) assert.equal(B.joinPasted(t), t);
+});
