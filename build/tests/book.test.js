@@ -190,3 +190,46 @@ test('every word of the four books that is 240 letters or longer is one the spli
   assert.ok(forms.size >= 2);
   for (const f of forms) assert.equal(B.analyse(dpd, decon, f).split, null, f.slice(0, 40));
 });
+
+// ---- printed-typo corrections (1.6.0) ----
+const stubSp = (form, to, src = 'teacher') => ({ get: f => (f === form ? { to, src } : null) });
+const mapSp = (map, src = 'teacher') => ({ get: f => (map[f] ? { to: map[f], src } : null) });
+const lemmaOf = info => P.cleanLemma(dpd.get(info.hits[0].i, 'lemma_1'));
+
+test('analyse follows a correction to the intended word', () => {
+  const info = B.analyse(dpd, decon, 'mahākaruṇikassa', null, stubSp('mahākaruṇikassa', 'mahākāruṇikassa'));
+  assert.equal(info.form, 'mahākaruṇikassa');
+  assert.deepEqual(info.typo, { to: 'mahākāruṇikassa', src: 'teacher' });
+  assert.equal(info.hits[0].how, 'inflect');
+  assert.equal(lemmaOf(info), 'mahākāruṇika');
+  assert.equal(info.split, null);
+  const plain = B.analyse(dpd, decon, 'mahākaruṇikassa');   // without a store: the old result
+  assert.equal(plain.typo, undefined);
+  assert.equal(plain.split.parts.join('+'), 'mahākaruṇ+i+kassa');
+});
+
+test('a correction applies to a word the dictionary knows and comes before a stored split of it', () => {
+  const info = B.analyse(dpd, decon, 'dhammo', null, stubSp('dhammo', 'kamma'));
+  assert.equal(info.typo.to, 'kamma'); assert.equal(lemmaOf(info), 'kamma');
+  const both = B.analyse(dpd, decon, 'dhammo', stub('dhammo', ['dhamma', 'o']), stubSp('dhammo', 'kamma'));
+  assert.equal(both.typo.to, 'kamma'); assert.equal(both.split, null); assert.equal(lemmaOf(both), 'kamma');
+});
+
+test('corrections do not chain and a self-loop is ignored', () => {
+  const chain = B.analyse(dpd, decon, 'dhammo', null, mapSp({ dhammo: 'kamma', kamma: 'citta' }));
+  assert.equal(chain.typo.to, 'kamma'); assert.equal(lemmaOf(chain), 'kamma');
+  const loop = B.analyse(dpd, decon, 'dhammo', null, mapSp({ dhammo: 'dhammo' }));
+  assert.equal(loop.typo, undefined); assert.equal(lemmaOf(loop), 'dhamma');
+});
+
+test('a split of the intended word is honoured', () => {
+  const info = B.analyse(dpd, decon, 'asambudham', stub('asambudhaṃ', ['a', 'sambudhaṃ'], 'teacher'), stubSp('asambudham', 'asambudhaṃ', 'mine'));
+  assert.equal(info.form, 'asambudham');
+  assert.deepEqual(info.typo, { to: 'asambudhaṃ', src: 'mine' });
+  assert.deepEqual(info.split.parts, ['a', 'sambudhaṃ']); assert.equal(info.split.src, 'teacher');
+});
+
+test('lemmaKeys counts the intended word as a direct hit', () => {
+  const info = B.analyse(dpd, decon, 'mahākaruṇikassa', null, stubSp('mahākaruṇikassa', 'mahākāruṇikassa'));
+  assert.deepEqual(B.lemmaKeys(dpd, info), { direct: ['mahākāruṇika'], viaSplit: [] });
+});

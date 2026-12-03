@@ -19,8 +19,12 @@
 
   // dictionary lookup, then DPD spelling fix, then the compound splitter (moved verbatim from the reader's rdInfo)
   // splits (optional): a store with get(form) -> {parts, src} for splits a reader or teacher chose; it wins over everything else
-  function analyse(dpd, decon, raw, splits) {
+  // spells (optional): a store with get(form) -> {to, src} for a printed typo; the word that was meant is analysed instead (with the
+  // splits, never with the corrections again), and the result keeps the printed form and says what it was corrected to (typo)
+  function analyse(dpd, decon, raw, splits, spells) {
     const form = normForm(raw.toLowerCase());
+    const fixed = spells && spells.get(form), to = fixed && normForm(fixed.to);
+    if (fixed && to !== form) return { ...analyse(dpd, decon, to, splits), form, typo: { to, src: fixed.src } };
     const mine = splits && splits.get(form);
     if (mine) return { form, hits: [], split: { parts: mine.parts, src: mine.src, w: -2 }, fix: '' };
     let hits = dpd.lookup(form).hits, fix = '';

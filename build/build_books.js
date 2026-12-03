@@ -8,22 +8,27 @@ const path = require('path');
 const P = require('../pali.js');
 const { Decon } = require('../decon.js');
 const B = require('../book.js');
+const Spells = require('../spells.js');
 const BP = require('./bookparse.js');
 
 const ROOT = path.join(__dirname, '..');
-const MAX_UNRESOLVED = 0.03, MAX_BYTES = 20 * 1024 * 1024, WARN_BYTES = 6 * 1024 * 1024, LIST_PAGES = 12;
+const MAX_UNRESOLVED = 0.03, MAX_BYTES = 20 * 1024 * 1024, WARN_BYTES = 6 * 1024 * 1024, LIST_PAGES = 12, NONE_PAGES = 8;
 
 function loadDeps(dataDir = path.join(ROOT, 'data')) {
   const j = n => JSON.parse(fs.readFileSync(path.join(dataDir, n), 'utf8'));
   const dpd = new P.DPD(j('dpd-core.json'));
-  return { dpd, decon: new Decon(dpd, j('dpd-decon.json'), j('dpd-freq.json')) };
+  // the teacher's corrections of printed typos (data/spells-extra.json): the page lists and the index count the word that was meant.
+  // A missing or broken file means no corrections.
+  const spells = Spells.create({ load: () => ({}), save() {} });
+  try { spells.setTeacher(j('spells-extra.json')); } catch (e) { /* no file */ }
+  return { dpd, decon: new Decon(dpd, j('dpd-decon.json'), j('dpd-freq.json')), spells };
 }
 
-function buildBook(text, config, { dpd, decon }, where) {
+function buildBook(text, config, { dpd, decon, spells }, where) {
   const { title, pages } = BP.parseBook(text, where);
   const cfg = config.find(c => c.match === title);
   if (!cfg) throw new Error(`${where}: header title "${title}" is not in the config`);
-  const lemmas = [], lid = new Map(), cache = new Map(), tokens = new Map();
+  const lemmas = [], lid = new Map(), cache = new Map(), tokens = new Map(), noneAt = new Map();
   const idOf = k => { let i = lid.get(k); if (i === undefined) { i = lemmas.push(k) - 1; lid.set(k, i); } return i; };
   const outPages = pages.map(p => {
     const { body, notes } = BP.pageParts(p.lines);
@@ -32,7 +37,8 @@ function buildBook(text, config, { dpd, decon }, where) {
     for (const form of seq) tokens.set(form, (tokens.get(form) || 0) + 1);
     for (const form of new Set(seq)) {
       let r = cache.get(form);
-      if (!r) { const info = B.analyse(dpd, decon, form); r = { info, keys: B.lemmaKeys(dpd, info) }; cache.set(form, r); }
+      if (!r) { const info = B.analyse(dpd, decon, form, null, spells); r = { info, keys: B.lemmaKeys(dpd, info) }; cache.set(form, r); }
+      if (!r.info.hits.length && !r.info.split) { const a = noneAt.get(form) || []; if (a.length < NONE_PAGES) a.push(p.n); noneAt.set(form, a); }
       for (const k of r.keys.direct) { const i = idOf(k); if (!l.includes(i)) l.push(i); }
       for (const k of r.keys.viaSplit) { const i = idOf(k); if (!viaSplit.includes(i)) viaSplit.push(i); }
     }
@@ -41,7 +47,7 @@ function buildBook(text, config, { dpd, decon }, where) {
   let ok = 0, split = 0, none = 0; const noneList = [];
   for (const [form, count] of tokens) {
     const { info } = cache.get(form);
-    if (info.hits.length) ok++; else if (info.split) split++; else { none++; noneList.push([form, count]); }
+    if (info.hits.length) ok++; else if (info.split) split++; else { none++; noneList.push([form, count, noneAt.get(form) || []]); }
   }
   noneList.sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
   return {
@@ -60,6 +66,14 @@ function buildIndex(books, config) {
     for (const [k, arr] of by) (lem[k] ||= {})[b.id] = [arr.length, ...arr.slice(0, LIST_PAGES)];
   }
   return { books: list, lem };
+}
+
+// every unresolved word of every book, for a teacher to go through: book, Thai, Roman, count, the first pages (UTF-8 with a BOM so a spreadsheet reads Thai)
+function unresolvedCsv(reports) {
+  const q = v => /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
+  const rows = ['book,thai,roman,count,pages'];
+  for (const r of reports) for (const [f, c, pages] of r.noneList) rows.push([r.id, P.romanToThai(f), f, c, pages.join(' ')].map(q).join(','));
+  return '\uFEFF' + rows.join('\n') + '\n';
 }
 
 function reportMd(reports, sizes) {
@@ -100,6 +114,7 @@ function main(argv, deps = loadDeps()) {
   if (sizes.index > MAX_BYTES) { console.error('index larger than 20 MiB'); code = 1; }
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, reportMd(ordered.map(o => o.report), sizes));
+  fs.writeFileSync(path.join(path.dirname(reportPath), 'unresolved.csv'), unresolvedCsv(ordered.map(o => o.report)));
   for (const { report: r } of ordered) console.log(`${r.id}: ${r.pages} pages, ${r.forms} forms, unresolved ${r.none} (${(100 * r.none / r.forms).toFixed(2)}%), ${(sizes[r.id] / 1048576).toFixed(2)} MiB`);
   return { code };
 }

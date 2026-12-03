@@ -184,21 +184,22 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
 .bkf button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
+ul.gl.bk-words{margin-top:10px}ul.gl.bk-words>li{margin:0 0 12px;padding:10px 12px 12px;border:1px solid var(--line);border-left:4px solid var(--robe);border-radius:10px;background:var(--card)}   /* each word of a page is a block of its own */
 .bk-w{overflow-wrap:anywhere}.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:14.5px}
 .bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
 .bk-known{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);cursor:pointer}
 .bk-known[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
 .bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
-details.spl{margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
-details.spl>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--saff);font-size:14.5px}
+details.spl,details.scx{margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
+details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--saff);font-size:14.5px}
 .spcs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
 .spc{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;max-width:100%;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
-#spIn{box-sizing:border-box;width:100%;font:inherit;font-size:17px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
-#spPrev,#spPrev li{overflow-wrap:anywhere;min-width:0}
-details.spl .row{margin:8px 0 4px}
+#spIn,#scIn{box-sizing:border-box;width:100%;font:inherit;font-size:17px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#spPrev,#spPrev li,#scPrev,#scPrev li{overflow-wrap:anywhere;min-width:0}
+details.spl .row,details.scx .row{margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -265,6 +266,7 @@ details.spl .row{margin:8px 0 4px}
 <script src="decon.js"></script>
 <script src="book.js"></script>
 <script src="splits.js"></script>
+<script src="spells.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -414,7 +416,8 @@ async function boot() {
     Promise.all([fetchJSON('data/dpd-decon.json'), fetchJSON('data/dpd-freq.json')]).then(([d, f]) => { decon = new PaliDecon.Decon(dpd, d, f); rdCache.clear(); search(true); }).catch(() => {});
     fetchJSON('data/dpd-examples.json').then(x => { examples = x; search(true); }).catch(() => {});
     bkLoadIndex().then(() => { if (view === null) search(true); }).catch(() => {});   // the "found in the books" rows; silent when it cannot load
-    fetchJSON('data/splits-extra.json').then(x => { SPL.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // splits a teacher has checked; silent when the file is missing or broken
+    fetchJSON('data/splits-extra.json').then(x => { SPL.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});
+    fetchJSON('data/spells-extra.json').then(x => { SPE.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // typos a teacher has corrected; silent when the file is missing or broken   // splits a teacher has checked; silent when the file is missing or broken
   } catch (e) {
     $('#status').textContent = 'โหลดข้อมูล DPD ไม่สำเร็จ ลองเปิดหน้านี้ใหม่';
   }
@@ -928,13 +931,21 @@ $('#out').addEventListener('toggle', e => {                        // build a ta
 
 /* ---------- splitting words that are not in the dictionary as they stand (สนธิ / สมาส) ---------- */
 const POSSHORT = pos => POS_TH[pos] || pos;
-function glossLi(form) {
+// the table cells that hold a form, as one line: up to three, most likely first. A piece that is not the last of its split is a
+// member of a compound and carries no case ending, so "รูปในสมาส" comes first; the last piece carries the ending, so it comes last.
+function cellsLine(i, form, k, parts) {
+  const cells = analyse(i, form); if (!cells.length) return 'รูปแจก';
+  const comp = c => c.startsWith('รูปในสมาส'), split = Array.isArray(parts) && parts.length > 1, member = split && k < parts.length - 1;
+  const rank = c => !split ? 0 : comp(c) === member ? 0 : 1;
+  return cells.map((c, n) => [c, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).slice(0, 3).map(x => x[0]).join(' / ');
+}
+function glossLi(form, k, parts) {   // used as a .map callback over the pieces of a split: k and parts tell which piece this is
   const r = dpd.lookup(form), h = r.hits[0];
   if (!h) return `<li><span class="fx">${esc(P.romanToThai(form))}</span> <span class="rom">${esc(form)}</span> <span class="how">ไม่พบใน DPD</span></li>`;
   const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li><button type="button" class="wl" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button> <span class="rom">${form !== c ? esc(form) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''} <span lang="en">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}</span>
-    ${h.how === 'inflect' ? `<span class="how">· ${esc(analyse(h.i, form)[0] || 'รูปแจก')}</span>` : ''}</li>`;
+    ${h.how === 'inflect' ? `<span class="how">· ${esc(cellsLine(h.i, form, k, parts))}</span>` : ''}</li>`;
 }
 function splitChips(parts) {
   return parts.map(p => `<button type="button" class="dcp" data-w="${esc(p)}"><span class="tt">${esc(P.romanToThai(p))}</span><span class="ro">${esc(p)}</span></button>`).join('<span class="sep">+</span>');
@@ -954,11 +965,13 @@ function deconHtml(roman) {
 const RD_SAMPLE = 'sabbapāpassa akaraṇaṃ,\nkusalassa upasampadā;\nsacittapariyodapanaṃ,\netaṃ buddhāna sāsanaṃ.';
 const RD_TOKEN = PaliBook.RD_TOKEN;   // shared with the book pages
 const SPL = PaliSplits.create({ load: () => store.get('pali-splits', {}), save: o => store.set('pali-splits', o) });   // the reader's own splits (and, later, the teacher's)
+const SPE = PaliSpells.create({ load: () => store.get('pali-spells', {}), save: o => store.set('pali-spells', o) });   // corrections of printed typos: the reader's own (and the teacher's, loaded below)
+const typoTag = src => src === 'teacher' ? 'ครูแก้แล้ว' : 'แก้เอง';
 const splitTag = src => src === 'manual' ? 'ตรวจแล้ว' : src === 'teacher' ? 'ครูตรวจแล้ว' : src === 'mine' ? 'แยกเอง' : 'ไม่แน่ใจ';
-const rdCache = new Map(); let rdToks = [], rdRo = store.get('pali-read-ro', false), wsN = null, wsForm = null;
+const rdCache = new Map(); let rdToks = [], rdRo = store.get('pali-read-ro', false), wsN = null, wsForm = null, wsPrinted = null;   // wsForm: the word the split editor edits (the intended word when the print is a typo); wsPrinted: the word as printed
 function rdInfo(raw) {
   const form = raw.toLowerCase().replace(/ṁ/g, 'ṃ').replace(/['’]/g, '');
-  let r = rdCache.get(form); if (!r) { r = PaliBook.analyse(dpd, decon, form, SPL); rdCache.set(form, r); }
+  let r = rdCache.get(form); if (!r) { r = PaliBook.analyse(dpd, decon, form, SPL, SPE); rdCache.set(form, r); }
   return r;
 }
 // one run of Roman text -> paragraphs of tappable words; shared by the reader and the book pages. acc collects the distinct forms and the counts.
@@ -1020,7 +1033,7 @@ function rdGlossText() {
   const seen = new Set(), out = [];
   for (const f of rdToks) {
     if (seen.has(f)) continue; seen.add(f);
-    const info = rdInfo(f), parts = info.hits.length ? [f] : info.split ? info.split.parts : [f];
+    const info = rdInfo(f), eff = info.typo ? info.typo.to : f, parts = info.hits.length ? [eff] : info.split ? info.split.parts : [eff];
     for (const p of parts) { const h = dpd.lookup(p).hits[0]; out.push(h ? `${dpd.lemmaThai(h.i)} (${P.cleanLemma(dpd.get(h.i, 'lemma_1'))}) · ${dpd.get(h.i, 'meaning')}` : `${P.romanToThai(p)} (${p}) · ไม่พบใน DPD`); }
   }
   return out.join('\n');
@@ -1045,25 +1058,26 @@ function splitEditor(form, info) {
 }
 function wsShow(n) {
   const form = rdToks[n]; if (form === undefined) return;
-  const info = rdInfo(form); let html = '';
+  const info = rdInfo(form), eff = info.typo ? info.typo.to : form; let html = '';
+  const typoLine = info.typo ? `<p class="how typo">เล่มพิมพ์ “${esc(P.romanToThai(form))}” (${esc(form)}) · <span class="bk-b ok">${typoTag(info.typo.src)}</span> เป็น “${esc(P.romanToThai(eff))}” (${esc(eff)})</p>` : '';
   if (info.hits.length) {
     html = info.hits.slice(0, 3).map(h => {
-      const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, form) : [];
+      const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : [];
       return `<div class="wc"><div class="hw"><span class="tt big">${esc(dpd.lemmaThai(h.i))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
-        ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : form !== c ? `<span class="how">${esc(P.romanToThai(form))} (${esc(form)})${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
-        <div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>${thaiLine([c, form])}
+        ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c ? `<span class="how">${esc(P.romanToThai(eff))} (${esc(eff)})${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
+        <div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>${thaiLine([c, eff])}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (info.hits.length > 3 ? `<p class="how">ยังมีอีก ${info.hits.length - 3} รายการ</p>` : '');
   } else if (info.split) {
-    html = `<div class="wc"><p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(form)}” แยกเป็น` : `ไม่พบ “${esc(form)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
+    html = `<div class="wc"><p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
       <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></div>`;
   } else {
-    html = `<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(form))}</span><span class="ro">${esc(form)}</span></div>
+    html = `<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
       <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
-      <button type="button" class="wl" data-w="${esc(form)}">ลองค้นด้วยตนเอง →</button></div>`;
+      <button type="button" class="wl" data-w="${esc(eff)}">ลองค้นด้วยตนเอง →</button></div>`;
   }
-  wsN = n; wsForm = form;
-  $('#wsBody').innerHTML = html + splitEditor(form, info); $('#wsheet').hidden = false;
+  wsN = n; wsForm = eff; wsPrinted = form;
+  $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); $('#wsheet').hidden = false;
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
   document.querySelectorAll(`.tk[data-tk="${n}"]`).forEach(b => b.classList.add('sel'));
 }
@@ -1120,6 +1134,39 @@ $('#wsheet').addEventListener('input', e => {
   $('#spPrev').innerHTML = parts ? parts.map(glossLi).join('') : '';
 });
 $('#wsheet').addEventListener('keydown', e => { if (e.target.id === 'spIn' && e.key === 'Enter') { e.preventDefault(); spSubmit(); } });
+// the editor for a printed typo: the word that was meant, its meaning as a preview, save / clear / copy
+const SPELL_HINT = 'พิมพ์คำบาลีคำเดียว ไม่มีช่องว่าง เช่น มหาการุณิกสฺส';
+function spellEditor(printed, info) {
+  return `<details class="scx" id="scBox"${info.typo ? ' open' : ''}><summary>แก้คำผิดพิมพ์</summary>
+    <p class="how">ถ้าในหนังสือพิมพ์คำนี้ผิด ใส่คำที่ถูกต้อง แอปจะอธิบายคำที่ถูก ส่วนข้อความในหน้ายังเป็นตามเล่ม</p>
+    <input id="scIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="คำที่ถูกต้อง" placeholder="คำที่ถูกต้อง เช่น มหาการุณิกสฺส" value="${esc(info.typo ? P.romanToThai(info.typo.to) : '')}">
+    <ul class="gl" id="scPrev"></ul>
+    <div class="row"><button type="button" class="btn pri" id="scSave">ใช้คำนี้</button>${SPE.hasMine(printed) ? '<button type="button" class="btn" id="scReset">ล้างที่แก้เอง</button>' : ''}${SPE.size() ? '<button type="button" class="btn" id="scCopy">คัดลอกที่แก้ไว้ทั้งหมด</button>' : ''}</div>
+  </details>`;
+}
+// the target must be a word the app can explain, and not the printed word itself
+function spellSave(printed, text) {
+  const to = PaliSpells.parse(text);
+  if (!to) { toast(SPELL_HINT); return false; }
+  if (to === PaliSpells.norm(printed)) { toast('คำที่ถูกเหมือนคำที่พิมพ์ในเล่ม'); return false; }
+  const t = PaliBook.analyse(dpd, decon, to, SPL);
+  if (!t.hits.length && !t.split) { toast(`ไม่พบ “${to}” ใน DPD ลองคำอื่น`); return false; }
+  if (!SPE.setMine(printed, to)) { toast('บันทึกคำที่แก้ของคำนี้ไม่ได้'); return false; }
+  return true;
+}
+function scSubmit() { if (spellSave(wsPrinted, $('#scIn').value)) { splitsChanged(); toast('จดคำที่แก้ไว้แล้ว'); } }
+$('#wsheet').addEventListener('click', e => {
+  const id = e.target.id;
+  if (id === 'scSave') scSubmit();
+  else if (id === 'scReset') { SPE.clearMine(wsPrinted); splitsChanged(); toast('ล้างคำที่แก้ไว้แล้ว'); }
+  else if (id === 'scCopy') copyText(SPE.exportText(), 'คำที่แก้ไว้');
+});
+$('#wsheet').addEventListener('input', e => {
+  if (e.target.id !== 'scIn') return;
+  const w = PaliSpells.parse(e.target.value);
+  $('#scPrev').innerHTML = w ? glossLi(w) : '';
+});
+$('#wsheet').addEventListener('keydown', e => { if (e.target.id === 'scIn' && e.key === 'Enter') { e.preventDefault(); scSubmit(); } });
 // the same choice from a candidate card on the search page
 $('#out').addEventListener('click', e => {
   const c = e.target.closest('button.spc[data-form]'); if (!c) return;
@@ -1199,12 +1246,13 @@ function bkRowHtml(r) {
   const { info } = r, f = info.form;
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
-  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${nw}${known}</div>
+  const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
+  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
     <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></li>`;
   const h = info.hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
-    ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${nw}${known}</div>
-    ${thaiLine([c, f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div></li>`;
+    ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
+    ${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div></li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
@@ -1289,7 +1337,9 @@ function search(force) {
   if (!qc) { out.innerHTML = homeHtml('พิมพ์บาลีเป็นอักษรไทย (มีพินทุ) หรืออักษรโรมันก็ได้ ระบบจะหาทั้งคำตั้ง รูปที่แจกวิภัตติแล้ว และคำที่ต่อสนธิกับนิบาต เช่น -ปิ -ติ -จ'); return; }
   if (!dpd) { out.innerHTML = thaiBlock([keyOf(qc)]); return; }
   wsHide();
-  let r = dpd.lookup(pinned && pinned.th === q ? pinned.ro : qc), alt = '', style = '';
+  let r = dpd.lookup(pinned && pinned.th === q ? pinned.ro : qc), alt = '', style = '', typo = null;
+  // a printed typo that has no hit of its own is looked up as the word that was meant (a word that has a hit is never redirected)
+  if (!r.hits.length) { const sc = SPE.get(r.roman), r2 = sc && dpd.lookup(sc.to); if (r2 && r2.hits.length) { typo = { from: r.roman, src: sc.src }; r = { ...r2, query: r.query }; } }
   if (!r.hits.length && decon && decon.spell[r.roman]) { const r2 = dpd.lookup(decon.spell[r.roman]); if (r2.hits.length) { alt = r.roman; r = { ...r2, query: r.query }; } }
   // Thai spelling of a Pali word (ธัมมะ, นิพพาน): when the Pali-script reading finds nothing anywhere, read it the way Thai spells it
   if (!r.hits.length && !alt && P.isThai(qc) && !(thai.get(r.roman) || []).some(e => !off.has(e[0]))) {
@@ -1301,6 +1351,7 @@ function search(force) {
   let html = style ? `<p class="empty">อ่าน “${esc(qc)}” ตามการสะกดแบบไทยเป็น <b>${esc(P.romanToThai(style))}</b> (${esc(style)}) · ไม่ใช่คำนี้? <button type="button" class="lnk" data-go="rev">ค้นเป็นคำไทย</button></p>` : '';
   html += thaiBlock([...new Set(keys)]);
   html += `<h2>Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
+  if (typo) html += `<p class="empty">“${esc(typo.from)}” เป็นคำพิมพ์ผิดในหนังสือ <span class="bk-b ok">${typoTag(typo.src)}</span> เป็น “${esc(r.roman)}” จึงแสดงผลของคำนี้แทน</p>`;
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
   const dc = r.hits.length ? '' : deconHtml(r.roman), bkSeen = new Set();   // bkSeen: each lemma shows its book pages once (homonyms share the list)
   html += r.hits.length ? r.hits.slice(0, 40).map(h => entry(h, bkSeen)).join('') : dc ? `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD ตามรูปนี้</p>` : `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD</p>`;
@@ -1349,7 +1400,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.5.1';
+$('#ver').textContent = 'เวอร์ชัน 1.6.0';
 }
 </script>
 </body>
