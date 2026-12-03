@@ -105,3 +105,88 @@ test('lemmaKeys follows the stored split and skips parts that are not in DPD', (
   const none = B.analyse(dpd, decon, 'asambudhaṃ', stub('asambudhaṃ', ['xyzq', 'qqq']));
   assert.deepEqual(B.lemmaKeys(dpd, none), { direct: [], viaSplit: [] });
 });
+
+// ---- words split by a printed hyphen (1.5.1) ----
+const BOOKS = ['sp1', 'sp2', 'vism1', 'vism2'].map(id => D(`book-${id}.json`));
+const GAP = /[ก-๎]-\s{2,}[ก-๎]/;
+const LINE_END = /[ก-๎]-\s*$/;
+
+test('resolveJoins joins a hyphen and a gap inside a verse line', () => {
+  assert.deepEqual(B.resolveJoins(['  ยตฺถ ปติฏฺฐิตญฺเจต-             เมตํ วตฺวา วิธินฺตโต']), ['  ยตฺถ ปติฏฺฐิตญฺเจตเมตํ วตฺวา วิธินฺตโต']);
+  assert.deepEqual(B.resolveJoins(['ทฺวารํ วา ปน นิพฺพาน-   นครสฺส ปเวสเน ฯ']), ['ทฺวารํ วา ปน นิพฺพานนครสฺส ปเวสเน ฯ']);
+});
+test('resolveJoins leaves footnote marks, brackets, digits and rules alone', () => {
+  for (const l of ['สีเลเสฺววสฺส ปริปูรีการีติ- ๒-', 'ปริปูรีการีติ-   ๒-', 'อกฺโกธโน [๑]- ตถา ยสฺส', 'ตสฺมึ วตฺถุสฺมินฺติ ๓-', '        --------   นโม', 'ก-   [๑] ข'])
+    assert.deepEqual(B.resolveJoins([l]), [l], l);
+});
+test('on every real page no hyphen-and-gap is left, and the line-end joins are the same as before', () => {
+  let ends = 0;
+  for (const bk of BOOKS) for (const p of bk.pages) {
+    const raw = p.t.split('\n'); ends += raw.filter(l => LINE_END.test(l)).length;
+    for (const l of B.resolveJoins(raw)) assert.ok(!GAP.test(l), `${bk.id || ''} p${p.n}: ${l.trim().slice(0, 60)}`);
+  }
+  assert.equal(ends, 179);
+});
+
+test('faithful blocks keep the printed lines and the hyphen and tie the pieces of a split word', () => {
+  const b = B.blocks('  เอเกนูนปญฺจ-\n  *อรหนฺตสตานิ อุจฺจินีติ ฯ', true), whole = 'เอเกนูนปญฺจอรหนฺตสตานิ';
+  assert.deepEqual(b.map(x => x.t), ['เอเกนูนปญฺจ-', 'อรหนฺตสตานิ อุจฺจินีติ ฯ']);
+  assert.deepEqual(b.map(x => x.lk), [[{ g: 0, pos: 'first', whole }], [{ g: 0, pos: 'last', whole }]]);
+  const c = B.blocks('ก-\n*ข-\n*ค ง', true);
+  assert.deepEqual(c.map(x => x.lk.map(o => o.pos)), [['first'], ['mid'], ['last']]);
+  assert.ok(c.every(x => x.lk[0].g === 0 && x.lk[0].whole === 'กขค'));
+  const two = B.blocks('ก-\n*ข\nม-\n*น', true);
+  assert.deepEqual(two.map(x => x.lk[0].g), [0, 0, 1, 1]);
+});
+test('a continuation line that ends with a hyphen of its own is the end of one word and the start of the next', () => {
+  const d = B.blocks('ก-\n*ข ค-\n*ง', true);
+  assert.deepEqual(d.map(x => x.lk.map(o => `${o.g}:${o.pos}:${o.whole}`)), [['0:first:กข'], ['0:last:กข', '1:first:คง'], ['1:last:คง']]);
+});
+test('faithful blocks do not tie a hyphen that has nothing to continue with', () => {
+  assert.equal(B.blocks('ปาสาณททฺทุ-', true)[0].lk, undefined);                 // last line of a page
+  assert.equal(B.blocks('ปาสาณททฺทุ-\n            --------', true)[0].lk, undefined);   // a rule follows
+  assert.equal(B.blocks('ปาสาณททฺทุ-\n\n*ข', true)[0].lk, undefined);                  // a blank line follows
+  assert.equal(B.blocks('สีเลเสฺววสฺส ปริปูรีการีติ- ๒-', true)[0].lk, undefined);          // a footnote mark
+  assert.deepEqual(B.resolveJoins(['ก-', '            --------']), ['ก-', '            --------']);
+});
+test('paragraph blocks are unchanged by the links', () => {
+  const t = '  เอเกนูนปญฺจ-\n  *อรหนฺตสตานิ อุจฺจินีติ ฯ';
+  assert.deepEqual(B.blocks(t, false), [{ k: 'p', t: 'เอเกนูนปญฺจอรหนฺตสตานิ อุจฺจินีติ ฯ' }]);
+  assert.ok(B.blocks(t, false).every(x => x.lk === undefined));
+});
+test('on every real page the faithful pieces form complete groups, 178 of them tie a hyphen', () => {
+  let tails = 0;
+  for (const bk of BOOKS) for (const p of bk.pages) {
+    let open = null;
+    for (const b of B.blocks(p.t, true).filter(b => b.k === 'line')) {
+      for (const o of b.lk || []) {
+        if (o.pos === 'first') { assert.equal(open, null); open = o.g; tails++; }
+        else if (o.pos === 'mid') { assert.equal(open, o.g); tails++; }
+        else { assert.equal(open, o.g, `${bk.id || ''} p${p.n}`); open = null; }
+        assert.ok(o.whole.length > 1 && !/[-*\s]/.test(o.whole), o.whole);
+      }
+      if (b.lk) assert.ok(!/^\s*\*/.test(b.t));
+    }
+    assert.equal(open, null, `${bk.id || ''} p${p.n}: a group was left open`);
+  }
+  assert.equal(tails, 178);
+});
+
+// ---- a run of compounds too long to read must not freeze the page ----
+test('the splitter does not try a word longer than six pieces can be', () => {
+  const real = decon.solve; let called = 0; decon.solve = function () { called++; return real.apply(this, arguments); };
+  try {
+    assert.deepEqual(decon.split('dhamma'.repeat(60)), []);          // 360 letters
+    assert.equal(called, 0, 'solve() ran on a word that cannot be split');
+    assert.ok(decon.split('dhammasaṅgaṇī').length > 0);              // an ordinary compound still splits
+    assert.ok(called > 0);
+    called = 0; assert.equal(B.analyse(dpd, decon, 'dhamma'.repeat(60)).split, null);
+    assert.equal(called, 0);
+  } finally { decon.solve = real; }
+});
+test('every word of the four books that is 240 letters or longer is one the splitter could not read anyway', () => {
+  const forms = new Set();
+  for (const bk of BOOKS) for (const p of bk.pages) for (const f of B.forms(B.resolveJoins(p.t.split('\n')).map(B.toRoman).join('\n'))) if (f.length > 240) forms.add(f);
+  assert.ok(forms.size >= 2);
+  for (const f of forms) assert.equal(B.analyse(dpd, decon, f).split, null, f.slice(0, 40));
+});

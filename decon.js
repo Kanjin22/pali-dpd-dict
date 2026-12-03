@@ -4,6 +4,7 @@
    original words). Splits that a lexicographer has checked (manual_corrections.tsv) win over computed ones. */
 (function (root) {
   const MAX_PARTS = 6, TOP = 6;
+  const MAX_WORD = 240;   // six pieces of at most forty letters; a longer string is a run of compounds that cannot be read, and trying it takes seconds
   // pieces of one or two letters that are real words/particles; any other tiny piece is a sign of a wrong cut
   const SMALL_OK = new Set(['a', 'ā', 'e', 'o', 'u', 'i', 'na', 'ca', 'pi', 'ti', 'hi', 'va', 'eva', 'ce', 'ni', 'ñu', 'su', 'ku', 'ka', 'ko', 'kā', 'sa', 'so', 'sā', 'te', 'ta', 'to', 'tā', 'ya', 'yo', 'yā', 'ye',
     'ma', 'me', 'mā', 'no', 'vā', 'vo', 've', 'ha', 'ho', 'bho', 'yaṃ', 'taṃ', 'ete', 'ime', 'ahu', 'pa', 'ni', 'vi', 'ā', 'ū', 'ī', 'atha', 'ati', 'api', 'iti', 'ito', 'ibha', 'ṭhi']);
@@ -42,6 +43,7 @@
       const out = [];
       const man = this.manual.get(word);
       if (man) out.push({ parts: man.split(/\s*\+\s*/).map(x => x.trim()).filter(Boolean), w: -1, src: 'manual' });
+      if (word.length > MAX_WORD) return out;
       this._memo = new Map(); this._steps = 0;
       const auto = this.solve(word, MAX_PARTS, true);
       for (const s of auto) {

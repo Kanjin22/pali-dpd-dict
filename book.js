@@ -4,6 +4,8 @@
   const P = typeof module !== 'undefined' ? require('./pali.js') : root.Pali;
   const RD_TOKEN = /([a-zāīūṃṅñṭḍṇḷ]+(?:['’][a-zāīūṃṅñṭḍṇḷ]+)*)/i;
   const JOIN = /[ก-๎]-\s*$/;       // a Thai letter then "-" at line end = word continues on the next line
+  const GAP_JOIN = /([ก-๎])-\s{2,}(?=[ก-๎])/g;   // a hyphen inside a verse line, before the gap between its two half-lines
+  const RULE = /^\s*-+\s*$/;
   const TH_DIGITS = '๐๑๒๓๔๕๖๗๘๙';
 
   // Thai-script lines to roman, lowercased; the abbreviation ฯเปฯ is left as it is so that it yields no word
@@ -36,12 +38,12 @@
     return { direct: [], viaSplit: via };
   }
 
-  // join words hyphenated across lines (the next line may start with a "*" marker)
+  // join words hyphenated across lines (the next line may start with a "*" marker) and inside a verse line (hyphen + gap)
   function resolveJoins(lines) {
-    const out = lines.slice();
+    const out = lines.map(l => l.replace(GAP_JOIN, '$1'));
     for (let i = 0; i < out.length - 1; i++) {
       while (JOIN.test(out[i]) && i < out.length - 1) {
-        const m = out[i + 1].match(/^(\s*)\*?\s*(\S+)(.*)$/);
+        const m = RULE.test(out[i + 1]) ? null : out[i + 1].match(/^(\s*)\*?\s*(\S+)(.*)$/);
         if (!m) break;
         out[i] = out[i].replace(/-\s*$/, '') + m[2];
         const rest = m[3].trim();
@@ -51,14 +53,36 @@
     return out;
   }
 
+  // the line view keeps the printed lines, so nothing is merged: the pieces of a word that a hyphen splits are tied instead.
+  // A line gets lk = [{ g: group, pos: 'first' | 'mid' | 'last', whole: the whole word }]; 'last' (the first word of the line) comes before
+  // 'first' (the last word) when one line both ends a word and starts another. The * marker of a continuation line is dropped.
+  function linkLines(lines) {
+    const o = lines.map(t => ({ t, lk: [] })); let g = 0;
+    for (let i = 0; i < o.length - 1; i++) {
+      if (!JOIN.test(o[i].t) || o[i].lk.some(x => x.pos === 'mid')) continue;
+      const pieces = [i]; let whole = o[i].t.match(/(\S+)\s*$/)[1].replace(/-$/, ''), j = i;
+      for (;;) {
+        const nx = o[j + 1], m = nx && !RULE.test(nx.t) && nx.t.match(/^(\s*)\*?\s*(\S+)(.*)$/);
+        if (!m) break;
+        pieces.push(++j); whole += m[2].replace(/-$/, '');
+        if (m[3].trim() || !JOIN.test(nx.t) || j >= o.length - 1) break;   // the word ends on this line
+      }
+      if (pieces.length < 2) continue;
+      pieces.forEach((k, n) => { o[k].lk.push({ g, pos: n === 0 ? 'first' : n === pieces.length - 1 ? 'last' : 'mid', whole }); if (n) o[k].t = o[k].t.replace(/^(\s*)\*\s*/, '$1'); });
+      g++;
+    }
+    return o;
+  }
+
   // k: 'p' paragraph, 'v' heading/verse line, 'rule' separator, 'line' (faithful view: one printed line, ind = its indent)
   function blocks(text, faithful) {
     const out = []; let cur = null;
-    for (const l of resolveJoins(text.split('\n'))) {
+    const src = faithful ? linkLines(text.split('\n')) : resolveJoins(text.split('\n')).map(t => ({ t, lk: [] }));
+    for (const { t: l, lk } of src) {
       if (!l.trim()) continue;
       if (/^\s*-+\s*$/.test(l)) { out.push({ k: 'rule', t: '' }); cur = null; continue; }
       const ind = l.match(/^ */)[0].length, t = l.trim();
-      if (faithful) { out.push({ k: 'line', t, ind }); continue; }
+      if (faithful) { const x = { k: 'line', t, ind }; if (lk.length) x.lk = lk; out.push(x); continue; }
       if (ind >= 12) { out.push({ k: 'v', t }); cur = null; }
       else if (ind >= 4 || !cur) { cur = { k: 'p', t }; out.push(cur); }
       else cur.t += ' ' + t;

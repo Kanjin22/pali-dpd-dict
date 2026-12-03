@@ -184,7 +184,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
 .bkf button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
-.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:14.5px}
+.bk-w{overflow-wrap:anywhere}.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:14.5px}
 .bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
 .bk-known{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);cursor:pointer}
 .bk-known[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
@@ -962,16 +962,36 @@ function rdInfo(raw) {
   return r;
 }
 // one run of Roman text -> paragraphs of tappable words; shared by the reader and the book pages. acc collects the distinct forms and the counts.
-const rdAcc = () => ({ seen: new Map(), nOk: 0, nSplit: 0, nNo: 0 });
-function rdLinesHtml(text, cls, acc) {
-  return text.split('\n').map(line => `<p class="rdl${cls ? ' ' + cls : ''}">${line.split(RD_TOKEN).map((seg, idx) => {
-    if (!seg) return '';
-    if (idx % 2 === 0) return /\S/.test(seg) ? `<span class="pn">${esc(seg)}</span>` : ' ';
-    const info = rdInfo(seg), n = rdToks.push(info.form) - 1, c = info.hits.length ? 'ok' : info.split ? 'cp' : 'no';
+const rdAcc = () => ({ seen: new Map(), nOk: 0, nSplit: 0, nNo: 0, groups: new Map() });
+// one run of Roman text -> paragraphs of tappable words.
+// opt (book pages only): { lk, gap } — lk: the links of this printed line (book.js linkLines); gap: a hyphen inside a verse line
+// ties the words on either side of it. The pieces of such a word are separate buttons that share one index (data-tk), one reading and one count.
+function rdLinesHtml(text, cls, acc, opt) {
+  const lk = (opt && opt.lk) || [], gap = !!(opt && opt.gap);
+  const headLk = lk.find(o => o.pos !== 'first'), tailLk = lk.find(o => o.pos !== 'last');   // 'mid' is both: the line holds one piece
+  const open = form => {   // a new word: one index, one class, counted once
+    const info = rdInfo(form), n = rdToks.push(info.form) - 1, c = info.hits.length ? 'ok' : info.split ? 'cp' : 'no';
     c === 'ok' ? acc.nOk++ : c === 'cp' ? acc.nSplit++ : acc.nNo++;
     if (!acc.seen.has(info.form)) acc.seen.set(info.form, info);
-    return `<button type="button" class="tk ${c}" data-tk="${n}"><span class="t">${esc(P.romanToThai(seg))}</span>${rdRo ? `<span class="r">${esc(seg)}</span>` : ''}</button>`;
-  }).join('')}</p>`).join('');
+    return { n, c };
+  };
+  const btn = (seg, r) => `<button type="button" class="tk ${r.c}" data-tk="${r.n}"><span class="t">${esc(P.romanToThai(seg))}</span>${rdRo ? `<span class="r">${esc(seg)}</span>` : ''}</button>`;
+  return text.split('\n').map(line => {
+    const segs = line.split(RD_TOKEN), lastTok = segs.length - 2; let second = -1, pending = null;
+    return `<p class="rdl${cls ? ' ' + cls : ''}">${segs.map((seg, idx) => {
+      if (!seg) return '';
+      if (idx % 2 === 0) return /\S/.test(seg) ? `<span class="pn">${esc(seg)}</span>` : ' ';
+      let r;
+      if (idx === 1 && headLk && acc.groups.has(headLk.g)) r = acc.groups.get(headLk.g);          // the rest of a word begun on an earlier line
+      else if (idx === lastTok && tailLk && (tailLk.pos === 'first' || !acc.groups.has(tailLk.g))) {  // the start of a word that goes on in the next line
+        const m = PaliBook.toRoman(tailLk.whole).match(RD_TOKEN);
+        r = open(m ? m[0] : seg); acc.groups.set(tailLk.g, r);
+      } else if (idx === second) r = pending;                                                      // the second half of a verse word
+      else if (gap && idx < lastTok && /^-\s+$/.test(segs[idx + 1])) { r = pending = open(seg + segs[idx + 2]); second = idx + 2; }   // toRoman folds the gap to one space; the data has no other "letter- letter"
+      else r = open(seg);
+      return btn(seg, r);
+    }).join('')}</p>`;
+  }).join('');
 }
 function readerOpen() {
   view = { k: 'read' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
@@ -1045,7 +1065,7 @@ function wsShow(n) {
   wsN = n; wsForm = form;
   $('#wsBody').innerHTML = html + splitEditor(form, info); $('#wsheet').hidden = false;
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
-  const b = document.querySelector(`.tk[data-tk="${n}"]`); if (b) b.classList.add('sel');
+  document.querySelectorAll(`.tk[data-tk="${n}"]`).forEach(b => b.classList.add('sel'));
 }
 function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); }
 $('#wsClose').onclick = wsHide;
@@ -1156,7 +1176,7 @@ function bookRender(book, n) {
   rdToks = []; const acc = rdAcc();
   const body = PaliBook.blocks(pg.t, bkFaith).map(b => {
     if (b.k === 'rule') return '<hr class="bkr">';
-    const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc);
+    const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc, { lk: b.lk, gap: bkFaith });
     return b.k === 'line' && b.ind ? `<div style="margin-left:${Math.min(b.ind, 20) * 0.3}em">${h}</div>` : h;
   }).join('');
   if (!BK.first.has(book.id)) BK.first.set(book.id, PaliBook.firstPages(book));
@@ -1329,7 +1349,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.5.0';
+$('#ver').textContent = 'เวอร์ชัน 1.5.1';
 }
 </script>
 </body>

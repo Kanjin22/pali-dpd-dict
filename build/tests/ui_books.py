@@ -45,7 +45,7 @@ async def main():
         ctx, pg = await new_page(b)
         t = lambda sel: pg.inner_text(sel)
         check('header has the book button', await pg.locator('#openBook').count() == 1)
-        check('version label says 1.5.0', '1.5.0' in await t('#ver'), await t('#ver'))
+        check('version label says 1.5.1', '1.5.1' in await t('#ver'), await t('#ver'))
         await pg.click('#openBook'); await pg.wait_for_selector('button[data-book]', timeout=20000)
         check('chooser shows the four volumes', await pg.locator('button[data-book]').count() == 4)
         ch = await t('#out')
