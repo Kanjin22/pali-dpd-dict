@@ -21,7 +21,7 @@
    LAYOUT: one column up to 760px; leaf at top, results below, settings in a drawer. */
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#7a6450,#a8957f);
- --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#c8640f,#f0a04b);
+ --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#9a4a06,#f0a04b);
  --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -177,9 +177,13 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .bk-resume{width:100%;margin:6px 0 2px;text-align:start}
 .bk-nav{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0 0}
 .bk-nav .btn{min-width:48px;font-size:20px;padding:0 12px}.bk-nav .btn:disabled{opacity:.4;cursor:default}
+/* reading a page: the search leaf is folded away behind the magnifier (a browser without :has keeps it open) */
+body:not(.sopen):has(#bkTitle) :is(.leaf,#status){display:none}
+.bk-foot{display:flex;gap:8px;margin:12px 0}.bk-foot .btn{flex:1;min-height:48px}.bk-foot .btn:disabled{opacity:.4;cursor:default}
+.bk-nav svg{width:20px;height:20px;display:block;margin:auto}
 #bkPage{width:5em;min-height:44px;text-align:center;font:600 18px "Noto Serif Thai",serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 #bkTitle{justify-content:center;margin:12px 0 6px}
-.bk-p{text-indent:1.4em}.bk-v{text-align:center;font-weight:700;color:var(--robe)}.bk-l{margin-bottom:.1em}
+.bk-p{text-indent:1.4em}.bk-v{text-align:center;text-wrap:balance;font-weight:700;color:var(--robe)}.bk-l{margin-bottom:.1em}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
@@ -1204,6 +1208,7 @@ function bookOpen() {
   }).catch(() => { if (view && view.k === 'book' && !view.id) out.innerHTML = bkFail('โหลดรายชื่อหนังสือไม่สำเร็จ', false); });
 }
 async function bookShow(id, n, jump) {   // jump: the person turned to this page, so bring the page controls to the top of the screen
+  if (jump) document.body.classList.remove('sopen');
   view = { k: 'book', id, n }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   const out = $('#out'); let book = BK.books.get(id);
   if (!book) {
@@ -1233,10 +1238,12 @@ function bookRender(book, n) {
   $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
-      <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button></div>
+      <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
+      <button type="button" class="btn" id="bkSearch" aria-label="ค้นหาคำ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
     <h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2>
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+    <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>
     <label class="rdro"><input type="checkbox" id="bkFaith" ${bkFaith ? 'checked' : ''}> แสดงตามบรรทัดในหนังสือ <span class="how">(ไม่รวมย่อหน้า)</span></label>
     <p class="how">${acc.nOk + acc.nSplit + acc.nNo} คำ · <span class="lg ok">พบ ${acc.nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${acc.nSplit}</span> · <span class="lg no">ไม่พบ ${acc.nNo}</span></p>
     <h2>ศัพท์ในหน้านี้ <small>ไม่ซ้ำ ${rows.length} คำ</small></h2><div id="bkList"></div>`;
@@ -1272,11 +1279,13 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,[data-bkf],.bk-known'); if (!b) return;
+  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
   else if (b.id === 'bkBack') { bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkSearch') { document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); return; }
+  else if (b.dataset.bkstep) { bookShow(view.id, view.n + +b.dataset.bkstep, true); return; }
   else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true); return; }
   else if (b.dataset.bkf) { bkFilter = b.dataset.bkf; bkRenderList(); return; }
   else if (b.classList.contains('bk-known')) {
@@ -1401,7 +1410,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.6.2';
+$('#ver').textContent = 'เวอร์ชัน 1.7.0';
 }
 </script>
 </body>

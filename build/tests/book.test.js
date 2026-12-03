@@ -238,3 +238,22 @@ test('joinPasted joins Thai words in pasted text and leaves the rest alone', () 
   for (const gap of ['      ', ' ', '\t', '\n', '\r\n']) assert.equal(B.joinPasted('ยตฺถปฺปติฏฺฐิตญฺเจต-' + gap + 'เมตํ'), 'ยตฺถปฺปติฏฺฐิตญฺเจตเมตํ', JSON.stringify(gap));
   for (const t of ['ปริปูรีการีติ- ๒-', 'ก-ข', 'sabba- dhammo\nkusalassa-\nupasampadā', 'ก-\n\nข', 'นโม\n\nนโม']) assert.equal(B.joinPasted(t), t);
 });
+
+test('verses printed with a small indent are shown as verse, prose is not', () => {
+  const k = t => B.blocks(t, false).map(b => b.k);
+  assert.deepEqual(k('          ยตฺถปฺปติฏฺฐิตญฺเจต-             เมตํ วตฺวา วิธินฺตโต'), ['v']);
+  assert.deepEqual(k('      เทสนาสาสนกถา-        เภทนฺเตสุ ยถารหํ'), ['v']);
+  assert.deepEqual(k('  ปุริมํ\n         อาจริยปรมฺปรโต นิทาน\n         ปรสมยวิวชฺชนโต สก\n  ปจฺฉิมํ'), ['p', 'v', 'v', 'p']);
+  assert.deepEqual(k('      ตตฺถ ตํ วณฺณยิสฺสํ\n  ววฏฺฐเปตพฺโพ'), ['p']);
+  assert.deepEqual(k('      อิทานิ ยนฺตํ  อญฺญํ วตฺถุ\n  อุปฺปนฺนํ'), ['p']);
+  assert.deepEqual(k('  ปุริมํ\n          อิทานิ ยํ วุตฺตํ\n  ปจฺฉิมํ'), ['p', 'p']);
+  assert.deepEqual(k('                    ทุติยกถา นิฏฺฐิตา\n          อิทานิ ยํ วุตฺตํ\n  ปจฺฉิมํ'), ['v', 'p']);
+  const b = require('../../data/book-sp1.json').pages.find(p => p.n === 4);
+  assert.ok(B.blocks(b.t, false).filter(x => x.k === 'v' && /วุตฺตํ เยน ยทา|ยตฺถปฺปติฏฺฐิตญฺเจตเมตํ|เตนาติอาทิปาฐสฺส|ทสฺสยนฺโต กริสฺสามิ/.test(x.t)).length === 4);
+});
+test('marking verses changes no word of any page', () => {
+  for (const bk of BOOKS) for (const p of bk.pages) {
+    const raw = p.t.split('\n');
+    assert.deepEqual(B.forms(B.resolveJoins(B.markVerse(raw)).join('\n')), B.forms(B.resolveJoins(raw).join('\n')), `p${p.n}`);
+  }
+});

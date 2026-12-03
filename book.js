@@ -81,10 +81,25 @@
     return o;
   }
 
+  // verse lines that are printed with a small indent (6-11 spaces) are moved to the verse indent (12), so that blocks() shows them as verse:
+  // a wide gap between two half-lines says verse; a line without one is verse only next to a line set as deep (a heading is set
+  // much deeper, so prose beside a heading stays prose). Run on the printed lines,
+  // before the joins, because a join inside a verse line removes its gap.
+  const indentOf = l => l.match(/^ */)[0].length;
+  function markVerse(lines) {
+    const same = (l, ind) => !!l && !!l.trim() && !RULE.test(l) && Math.abs(indentOf(l) - ind) <= 1;
+    return lines.map((l, i) => {
+      const ind = indentOf(l);
+      if (ind < 6 || ind >= 12 || !l.trim() || RULE.test(l)) return l;
+      const verse = /\S\s{3,}[ก-๎]/.test(l) || (ind >= 8 && (/\S\s{2,}[ก-๎]/.test(l) || same(lines[i - 1], ind) || same(lines[i + 1], ind)));
+      return verse ? ' '.repeat(12) + l.trim() : l;
+    });
+  }
+
   // k: 'p' paragraph, 'v' heading/verse line, 'rule' separator, 'line' (faithful view: one printed line, ind = its indent)
   function blocks(text, faithful) {
     const out = []; let cur = null;
-    const src = faithful ? linkLines(text.split('\n')) : resolveJoins(text.split('\n')).map(t => ({ t, lk: [] }));
+    const src = faithful ? linkLines(text.split('\n')) : resolveJoins(markVerse(text.split('\n'))).map(t => ({ t, lk: [] }));
     for (const { t: l, lk } of src) {
       if (!l.trim()) continue;
       if (/^\s*-+\s*$/.test(l)) { out.push({ k: 'rule', t: '' }); cur = null; continue; }
@@ -119,6 +134,6 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // old iPhones lack Object.hasOwn
   const thaiNum = n => String(n).replace(/\d/g, d => TH_DIGITS[d]);
 
-  const api = { RD_TOKEN, toRoman, forms, analyse, lemmaKeys, resolveJoins, joinPasted, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
+  const api = { RD_TOKEN, toRoman, forms, analyse, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);
