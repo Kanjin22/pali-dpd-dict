@@ -201,6 +201,8 @@ body:not(.sopen):has(#bkTitle) :is(.leaf,#status){display:none}
 #bkText.fit{padding:10px 6px}@media(max-width:600px){#bkText.fit{margin-inline:-10px}}
 #bkText.fit .bk-l{font-size:var(--bkfs,20px);line-height:1.7;margin-bottom:0}#bkText.fit .tk{padding:0 1px;margin:0;min-height:34px}#bkText.fit .tk .r{font-size:.7em}#bkText.fit .pn{padding-top:2px}
 #bkText.measure .bk-l{white-space:nowrap;width:max-content}
+#retBar{position:sticky;top:0;z-index:6;margin:0 -16px 8px;padding:6px 16px;background:var(--bg);border-bottom:1px solid var(--line)}#retBar[hidden]{display:none}#retGo{width:100%;min-height:44px}
+body:has(#retBar:not([hidden])) .rt-g{top:57px}
 #bkFit{display:none;font:inherit;font-weight:400;font-size:15px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:600px),(max-height:500px) and (pointer:coarse){#bkFit{display:inline-block}}.bk-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0 6px}.bk-head #bkTitle{margin:0}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
@@ -238,6 +240,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
     <button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </header>
 
+  <div id="retBar" hidden><button type="button" class="btn pri" id="retGo"></button></div>
   <div id="lineBar" class="linebar" hidden>
     <b>กำลังเปิดในแอป LINE</b> — เบราว์เซอร์ใน LINE โหลดพจนานุกรมไม่ได้ กดปุ่มนี้เพื่อเปิดใน Safari หรือ Chrome
     <a class="btn pri" id="lineOpen" href="#">เปิดในเบราว์เซอร์</a>
@@ -463,8 +466,8 @@ function setMode(m, auto) {
   if (m === 'rev') loadRev();
 }
 // choosing a search mode leaves the roots table / reader and goes back to searching (otherwise search(true) redraws the table and resets the mode)
-$('#mFwd').onclick = () => { view = null; wsHide(); setMode('fwd'); search(true); $('#q').focus(); };
-$('#mRev').onclick = () => { view = null; wsHide(); setMode('rev'); search(true); $('#q').focus(); };
+$('#mFwd').onclick = () => { retLeave(); view = null; wsHide(); setMode('fwd'); search(true); $('#q').focus(); };
+$('#mRev').onclick = () => { retLeave(); view = null; wsHide(); setMode('rev'); search(true); $('#q').focus(); };
 function scoreHit(g, q) {
   const i = g.indexOf(q); if (i < 0) return -1;
   const before = i ? g[i - 1] : ' ', after = g[i + q.length] || ' ';
@@ -796,7 +799,36 @@ function candHtml(rk) {
 }
 let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'roots'}, {k:'root', rk}, {k:'read'} or {k:'book', id?, n?}
 // leaving a table/root page: typing in the search box, or tapping a word, a history chip or the back to search
-document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-h]')) view = null; }, true);
+document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-h],[data-root],.keys button')) retLeave(); if (e.target.closest('[data-s],[data-w],[data-h],.keys button')) view = null; }, true);
+// going from a book page or the reader to the dictionary: remember the place, so the bar at the top or the phone's back button returns to it
+let ret = null, retSkip = false;   // ret: {k, id?, n?, tk, y}
+const retInHist = () => !!(window.history.state && window.history.state.paliDict);
+try { window.history.scrollRestoration = 'manual'; if (retInHist()) window.history.replaceState(null, ''); } catch (e) {}
+function retLeave() {
+  if (!view || !(view.k === 'read' || (view.k === 'book' && view.id))) return;
+  ret = { k: view.k, id: view.id, n: view.n, tk: $('#wsheet').hidden ? null : wsN, y: window.scrollY };
+  $('#retGo').textContent = ret.k === 'read' ? '← กลับไปตัวช่วยอ่าน' : `← กลับไปหนังสือ หน้า ${bkNum(ret.n)}`; $('#retBar').hidden = false;
+  if (!retInHist()) window.history.pushState({ paliDict: 1 }, '');
+}
+// the person opened a book or the reader some other way: the remembered place no longer applies
+function retClear() {
+  if (!ret) return; ret = null; $('#retBar').hidden = true;
+  if (retInHist()) { retSkip = true; window.history.back(); }
+}
+async function retBack() {
+  const r = ret; if (!r) return; ret = null; $('#retBar').hidden = true; clearTimeout(t); clearTimeout(ht);
+  document.body.classList.remove('sopen'); $('#q').blur(); $('#q').value = ''; lastQ = ''; pinned = null;
+  if (r.k === 'read') readerOpen(); else await bookShow(r.id, r.n);
+  const place = () => {
+    window.scrollTo({ top: r.y });
+    const els = r.tk === null ? [] : [...document.querySelectorAll(`#out .tk[data-tk="${r.tk}"]`)]; if (!els.length) return;
+    els.forEach(b => b.classList.add('sel'));
+    const c = els[0].getBoundingClientRect(); if (c.top < 60 || c.bottom > window.innerHeight - 40) els[0].scrollIntoView({ block: 'center' });
+  };
+  place(); requestAnimationFrame(place);
+}
+$('#retGo').onclick = () => { if (retInHist()) window.history.back(); else retBack(); };
+window.addEventListener('popstate', () => { if (retSkip) { retSkip = false; return; } if (!retInHist()) retBack(); });
 function rootsTable() {
   wsHide(); view = { k: 'roots' }; setMode('fwd'); $('#conv').textContent = '';
   const groups = {};
@@ -820,7 +852,7 @@ function rootsTable() {
   const q = $('#rtq'); q.addEventListener('input', () => { rtFilter = q.value; const pos = q.selectionStart; rootsTable(); const n = $('#rtq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   $('#rtu').addEventListener('change', e => { rtUnsure = e.target.checked; rootsTable(); });
 }
-$('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
+$('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retLeave(); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
 const rootThai = rk => '√' + P.romanToThai(rk.replace(/^√/, '').replace(/\s+\d+$/, ''));
 function rootChip(rk, thaiOnly) {
   rk = rk.trim();
@@ -1122,7 +1154,7 @@ function wsShow(n) {
 }
 function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); }
 $('#wsClose').onclick = wsHide;
-$('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
+$('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   const t = e.target.closest('.tk'); if (t) { wsShow(+t.dataset.tk); return; }
   if (e.target.id === 'rdGo') { readerRefresh(); return; }
@@ -1338,7 +1370,7 @@ function bkGo(input) {
   if (n === null || n === undefined) { toast('ใส่เลขหน้าเป็นตัวเลข เช่น ๕๐'); const el = $('#bkPage'); if (el) el.value = bkNum(view.n); return; }
   bookShow(view.id, n, true);
 }
-$('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
+$('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
   const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
@@ -1370,7 +1402,7 @@ function bkLinkHtml(key, seen) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button.bkp'); if (!b || !dpd) return;
-  $('#q').value = ''; lastQ = ''; bookShow(b.dataset.bk, +b.dataset.pg, true);
+  retClear(); $('#q').value = ''; lastQ = ''; bookShow(b.dataset.bk, +b.dataset.pg, true);
 });
 $('#out').addEventListener('keydown', e => { if (e.target.id === 'bkPage' && e.key === 'Enter') { e.preventDefault(); bkGo(e.target.value); } });
 $('#out').addEventListener('change', e => {
@@ -1440,7 +1472,7 @@ function search(force) {
   out.innerHTML = html;
 }
 
-let t, ht; $('#q').addEventListener('input', () => { view = null; clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
+let t, ht; $('#q').addEventListener('input', () => { retLeave(); view = null; clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ht); addHistory($('#q').value); $('#q').blur(); } });
 $('#out').addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-root],[data-h]')) setTimeout(() => addHistory($('#q').value), 0); });
 $('#out').addEventListener('click', e => {
@@ -1474,7 +1506,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.9.0';
+$('#ver').textContent = 'เวอร์ชัน 1.10.0';
 }
 </script>
 </body>
