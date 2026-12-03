@@ -26,6 +26,7 @@ async def new_page(browser, w=420, h=900, init=None, spells=PAIR):
     ctx = await browser.new_context(viewport={'width': w, 'height': h}, service_workers='block')
     await ctx.route('**/data/splits-extra.json', serve('{}'))                       # the tests do not depend on what is checked in
     if spells is not None: await ctx.route('**/data/spells-extra.json', serve(spells))
+    await ctx.add_init_script("try { localStorage.setItem('pali-book-wide', 'true') } catch (e) {}")   # the word list unfolded
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and pg.errs.append('console: ' + m.text))

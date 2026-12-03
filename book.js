@@ -85,13 +85,18 @@
   // a wide gap between two half-lines says verse; a line without one is verse only next to a line set as deep (a heading is set
   // much deeper, so prose beside a heading stays prose). Run on the printed lines,
   // before the joins, because a join inside a verse line removes its gap.
+  // lines that the indent alone gets wrong, as printed (trimmed)
+  const PROSE_LINES = new Set(['สมเยนาติ เอตฺถ ปน สมยสทฺโท ตาว', 'อิมสฺมึ ปน ปกิณฺณเก อิทํ ติสมุฏฺฐานํ สาหตฺถิกํ กายโต', 'ราชวคฺคสฺส ปฐมสิกฺขาปเท ฯ โอรโกติ ปริตฺตโก ฯ']);
+  const VERSE_LINES = new Set(['ตึส นิสฺสคฺคิยา ธมฺมา เย วุตฺตา สมิตาวินา', 'น รโห กโรติ ปาปานิ อรหํ เตน วุจฺจตีติ ฯ']);
+  const COLOPHON = /(นิฏฺฐิตา|ปริจฺเฉโท|วคฺโค \S+) ฯ$/;   // the closing line of a section, centred like a heading
   const indentOf = l => l.match(/^ */)[0].length;
   function markVerse(lines) {
     const same = (l, ind) => !!l && !!l.trim() && !RULE.test(l) && Math.abs(indentOf(l) - ind) <= 1;
     return lines.map((l, i) => {
       const ind = indentOf(l);
       if (ind < 6 || ind >= 12 || !l.trim() || RULE.test(l)) return l;
-      const verse = /\S\s{3,}[ก-๎]/.test(l) || (ind >= 8 && (/\S\s{2,}[ก-๎]/.test(l) || same(lines[i - 1], ind) || same(lines[i + 1], ind)));
+      if (PROSE_LINES.has(l.trim())) return l;
+      const verse = VERSE_LINES.has(l.trim()) || (ind >= 7 && COLOPHON.test(l.trim())) || /\S\s{3,}[ก-๎]/.test(l) || (ind >= 8 && (/\S\s{2,}[ก-๎]/.test(l) || same(lines[i - 1], ind) || same(lines[i + 1], ind)));
       return verse ? ' '.repeat(12) + l.trim() : l;
     });
   }

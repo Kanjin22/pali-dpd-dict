@@ -257,3 +257,13 @@ test('marking verses changes no word of any page', () => {
     assert.deepEqual(B.forms(B.resolveJoins(B.markVerse(raw)).join('\n')), B.forms(B.resolveJoins(raw).join('\n')), `p${p.n}`);
   }
 });
+
+test('the lines that the indent gets wrong are set by hand', () => {
+  const kind = (id, n, text) => (B.blocks(require(`../../data/book-${id}.json`).pages.find(p => p.n === n).t, false).find(b => b.t.includes(text)) || {}).k;
+  assert.equal(kind('sp1', 109, 'สมเยนาติ เอตฺถ ปน สมยสทฺโท ตาว'), 'p');
+  assert.equal(kind('sp1', 456, 'อิมสฺมึ ปน ปกิณฺณเก อิทํ'), 'p');
+  assert.equal(kind('sp2', 480, 'ราชวคฺคสฺส ปฐมสิกฺขาปเท'), 'p');
+  assert.equal(kind('sp2', 155, 'ตึส นิสฺสคฺคิยา ธมฺมา'), 'v');
+  assert.equal(kind('vism1', 257, 'น รโห กโรติ ปาปานิ'), 'v');
+  assert.equal(kind('sp2', 314, 'มุสาวาทวคฺโค ปฐโม'), 'v');
+});

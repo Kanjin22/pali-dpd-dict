@@ -11,21 +11,32 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600&family=Noto+Serif+Thai:wght@500;700&family=Noto+Serif:ital,wght@0,500;0,700;1,400&display=swap">
 <style>
 /* VOICE: calm, scholarly, a study tool used daily by monks and students.
    IDEA: a palm-leaf manuscript (bai lan): the search field is the leaf, entries are inscribed lines.
    PICTURE: the live search leaf with its string holes, and the converted roman form under it.
-   COLOUR and TYPE: white ground, teak-brown ink, saffron accent, leaf gold band; Noto Serif Thai + Noto Serif for Pali, Noto Sans Thai for UI.
+   COLOUR and TYPE: white ground, teak-brown ink, saffron accent, leaf gold band; Noto Serif Thai + Noto Serif for Pali, Sarabun (looped, kept in fonts/) for explanations and UI.
    LAYOUT: one column up to 760px; leaf at top, results below, settings in a drawer. */
+@font-face{font-family:"Sarabun";font-weight:400;font-display:swap;src:url(fonts/sarabun-thai-400.woff2) format("woff2");unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
+@font-face{font-family:"Sarabun";font-weight:400;font-display:swap;src:url(fonts/sarabun-latin-ext-400.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"Sarabun";font-weight:400;font-display:swap;src:url(fonts/sarabun-latin-400.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Sarabun";font-weight:600;font-display:swap;src:url(fonts/sarabun-thai-600.woff2) format("woff2");unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
+@font-face{font-family:"Sarabun";font-weight:600;font-display:swap;src:url(fonts/sarabun-latin-ext-600.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"Sarabun";font-weight:600;font-display:swap;src:url(fonts/sarabun-latin-600.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Noto Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/noto-serif-latin-ext-italic.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"Noto Serif";font-style:italic;font-weight:400;font-display:swap;src:url(fonts/noto-serif-latin-italic.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Noto Serif";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"Noto Serif";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-thai-thai.woff2) format("woff2");unicode-range:U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-thai-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
+@font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-thai-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#7a6450,#a8957f);
  --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#9a4a06,#f0a04b);
  --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Thai","Noto Sans",system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Sarabun","Noto Sans Thai","Noto Sans",system-ui,sans-serif;overflow-x:clip}
 .wrap{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px 48px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
 h1{font:700 22px/1.2 "Noto Serif Thai",serif;margin:0;color:var(--robe)}
@@ -41,18 +52,18 @@ h1{font:700 22px/1.2 "Noto Serif Thai",serif;margin:0;color:var(--robe)}
 .rv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:start;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit}
 details.part{margin-top:14px}details.part summary{font-size:15px;color:var(--saff);min-height:44px;display:flex;align-items:center}
 .rv:hover{background:var(--card)}.rv b{font:700 19px "Noto Serif Thai",serif;color:var(--robe)}.rv .ro{font:italic 15px "Noto Serif",serif;color:var(--mute);margin-left:8px}
-.rv .g{grid-column:1/-1;font-size:15px}.rv .tag,.rv .pos{align-self:start;line-height:1.6}.rv mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}
+.rv .g{grid-column:1/-1;font-size:16px}.rv .tag,.rv .pos{align-self:start;line-height:1.6}.rv mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}
 #q{width:100%;font:500 26px/1.3 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:transparent;border:0;border-bottom:2px solid color-mix(in srgb,var(--robe) 40%,transparent);padding:6px 2px;border-radius:0}
-#q::placeholder{color:color-mix(in srgb,var(--ink) 40%,transparent)}
+#q::placeholder{color:color-mix(in srgb,var(--ink) 72%,transparent);opacity:1}
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .keys button{font:600 20px/1 "Noto Serif Thai",serif;min-width:44px;min-height:40px;border-radius:8px;border:1px solid color-mix(in srgb,var(--robe) 30%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--ink);cursor:pointer}
 #conv{margin-top:8px;font:italic 400 17px/1.4 "Noto Serif",serif;color:var(--robe);min-height:24px;overflow-wrap:anywhere}
-#conv .cw{display:block;margin-top:4px;font:400 14px/1.5 "Noto Sans Thai",sans-serif;font-style:normal;color:light-dark(#8a4b00,#f0b36b)}
+#conv .cw{display:block;margin-top:4px;font:400 14px/1.5 "Sarabun","Noto Sans Thai",sans-serif;font-style:normal;color:light-dark(#8a4b00,#f0b36b)}
 #conv .cw button{font:inherit;font-size:13.5px;min-height:36px;padding:0 12px;margin-left:6px;border-radius:18px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 button.lnk{font:inherit;color:var(--saff);background:none;border:0;border-bottom:1px dotted currentColor;min-height:36px;padding:0 4px;cursor:pointer}
 #status{font-size:14px;color:var(--mute);margin:12px 2px}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--saff);transition:width .2s}
-h2{font:600 15px/1.3 "Noto Sans Thai",sans-serif;color:var(--mute);margin:26px 0 8px;display:flex;gap:8px;align-items:baseline}
+h2{font:600 15px/1.3 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);margin:26px 0 8px;display:flex;gap:8px;align-items:baseline}
 h2 small{font-weight:400}
 .th{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .th{border-left:4px solid var(--c,var(--robe))}
@@ -70,8 +81,8 @@ h2 small{font-weight:400}
 .hw .ro{font:700 21px/1.25 "Noto Serif",serif}
 .hw .tt{font:500 18px "Noto Serif Thai",serif;color:var(--mute)}
 .pos{font-size:13px;padding:1px 8px;border-radius:20px;background:color-mix(in srgb,var(--saff) 16%,transparent);color:var(--saff);white-space:nowrap}
-.how{font-size:13px;color:var(--mute)}
-.how.spn{font-size:14px;line-height:1.6;margin:4px 0 8px}.how.spn b{color:var(--ink)}
+.how{font-size:14px;color:var(--mute)}
+.how.spn{font-size:15px;line-height:1.6;margin:4px 0 8px}.how.spn b{color:var(--ink)}
 .mean{font:400 17px/1.5 "Noto Serif",serif;margin:6px 0 4px}
 .wl,.wn{font:inherit;display:inline;padding:0;border:0;background:none;color:inherit;text-align:start}
 .wl{color:var(--saff);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 40%,transparent);text-underline-offset:3px;min-height:28px}
@@ -86,14 +97,15 @@ button.wl{min-height:30px}
 .rt-tools input[type=search]{flex:1;min-width:180px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .rt-tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--robe)}
 .rt-tools label{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
-.rt-g{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 4px;margin:14px 0 0;font:600 15px "Noto Sans Thai",sans-serif;color:var(--robe);border-bottom:2px solid var(--leaf2)}
+.rt-g{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 4px;margin:14px 0 0;font:600 15px "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe);border-bottom:2px solid var(--leaf2)}
 .rv .unc{color:var(--mute);font-style:italic}
 .prehit{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--saff) 14%,transparent)}
 .prelist{font-size:15px;margin:6px 0 12px}
 .cand{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 14px;font-size:15px}
 .cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
 header{flex-wrap:wrap}h1{white-space:nowrap}
-@media(max-width:600px){.hbtns .btn{font-size:14px;padding:0 10px;min-height:40px}}
+.hbtns{margin-left:auto}header .ib{width:44px;height:44px}
+@media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:15px;padding:0 6px;min-height:44px}}
 .acts{margin-left:auto;display:flex;gap:2px}
 .ib{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mute);cursor:pointer}
 .ib:hover{background:var(--card)}.ib svg{width:21px;height:21px}.ib[aria-pressed=true]{color:var(--saff)}
@@ -138,7 +150,7 @@ details.tip ul{margin:4px 0 8px;padding-left:20px}details.tip li{margin:3px 0}de
 details.tbl{margin-top:10px}.tblb{margin-top:6px}
 .inf-w{overflow-x:auto;margin:8px 0 14px}
 table.inf{border-collapse:collapse;width:100%;font-size:14.5px}
-table.inf caption{caption-side:top;text-align:left;font:600 15px "Noto Sans Thai",sans-serif;color:var(--robe);padding:4px 0}
+table.inf caption{caption-side:top;text-align:left;font:600 15px "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe);padding:4px 0}
 table.inf th,table.inf td{border:1px solid var(--line);padding:6px 8px;vertical-align:top;text-align:left}
 table.inf thead th{background:var(--card);color:var(--mute);font-weight:600;font-size:13.5px}
 table.inf tbody th{background:var(--card);font-weight:600;white-space:nowrap;color:var(--ink)}
@@ -152,7 +164,7 @@ table.inf .f.hl{background:color-mix(in srgb,var(--saff) 24%,transparent);border
 .dcc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dcp{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .dcp .tt{font:500 18px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.dcp .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
-ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:14.5px}ul.gl li{padding:6px 0;border-top:1px solid var(--line)}ul.gl ul.gl{margin-left:10px}
+ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}ul.gl li{padding:6px 0;border-top:1px solid var(--line)}ul.gl ul.gl{margin-left:10px}
 #rdIn{width:100%;font:500 19px/1.7 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
 .rdro{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}.rdro input{width:20px;height:20px;accent-color:var(--robe)}
 .rdtext{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
@@ -168,7 +180,7 @@ ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:14.5px}ul.gl li{padding
 body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
 .tt.big{font:700 22px "Noto Serif Thai",serif;color:var(--robe)}
-.tl{font-size:14px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
+.tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
 .bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
 .bkp{font:inherit;display:inline-block;min-width:30px;min-height:32px;padding:0 4px;margin:0 2px;text-align:center;border:0;border-radius:6px;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .bk-books{display:grid;gap:10px;margin:12px 0}
@@ -190,7 +202,11 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
 .bkf button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
 ul.gl.bk-words{margin-top:10px}ul.gl.bk-words>li{margin:0 0 12px;padding:10px 12px 12px;border:1px solid var(--line);border-left:4px solid var(--robe);border-radius:10px;background:var(--card)}   /* each word of a page is a block of its own */
-.bk-w{overflow-wrap:anywhere}.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:14.5px}
+.hm-try{align-items:center;margin:4px 0 12px}
+.bk-d{margin:4px 0 0;font-size:15.5px}.bk-d>summary{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);list-style:none}.bk-d>summary::-webkit-details-marker{display:none}
+.bk-d>summary .sm{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.bk-d>summary em{flex:none;font-style:normal;color:var(--saff)}
+.bk-d>summary .o,.bk-d[open]>summary .c{display:none}.bk-d[open]>summary .o{display:inline}.bk-d[open]>summary .sm{visibility:hidden}
+.bk-w{overflow-wrap:anywhere}.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:15.5px}
 .bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
 .bk-known{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);cursor:pointer}
 .bk-known[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
@@ -211,7 +227,8 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 <div class="wrap">
   <header>
     <h1>พจนานุกรมบาลี</h1>
-    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openBook">หนังสือ</button><button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button></span>
+    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openBook">หนังสือ</button></span>
+    <button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </header>
 
   <div id="lineBar" class="linebar" hidden>
@@ -225,7 +242,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
       <button type="button" id="mRev" aria-pressed="false">ไทย/อังกฤษ → บาลี</button>
     </div>
     <label for="q" class="sr" style="position:absolute;left:-9999px">คำบาลี</label>
-    <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำบาลี เช่น เกสคฺคมตฺต" enterkeyhint="search">
+    <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำบาลี เช่น ธมฺมํ" enterkeyhint="search">
     <div class="keys" aria-label="อักษรโรมันพิเศษ">
       <button type="button" data-k="ṃ" title="ṃ">ṃ</button>
       <button type="button" data-k="ā">ā</button>
@@ -435,7 +452,7 @@ function loadRev() { return revLoading ||= fetchJSON('data/th-reverse.json').the
 function setMode(m, auto) {
   mode = m; if (!auto) autoMode = false;
   $('#mFwd').setAttribute('aria-pressed', m === 'fwd'); $('#mRev').setAttribute('aria-pressed', m === 'rev');
-  $('#q').placeholder = m === 'fwd' ? 'พิมพ์คำบาลี เช่น เกสคฺคมตฺต' : 'พิมพ์คำไทยหรืออังกฤษ เช่น หวัง, hope';
+  $('#q').placeholder = m === 'fwd' ? 'พิมพ์คำบาลี เช่น ธมฺมํ' : 'เช่น หวัง, hope';
   if (m === 'rev') loadRev();
 }
 // choosing a search mode leaves the roots table / reader and goes back to searching (otherwise search(true) redraws the table and resets the mode)
@@ -599,11 +616,21 @@ function homeHtml(intro) {
     return `<div class="bm"><button type="button" class="rv" ${isD ? `data-s="${esc(w)}"` : `data-w="${esc(w)}"`}><span><b>${esc(isD ? m.th : m.head)}</b><span class="ro">${esc(isD ? m.lemma : (SRC[m.src] || {}).short || '')}</span></span>
       <span class="g">${esc((m.mean || '').slice(0, 140))}</span></button><button type="button" class="ib x" data-unbm="${esc(m.k)}" aria-label="ลบบุ๊กมาร์ก">${ICON.x}</button></div>`; }).join('')
     : '<p class="empty">กด ☆ ที่คำศัพท์เพื่อเก็บไว้ดูภายหลัง</p>';
+  const pos = store.get('pali-book-pos', null), at = pos && typeof pos === 'object' && typeof pos.id === 'string' && Number.isInteger(pos.n) && pos.n > 0 ? pos : null;
+  const bk = at && BK.index && BK.index.books.find(b => b.id === at.id), tries = mode === 'rev' ? ['ความเพียร', 'หวัง', 'hope'] : ['ธมฺมํ', 'พุทฺธสฺส', 'ภิกฺขเว', 'เกสคฺคมตฺต'];
   return `<div class="home"><p class="empty">${intro}</p>
+    <div class="hist hm-try"><span class="how">ลองค้น</span>${tries.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>
+    <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} หน้า ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
     <h2><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? '<button type="button" data-clear="bm">ลบทั้งหมด</button>' : ''}</h2>${bm}
     <p class="empty" style="margin-top:18px">แตะค้างที่คำศัพท์ (หรือคลิกขวาบนคอมพิวเตอร์) เพื่อคัดลอก · บุ๊กมาร์กและประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p></div>`;
 }
+$('#out').addEventListener('click', e => {
+  const b = e.target.closest('#homeBook'); if (!b) return;
+  if (!dpd) return toast('รอโหลดข้อมูลสักครู่');
+  e.stopImmediatePropagation();   // the book handler further down must not act on this click too
+  if (b.dataset.rid) bookShow(b.dataset.rid, +b.dataset.rn, true); else { bookOpen(); window.scrollTo({ top: 0 }); }
+});
 $('#out').addEventListener('click', e => { const h = e.target.closest('[data-h]'); if (!h) return; $('#q').value = h.dataset.h; search(true); });
 
 /* ---------- rendering ---------- */
@@ -1184,6 +1211,7 @@ const bkNum = PaliBook.thaiNum;
 const BK = { index: null, indexP: null, books: new Map(), loading: new Map(), first: new Map(), cur: null };
 const bkSavedKnown = store.get('pali-book-known', []);   // a damaged value (not a list) is ignored; marks then live in memory for the visit
 let bkKnown = new Set(Array.isArray(bkSavedKnown) ? bkSavedKnown.filter(x => typeof x === 'string') : []);
+let bkWide = store.get('pali-book-wide', false) === true; const bkOpenRows = new Set();   // word list: all rows unfolded, or the rows (by form) unfolded one at a time
 let bkFaith = store.get('pali-book-faith', false) === true, bkFilter = 'all';
 const bkSave = () => store.set('pali-book-known', [...bkKnown]);
 function bkLoadIndex() { return BK.indexP ||= fetchJSON('data/book-index.json').then(x => (BK.index = x)).catch(e => { BK.indexP = null; throw e; }); }
@@ -1250,26 +1278,38 @@ function bookRender(book, n) {
   bkRenderList();
 }
 const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
+const bkGloss = w => { const h = dpd.lookup(w).hits[0]; return h ? dpd.get(h.i, 'meaning').split(';')[0] : '–'; };
+// the first line of a Thai dictionary entry as plain text, for the folded row ('' when there is none)
+function bkThaiFirst(keys) {
+  const order = SOURCES.map(s => s.id); let best = null;
+  for (const k of keys) for (const e of thai.get(k) || []) if (!off.has(e[0]) && (!best || order.indexOf(e[0]) < order.indexOf(best[0]))) best = e;
+  return best ? best[2].slice(0, 120) : '';
+}
+const bkFold = (f, line, full) => `<details class="bk-d" data-f="${esc(f)}"${bkWide || bkOpenRows.has(f) ? ' open' : ''}><summary><span class="sm">${esc(line)}</span><em><span class="c">ดู</span><span class="o">ย่อ</span></em></summary>${full}</details>`;
 function bkRowHtml(r) {
   const { info } = r, f = info.form;
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
   const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
   if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
-    <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></li>`;
+    ${bkFold(f, info.split.parts.map(bkGloss).join(' + '), `<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`)}</li>`;
   const h = info.hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
-    ${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div></li>`;
+    ${bkFold(f, bkThaiFirst([c, info.typo ? info.typo.to : f]) || mean, `${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>`)}</li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
   const { rows } = BK.cur, f = { all: () => true, new: r => r.kind !== 'no' && r.isNew, unknown: r => !bkIsKnown(r) };
   const chip = (k, label) => `<button type="button" data-bkf="${k}" data-count="${rows.filter(f[k]).length}" aria-pressed="${bkFilter === k}">${label} (${rows.filter(f[k]).length})</button>`;
   const shown = rows.filter(f[bkFilter]);
-  el.innerHTML = `<div class="bkf">${chip('all', 'ทั้งหมด')}${chip('new', 'ใหม่ในเล่ม')}${chip('unknown', 'ยังไม่รู้')}</div>
+  el.innerHTML = `<div class="bkf">${chip('all', 'ทั้งหมด')}${chip('new', 'ใหม่ในเล่ม')}${chip('unknown', 'ยังไม่รู้')}<button type="button" id="bkWide" aria-pressed="${bkWide}">แสดงความหมายเต็ม</button></div>
     <ul class="gl bk-words" id="bkWords">${shown.map(bkRowHtml).join('')}</ul>${shown.length ? '' : '<p class="empty">ไม่มีคำในหมวดนี้</p>'}`;
 }
+$('#out').addEventListener('toggle', e => {
+  const d = e.target; if (!d.classList || !d.classList.contains('bk-d') || bkWide) return;
+  d.open ? bkOpenRows.add(d.dataset.f) : bkOpenRows.delete(d.dataset.f);
+}, true);   // toggle does not bubble
 function bkGo(input) {
   if (!view || view.k !== 'book' || !view.id) return;
   const book = BK.books.get(view.id), n = book && PaliBook.clampPage(book, input);
@@ -1279,11 +1319,12 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
+  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
   else if (b.id === 'bkBack') { bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkWide') { bkWide = !bkWide; store.set('pali-book-wide', bkWide); bkOpenRows.clear(); bkRenderList(); return; }
   else if (b.id === 'bkSearch') { document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); return; }
   else if (b.dataset.bkstep) { bookShow(view.id, view.n + +b.dataset.bkstep, true); return; }
   else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true); return; }
@@ -1410,7 +1451,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.7.0';
+$('#ver').textContent = 'เวอร์ชัน 1.8.0';
 }
 </script>
 </body>

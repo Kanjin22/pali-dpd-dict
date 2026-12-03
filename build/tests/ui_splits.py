@@ -20,6 +20,7 @@ async def new_page(browser, w=420, h=900, init=None, ctx=None, teacher='{}'):
     # the teacher's file is served as the test wants it, so the reader-side flows do not depend on what is checked in
     if teacher is not None:
         await ctx.route('**/data/splits-extra.json', serve(teacher))
+    await ctx.add_init_script("try { localStorage.setItem('pali-book-wide', 'true') } catch (e) {}")   # the word list unfolded
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and pg.errs.append('console: ' + m.text))

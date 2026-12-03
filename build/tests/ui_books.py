@@ -18,6 +18,7 @@ def check(name, cond, extra=''):
 
 async def new_page(browser, w=420, h=900, init=None, ctx=None):
     ctx = ctx or await browser.new_context(viewport={'width': w, 'height': h}, service_workers='block')
+    await ctx.add_init_script("try { localStorage.setItem('pali-book-wide', 'true') } catch (e) {}")   # the word list unfolded
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and 'Failed to load resource' not in m.text and pg.errs.append('console: ' + m.text))
@@ -45,7 +46,7 @@ async def main():
         ctx, pg = await new_page(b)
         t = lambda sel: pg.inner_text(sel)
         check('header has the book button', await pg.locator('#openBook').count() == 1)
-        check('version label says 1.7.0', '1.7.0' in await t('#ver'), await t('#ver'))
+        check('version label says 1.8.0', '1.8.0' in await t('#ver'), await t('#ver'))
         await pg.click('#openBook'); await pg.wait_for_selector('button[data-book]', timeout=20000)
         check('chooser shows the four volumes', await pg.locator('button[data-book]').count() == 4)
         ch = await t('#out')
