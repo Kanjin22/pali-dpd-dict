@@ -227,6 +227,9 @@ details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:f
 .spc{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;max-width:100%;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
+.mean.small,.gl .small{font-size:13px;color:var(--mute)}
+.joined{margin:2px 0 4px}.joined .tt{font:500 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.joined .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
+.joins .spc[aria-pressed=true]{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
 #spIn,#scIn{box-sizing:border-box;width:100%;font:inherit;font-size:17px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -1013,12 +1016,13 @@ function cellsLine(i, form, k, parts) {
   const rank = c => !split ? 0 : comp(c) === member ? 0 : 1;
   return cells.map((c, n) => [c, n]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).slice(0, 3).map(x => x[0]).join(' / ');
 }
-function glossLi(form, k, parts) {   // used as a .map callback over the pieces of a split: k and parts tell which piece this is
+function glossLiThai(form, k, parts) { const h = dpd.lookup(form).hits[0], t = h ? thaiOf(h, form, 1) : ''; return glossLi(form, k, parts, t); }   // book pages and the word sheet: Thai before English
+function glossLi(form, k, parts, th) {   // used as a .map callback over the pieces of a split: k and parts tell which piece this is
   const r = dpd.lookup(form), h = r.hits[0];
   if (!h) return `<li><span class="fx">${esc(P.romanToThai(form))}</span> <span class="rom">${esc(form)}</span> <span class="how">ไม่พบใน DPD</span></li>`;
   const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li><button type="button" class="wl" data-s="${esc(c)}">${esc(hitHead(h, form))}</button> <span class="rom">${form !== c ? esc(form) + ' ← ' : ''}${esc(l)}</span>
-    ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''} <span lang="en">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}</span>
+    ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''} ${typeof th === 'string' && th ? th : ''}<span lang="en"${typeof th === 'string' && th ? ' class="small"' : ''}>${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}</span>
     ${h.how === 'inflect' ? `<span class="how">· ${esc(cellsLine(h.i, form, k, parts))}</span>` : ''}</li>`;
 }
 function splitChips(parts) {
@@ -1132,9 +1136,32 @@ function splitEditor(form, info) {
 }
 // other headwords the same form may come from: the reader can pick one (kept until the app is closed)
 const altPick = new Map();                    // form -> headword picked
+// กโรตีติ -> กโรติ + อิติ : the word and the particle joined to it
+// Thai meanings of a reading: the headword and the form together; when there are none, the other keys one at a time
+function thaiOf(h, form, max) {
+  const [a, b, ...rest] = dpd.thaiKeys(h, form); let t = thaiLine([a, b].filter(Boolean), max);
+  for (const k of rest) { if (t) break; t = thaiLine([k], max); }
+  return t;
+}
+function thaiFirstOf(h, form) { for (const k of dpd.thaiKeys(h, form)) { const t = bkThaiFirst([k]); if (t) return t; } return ''; }
+const joinedHtml = h => h.how === 'sandhi' && h.part ? `<div class="joined"><span class="tt">${esc(P.romanToThai(h.form))} + ${esc(P.romanToThai(h.part))}</span> <span class="ro">${esc(h.form)} + ${esc(h.part)}</span></div>` : '';
+// the particle of a joined word (ปิ in สพฺเพปิ) in one line, below the meanings of the word before it
+function partHtml(h) {
+  if (h.how !== 'sandhi' || !h.part) return '';
+  const order = SOURCES.map(s => s.id), rank = e => (/^นิ\./.test(e[2]) ? 0 : /^\S*\s*อุปสรรค/.test(e[2]) ? 200 : 100) + order.indexOf(e[0]);   // the entry as a particle (นิ.) first, as a prefix (อุปสรรค) last
+  const best = (thai.get(h.part) || []).filter(e => !off.has(e[0])).sort((a, b) => rank(a) - rank(b))[0];
+  if (!best) return `<ul class="gl part">${glossLiThai(h.part)}</ul>`;
+  const [src, w, m] = best;
+  return `<ul class="gl part"><li><button type="button" class="wl" data-s="${esc(h.part)}">${esc(P.romanToThai(h.part))}</button> <span class="rom">${esc(h.part)}</span>
+    <div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${esc(m.length > 150 ? m.slice(0, 148) + '…' : m)}</div></li></ul>`;
+}
 const hitHead = (h, form) => h.fixed ? P.romanToThai(form) : dpd.lemmaThai(h.i);   // words.txt: shown as printed
 const hitLem = h => P.cleanLemma(dpd.get(h.i, 'lemma_1'));
+const joinPick = new Map();                   // form -> the part before the particle that the reader picked (ตาต or ตาตา)
+const joinsOf = info => info.joins ||= (info.fix ? [] : dpd.lookup(info.typo ? info.typo.to : info.form).joins || []);
 function pickedHits(info) {
+  const jp = joinPick.get(info.form), j = jp && joinsOf(info).find(x => x.form === jp);
+  if (j) return [j.hit, ...info.hits.filter(h => h.i !== j.hit.i)];
   const p = altPick.get(info.form); if (!p) return info.hits;
   const a = info.hits.filter(h => hitLem(h) === p); return a.length ? [...a, ...info.hits.filter(h => hitLem(h) !== p)] : info.hits;
 }
@@ -1143,13 +1170,26 @@ function altHtml(info, eff) {
   if (by.size < 2 || info.hits[0].set) return '';
   const cur = hitLem(pickedHits(info)[0]);
   return `<div class="alts"><span class="how">อาจมาจาก</span>${[...by].slice(0, 6).map(([l, h]) => {
-    const cell = h.how === 'inflect' ? analyse(h.i, eff)[0] || '' : '';
+    const cell = h.how === 'inflect' || h.how === 'sandhi' ? analyse(h.i, h.form)[0] || '' : '';
     return `<button type="button" class="spc alt${l === cur ? ' on' : ''}" aria-pressed="${l === cur}" data-alt="${esc(l)}" data-altf="${esc(info.form)}"><span class="tt">${esc(dpd.lemmaThai(h.i))}</span><span class="ro">${esc(cell || l)}</span></button>`;
   }).join('')}</div>`;
 }
+function joinHtml(info, h) {                  // one way: กโรติ + อิติ; two ways: a choice, since only the sentence tells
+  const js = joinsOf(info); if (js.length < 2 || info.hits[0].set) return joinedHtml(h);
+  return `<div class="alts joins"><span class="how">แยกได้ ${js.length === 2 ? '๒' : js.length} แบบ ต้องดูประโยค</span>${js.map(j => {
+    const cells = analyse(j.hit.i, j.form).filter(c => !c.startsWith('รูปในสมาส')).map(c => c.split(' · ').slice(0, 2).join(' ')).map((c, n) => [/^(ปฐมา|อาลปนะ)/.test(c) ? n : n + 99, c]).sort((x, y) => x[0] - y[0]).map(x => x[1]).slice(0, 3).join(' / ');   // nominative and vocative first
+    return `<button type="button" class="spc" aria-pressed="${j.form === joinPick.get(info.form)}" data-jn="${esc(j.form)}" data-jnf="${esc(info.form)}"><span class="tt">${esc(P.romanToThai(j.form))} + ${esc(P.romanToThai(j.part))}</span><span class="ro">${esc(cells || j.form)}</span></button>`;
+  }).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-jn]'); if (!b) return;
+  joinPick.set(b.dataset.jnf, b.dataset.jn); altPick.delete(b.dataset.jnf);
+  if (view && view.k === 'book') bkRenderList();
+  if (wsN !== null && !$('#wsheet').hidden) wsShow(wsN);
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-alt]'); if (!b) return;
-  altPick.set(b.dataset.altf, b.dataset.alt);
+  altPick.set(b.dataset.altf, b.dataset.alt); joinPick.delete(b.dataset.altf);
   if (view && view.k === 'book') bkRenderList();
   if (wsN !== null && !$('#wsheet').hidden) wsShow(wsN);
 });
@@ -1158,16 +1198,16 @@ function wsShow(n) {
   const info = rdInfo(form), eff = info.typo ? info.typo.to : form; let html = '';
   const typoLine = info.typo ? `<p class="how typo">เล่มพิมพ์ “${esc(P.romanToThai(form))}” (${esc(form)}) · <span class="bk-b ok">${typoTag(info.typo.src)}</span> เป็น “${esc(P.romanToThai(eff))}” (${esc(eff)})</p>` : '';
   if (info.hits.length) {
-    html = altHtml(info, eff) + pickedHits(info).filter(h => h.set || !info.hits[0].set).slice(0, 3).map(h => {
-      const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : [];
+    html = joinHtml(info, pickedHits(info)[0]) + altHtml(info, eff) + pickedHits(info).filter(h => h.set || !info.hits[0].set).slice(0, 3).map(h => {
+      const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : h.how === 'sandhi' ? analyse(h.i, h.form) : [];
       return `<div class="wc"><div class="hw"><span class="tt big">${esc(hitHead(h, eff))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
-        ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c ? `<span class="how">${esc(P.romanToThai(eff))} (${esc(eff)})${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
-        <div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>${thaiLine([c, eff])}
+        ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c ? `<span class="how">${h.how === 'sandhi' ? `${esc(P.romanToThai(h.form))} (${esc(h.form)})` : `${esc(P.romanToThai(eff))} (${esc(eff)})`}${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
+        ${(t => t ? `${t}<div class="mean small" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>` : `<div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>`)(thaiOf(h, eff))}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
-    }).join('') + (info.hits.length > 3 ? `<p class="how">ยังมีอีก ${info.hits.length - 3} รายการ</p>` : '');
+    }).join('') + (info.hits.length > 3 ? `<p class="how">ยังมีอีก ${info.hits.length - 3} รายการ</p>` : '') + partHtml(pickedHits(info)[0]);
   } else if (info.split) {
     html = `<div class="wc"><p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
-      <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></div>`;
+      <ul class="gl">${info.split.parts.map(glossLiThai).join('')}</ul></div>`;
   } else {
     html = `<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
       <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
@@ -1370,7 +1410,7 @@ function bkApplyFit() {
 }
 let bkFitT; window.addEventListener('resize', () => { clearTimeout(bkFitT); bkFitT = setTimeout(bkApplyFit, 150); });
 const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
-const bkGloss = w => { const h = dpd.lookup(w).hits[0]; return h ? dpd.get(h.i, 'meaning').split(';')[0] : '–'; };
+const bkGloss = w => { const h = dpd.lookup(w).hits[0], t = h && thaiFirstOf(h, w); return t ? (t.length > 45 ? t.slice(0, 43) + '…' : t) : h ? dpd.get(h.i, 'meaning').split(';')[0] : '–'; };
 // the first line of a Thai dictionary entry as plain text, for the folded row ('' when there is none)
 function bkThaiFirst(keys) {
   const order = SOURCES.map(s => s.id); let best = null;
@@ -1385,11 +1425,11 @@ function bkRowHtml(r) {
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
   const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
   if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
-    ${bkFold(f, info.split.parts.map(bkGloss).join(' + '), `<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`)}</li>`;
+    ${bkFold(f, info.split.parts.map(bkGloss).join(' + '), `<ul class="gl">${info.split.parts.map(glossLiThai).join('')}</ul>`)}</li>`;
   const h = hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
-  return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
+  return `<li class="bk-w">${joinHtml(info, h)}<div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
-    ${bkFold(f, bkThaiFirst([c, info.typo ? info.typo.to : f]) || mean, `${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>${altHtml(info, info.typo ? info.typo.to : f)}`)}</li>`;
+    ${bkFold(f, thaiFirstOf(h, info.typo ? info.typo.to : f) || mean, `${thaiOf(h, info.typo ? info.typo.to : f, 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>${altHtml(info, info.typo ? info.typo.to : f)}`)}</li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
@@ -1548,7 +1588,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.12.1';
+$('#ver').textContent = 'เวอร์ชัน 1.13.0';
 }
 </script>
 </body>

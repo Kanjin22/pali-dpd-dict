@@ -202,7 +202,7 @@
     }
     lookup(raw) {
       let w = raw.trim().toLowerCase().replace(/ṁ/g, 'ṃ');
-      if (!w) return { query: '', roman: '', hits: [], suggest: [] };
+      if (!w) return { query: '', roman: '', hits: [], joins: [], suggest: [] };
       const roman = isThai(w) ? thaiToRoman(w) : w;
       const seen = new Map();
       const add = (ids, how, form) => ids.forEach(i => { if (!seen.has(i)) seen.set(i, { i, how, form }); });
@@ -219,21 +219,85 @@
       for (const c of conv) add((this.lemma.get(c) || []).filter(i => this.thaiStem(i) === roman), 'exact', c);
       tryForm(roman);
       if (!seen.size) {                    // particles joined by sandhi: -pi -ti -ca -va -hi -eva -iti
-        for (const suf of ['eva', 'iti', 'api', 'pi', 'ti', 'ca', 'va', 'hi', 'ñca', 'nti', 'mpi', 'mpi']) {
+        // each way to read the word before the particle, the likeliest first; a headword may be reached in several ways: the best is kept
+        const PART = { ti: 'iti', nti: 'iti', mpi: 'pi', 'ñca': 'ca' };
+        for (const suf of ['eva', 'iti', 'api', 'pi', 'ti', 'ca', 'va', 'hi', 'ñca', 'nti', 'mpi']) {
           if (!roman.endsWith(suf) || roman.length <= suf.length + 1) continue;
-          let b = roman.slice(0, -suf.length);
-          const cands = new Set([b, b.replace(/[mñn]$/, 'ṃ'), b + 'ṃ', b.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]);
-          if (suf === 'nti' || suf === 'mpi') cands.add(b + 'ṃ');
-          for (const c of cands) tryForm(c, 'sandhi');
+          const b = roman.slice(0, -suf.length), nasal = /^(ñca|nti|mpi)$/.test(suf), m = b.replace(/[mñn]$/, 'ṃ');
+          const short = b.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u');
+          const cands = new Map(); const put = (c, pen) => { if (!cands.has(c)) cands.set(c, pen); };
+          if (nasal) { put(b + 'ṃ', 0); put(m, 1); put(b, 3); put(short, 3); } else { if (short !== b && this.wasShort(b, short, suf)) put(short, -1); put(m, 0); put(b, 1); put(short, 2); put(b + 'ṃ', 3); }
+          for (const [c, pen] of cands) {
+            const ex = this.lemma.get(c) || [];
+            for (const i of [...ex, ...this.inflected(c)]) {
+              const r = pen * 100 + (ex.includes(i) ? 0 : 10 + this.readingRank(i, c)), old = seen.get(i);
+              if (!old || r < old.r) seen.set(i, { i, how: 'sandhi', form: c, part: PART[suf] || suf, r });
+            }
+          }
         }
       }
       if (!seen.size) add(this.folded.get(fold(roman)) || [], 'fold', roman);
       const hits = [...seen.values()];
       const rank = { exact: 0, inflect: 1, sandhi: 2, fold: 3 };
-      for (const h of hits) h.r = h.how === 'inflect' ? this.readingRank(h.i, h.form) : 0;
+      for (const h of hits) if (h.how !== 'sandhi') h.r = h.how === 'inflect' ? this.readingRank(h.i, h.form) : 0;
       hits.sort((a, b) => rank[a.how] - rank[b.how] || a.r - b.r || a.i - b.i);
+      const joins = this.joinWays(roman, hits);
       this.applyForm(roman, hits);
-      return { query: raw, roman, hits, suggest: this.prefix(roman, 24) };
+      return { query: raw, roman, hits, joins, suggest: this.prefix(roman, 24) };
+    }
+    // A word joined to iti or api whose vowel may have been short or long (tātāti = tāta + iti or tātā + iti): only the sentence tells.
+    // -> both ways [{form, part, hit}], short first; [] when one way is clear. The headword that both share becomes the main one.
+    joinWays(roman, hits) {
+      const top = hits[0]; if (!top || top.how !== 'sandhi' || !/^(iti|pi)$/.test(top.part) || !/[āīū](ti|pi)$/.test(roman)) return [];
+      const long = roman.slice(0, -2), short = long.slice(0, -1) + { 'ā': 'a', 'ī': 'i', 'ū': 'u' }[long.slice(-1)], iti = top.part === 'iti';
+      const VERB = /^(pr|aor|fut|opt|imp|cond|imperf|perf)$/, pos = i => this.get(i, 'pos');
+      const read = f => {
+        const ex = this.lemma.get(f) || [], seen = new Set();
+        return [...ex, ...this.inflected(f)].filter(i => !seen.has(i) && seen.add(i)).map(i => ({ i, ex: ex.includes(i), r: this.readingRank(i, f), st: this.get(i, 'stem'), f }));
+      };
+      const S = read(short), L = read(long); if (!S.length || !L.length) return [];
+      const pron = xs => xs.find(x => x.ex && pos(x.i) === 'pron' && !/\bbase\b/.test(this.get(x.i, 'grammar'))), sp = pron(S), lp = pron(L);
+      let a, b;
+      if (sp && lp) { a = sp; b = lp; }
+      else {
+        if (sp || lp || !iti) return [];                       // before api only a pronoun is really open (tassa, tassā)
+        // clear cases: an indeclinable, or a finite verb as it stands, or (before ī ū) any finite verb
+        if (S.some(x => (x.ex && pos(x.i) === 'ind') || (VERB.test(pos(x.i)) && !this.isFormEntry(x.i) && (x.ex || !/ā$/.test(long))))) return [];
+        if (S.some(x => x.ex && pos(x.i) === 'imp') || L.some(x => x.ex && /^(ind|abs|opt)$/.test(pos(x.i)))) return [];
+        // a noun whose own headword has the short vowel (dhamma, bhikkhu), or whose short vocative is listed (amma), and that is
+        // the reading found anyway, or replaces a form of it / a long headword that the Thai dictionaries do not have
+        const of = x => (this.get(x, 'grammar').match(/\bof ([^\s,;]+)/) || [])[1];
+        const lem = x => cleanLemma(this.rows[x][0]), t = top.i;
+        if (S.some(x => x.ex && /^(pp|ptp|card|ordin)$/.test(pos(x.i)))) return [];   // participles and numbers are not called out to
+        const shared = S.filter(x => /^(masc|fem)$/.test(pos(x.i)) && !this.isFormEntry(x.i) && L.some(y => y.i === x.i))
+          .filter(x => x.ex || S.some(y => y.ex && /\bvoc\b/.test(this.get(y.i, 'grammar')) && of(y.i) === lem(x.i)))
+          .filter(x => lem(x.i) === lem(t) || (this.isFormEntry(t) && of(t) === lem(x.i)) || (lem(t) === long && !this.thaiLemmas.has(long)))
+          .sort((x, y) => x.r - y.r || y.ex - x.ex || x.i - y.i)[0];
+        if (!shared) return [];
+        a = shared; b = L.find(x => x.i === shared.i);
+      }
+      const ways = [a, b].map(x => ({ form: x.f, part: top.part, hit: { i: x.i, how: 'sandhi', form: x.f, part: top.part, r: 0 } }));
+      const k = hits.findIndex(h => h.i === (a.i === b.i ? a.i : -1));
+      if (k > 0) hits.unshift(hits.splice(k, 1)[0]);
+      if (k >= 0) { hits[0].form = ways.some(w => w.form === hits[0].form) ? hits[0].form : b.f; }
+      return ways;
+    }
+    // Was the long vowel before a particle short in the word itself (karotīti = karoti + iti)?  Before iti, ī and ū mostly were:
+    // yes when the short form is a headword or a finite verb. ā is often the word's own (rājā, dhammā): yes only for an indeclinable.
+    wasShort(long, short, suf) {
+      const ex = (this.lemma.get(short) || []).filter(i => !this.isFormEntry(i));
+      if (/ā$/.test(long)) return /^(ti|pi)$/.test(suf) && (ex.some(i => this.get(i, 'pos') === 'ind') || (!this.lemma.has(long) && (this.lemma.get(short) || []).some(i => /^(pron|imp)$/.test(this.get(i, 'pos')))));
+      if (suf !== 'ti') return false;
+      return ex.length > 0 || this.inflected(short).some(i => /^(pr|aor|fut|opt|imp|cond|imperf|perf)$/.test(this.get(i, 'pos')));
+    }
+    // keys to try in the Thai dictionaries, in order: the headword, the form, then the headword that an inflected entry belongs to (imaṃ -> ima)
+    thaiKeys(h, form) {
+      const c = cleanLemma(this.rows[h.i][0]), out = [c, form, h.form, this.thaiStem(h.i)];
+      if (this.isFormEntry(h.i)) {
+        const m = this.get(h.i, 'grammar').match(/\bof ([^\s,;]+)/), base = m && cleanLemma(m[1]);
+        if (base) { const i = (this.lemma.get(base) || [])[0]; out.push(base); if (i !== undefined) out.push(this.thaiStem(i)); if (/an$/.test(base)) out.push(base.slice(0, -1), base.slice(0, -2) + 'ā'); }
+      }
+      return [...new Set(out.filter(Boolean))];
     }
     // words.txt: put the headword that the teacher chose first (set); fixed = shown as printed
     applyForm(roman, hits) {
