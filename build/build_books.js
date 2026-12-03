@@ -60,7 +60,7 @@ function buildIndex(books, config) {
   const lem = Object.create(null), list = [];
   for (const cfg of config) {
     const b = books.find(x => x.id === cfg.id); if (!b) continue;
-    list.push({ id: b.id, short: b.short, title: b.title, count: b.pages.length, file: `data/book-${b.id}.json` });
+    list.push({ id: b.id, short: b.short, title: b.title, count: b.pages.length, file: `data/book-${b.id}.json`, use: cfg.use });
     const by = new Map();
     for (const p of b.pages) for (const i of [...p.l, ...p.s]) { const k = b.lemmas[i]; if (!by.has(k)) by.set(k, []); by.get(k).push(p.n); }
     for (const [k, arr] of by) (lem[k] ||= {})[b.id] = [arr.length, ...arr.slice(0, LIST_PAGES)];
@@ -100,6 +100,9 @@ function main(argv, deps = loadDeps()) {
     built.set(book.id, { book, report, where: path.basename(f) });
   }
   const ordered = config.filter(c => built.has(c.id)).map(c => built.get(c.id));
+  // the index is written from the volumes given, so the app's own data needs all of them
+  const missing = config.filter(c => !built.has(c.id)).map(c => c.id);
+  if (missing.length && path.resolve(out) === path.join(ROOT, 'data')) throw new Error(`data/ needs every volume; missing: ${missing.join(', ')}`);
   fs.mkdirSync(out, { recursive: true });
   const sizes = {}; let code = 0;
   for (const { book, report } of ordered) {

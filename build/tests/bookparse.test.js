@@ -55,3 +55,9 @@ test('pageParts separates footnote lines from the body', () => {
   assert.ok(p3.body.every(l => !/^\s*@/.test(l)));
   assert.notEqual(p3.body[p3.body.length - 1].trim(), '');
 });
+
+test('parseBook accepts wide spaces and a changing section number, and drops the bars between the pieces of a volume', () => {
+  const b = B.parseBook(`${bar}\n  ก  เล่มที่  9\nมงฺคล  ๑  ข้อ  0  หน้า  1  \n${bar}\n  ธมฺโม ฯ\n\n${'='.repeat(50)}\n\n\n${bar}\n ก\n มงฺคล ๑ ข้อ 2 หน้า 2 \n${bar}\n  สงฺโฆ ฯ\n`, 'x');
+  assert.equal(b.title, 'มงฺคล ๑ ข้อ 0');
+  assert.deepEqual(b.pages.map(p => p.lines.filter(l => l.trim())), [['  ธมฺโม ฯ'], ['  สงฺโฆ ฯ']]);
+});

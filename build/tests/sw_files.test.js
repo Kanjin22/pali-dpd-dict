@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.10.0', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.10\.0';/);
+test('service worker version is 1.11.0', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.11\.0';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
@@ -14,8 +14,13 @@ test('every cached file exists on disk', () => {
 test('no file is listed twice', () => {
   assert.deepStrictEqual(files.filter((f, i) => files.indexOf(f) !== i), []);
 });
-test('every data file and every app script is cached', () => {
-  const need = [...fs.readdirSync(path.join(root, 'data')).filter(f => f.endsWith('.json')).map(f => 'data/' + f),
+// books that are kept only when a reader opens them, so that the first visit stays small
+const ON_OPEN = ['abhi', 'dhp1', 'dhp2', 'dhp3', 'dhp4', 'dhp5', 'dhp6', 'dhp7', 'dhp8', 'mg1', 'mg2'].map(id => `data/book-${id}.json`);
+test('the books kept on opening are on disk and not in FILES', () => {
+  for (const f of ON_OPEN) { assert.ok(fs.existsSync(path.join(root, f)), f); assert.ok(!files.includes(f), f); }
+});
+test('every other data file and every app script is cached', () => {
+  const need = [...fs.readdirSync(path.join(root, 'data')).filter(f => f.endsWith('.json')).map(f => 'data/' + f).filter(f => !ON_OPEN.includes(f)),
     ...fs.readdirSync(root).filter(f => f.endsWith('.js') && f !== 'sw.js'), 'index.html'];
   for (const f of need) assert.ok(files.includes(f), `${f} is not in FILES`);
 });

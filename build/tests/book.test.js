@@ -267,3 +267,11 @@ test('the lines that the indent gets wrong are set by hand', () => {
   assert.equal(kind('vism1', 257, 'น รโห กโรติ ปาปานิ'), 'v');
   assert.equal(kind('sp2', 314, 'มุสาวาทวคฺโค ปฐโม'), 'v');
 });
+
+test('the new books: a paragraph that opens with a deep indent is prose, and a verse line is verse', () => {
+  const kind = (id, n, text) => (B.blocks(require(`../../data/book-${id}.json`).pages.find(p => p.n === n).t, false).find(b => b.t.includes(text)) || {}).k;
+  assert.equal(kind('dhp7', 45, 'ยตฺตเกน อุคฺคหณ ธารณ'), 'p');
+  assert.equal(kind('mg1', 371, '[๔๑๕]'), 'p');
+  assert.equal(kind('dhp1', 3, 'มโนปุพฺพงฺคมา ธมฺมา'), 'v');
+  assert.equal(kind('mg1', 261, 'เอวํ มนุสฺสตฺตคตา สตฺตา'), 'v');
+});

@@ -25,7 +25,7 @@ test('buildBook(sp1 fixture): ids, footnotes, unresolved rate, lemma ids in rang
 test('buildIndex(sp1 fixture): known words list the expected pages', () => {
   const { book } = BB.buildBook(fx('sp1.txt'), config, deps, 'sp1.txt');
   const idx = BB.buildIndex([book], config);
-  assert.deepEqual(idx.books, [{ id: 'sp1', short: 'สมนฺต. ๑', title: 'สมนฺตปาสาทิกา ภาค ๑', count: 10, file: 'data/book-sp1.json' }]);
+  assert.deepEqual(idx.books, [{ id: 'sp1', short: 'สมนฺต. ๑', title: 'สมนฺตปาสาทิกา ภาค ๑', count: 10, file: 'data/book-sp1.json', use: { tr: [7], rev: [8] } }]);
   const pages = k => idx.lem[k].sp1.slice(1);
   assert.ok(idx.lem['vinaya'].sp1[0] >= 4);
   for (const n of [2, 3, 4, 5]) assert.ok(pages('vinaya').includes(n), `vinaya p${n}`);
@@ -123,7 +123,7 @@ test('main writes unresolved.csv next to the report: BOM, header, one row per un
   const csv = fs.readFileSync(path.join(out, 'unresolved.csv'), 'utf8');
   assert.ok(csv.startsWith('﻿book,thai,roman,count,pages\n'));
   const form = B.forms(NONSENSE)[0];
-  assert.ok(csv.split('\n').includes(`sp1,${P.romanToThai(form)},${form},2,1 2`), csv);
+  assert.ok(csv.split('\n').includes(`${config[0].id},${P.romanToThai(form)},${form},2,1 2`), csv);
 });
 
 test('the shipped data: sp1 page 1 lists mahākāruṇika and the index points at page 1', () => {
@@ -131,4 +131,8 @@ test('the shipped data: sp1 page 1 lists mahākāruṇika and the index points a
   const b = D('book-sp1.json'), i = b.lemmas.indexOf('mahākāruṇika');
   assert.ok(i >= 0 && b.pages[0].l.includes(i));
   assert.ok(D('book-index.json').lem['mahākāruṇika'].sp1.slice(1).includes(1));
+});
+
+test('main refuses to write the app data from some of the volumes', () => {
+  assert.throws(() => BB.main([fxPath('sp1.txt')], deps), /missing: dhp1/);
 });

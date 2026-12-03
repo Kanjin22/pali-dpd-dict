@@ -183,6 +183,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
 .bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
 .bkp{font:inherit;display:inline-block;min-width:30px;min-height:32px;padding:0 4px;margin:0 2px;text-align:center;border:0;border-radius:6px;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bkmore summary{cursor:pointer;color:var(--saff);min-height:40px;display:list-item;line-height:40px}
 .bk-books{display:grid;gap:10px;margin:12px 0}
 .bk-book{font:inherit;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
 .bk-book b{font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}
@@ -1264,16 +1265,28 @@ function bkLoad(id) {
 const bkHere = id => view && view.k === 'book' && view.id === id;   // is the person still looking at this book?
 const bkFail = (what, retryId) => `<h2>หนังสือ</h2><p class="empty">${what} ตรวจอินเทอร์เน็ตแล้วลองใหม่ ส่วนอื่นของแอปใช้ได้ตามปกติ</p>
   <div class="row"><button type="button" class="btn pri" id="bkRetry">ลองใหม่</button>${retryId ? '<button type="button" class="btn" id="bkBack">กลับไปเลือกเล่ม</button>' : ''}</div>`;
+// the list of books: all of them, or those of one class (use: the classes that translate the book from Pali, and into Pali)
+const BK_CLASSES = [2, 3, 4, 5, 6, 7, 8, 9];
+let bkClass = BK_CLASSES.includes(store.get('pali-book-class', 0)) ? store.get('pali-book-class', 0) : 0;
+const bkClassName = c => c === 2 ? 'ประโยค ๑-๒' : 'ป.ธ.' + bkNum(c);
+function bkPickHtml(books) {
+  const list = bs => `<div class="bk-books">${bs.map(b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`).join('')}</div>`;
+  const of = k => books.filter(b => b.use && b.use[k].includes(bkClass)), tr = of('tr'), rev = of('rev');
+  const chips = `<div class="bkf" role="group" aria-label="ชั้นเรียน">${[0, ...BK_CLASSES].map(c => `<button type="button" data-bkcls="${c}" aria-pressed="${c === bkClass}">${c ? bkClassName(c) : 'ทั้งหมด'}</button>`).join('')}</div>`;
+  if (!bkClass) return chips + list(books);
+  return chips + `<h2>แปลมคธเป็นไทย</h2>${tr.length ? list(tr) : ''}${bkClass === 6 ? '<p class="how">สมนฺตปาสาทิกา ภาค ๓ ยังไม่มีในแอป</p>' : ''}`
+    + (rev.length ? `<h2>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h2>${list(rev)}` : '');
+}
 function bookOpen() {
   view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide(); BK.cur = null;
   const out = $('#out'); out.innerHTML = '<h2>หนังสือ</h2><p class="empty">กำลังโหลดรายชื่อหนังสือ…</p>';
   bkLoadIndex().then(ix => {
     if (!view || view.k !== 'book' || view.id) return;
     const pos = store.get('pali-book-pos', null), cur = pos && typeof pos === 'object' && ix.books.find(b => b.id === pos.id), n = cur && Number.isInteger(pos.n) && pos.n > 0 ? pos.n : 0;
-    out.innerHTML = `<h2>หนังสือ <small>ศัพท์ประจำหน้า สำหรับ ป.ธ.๘</small></h2>
+    out.innerHTML = `<h2>หนังสือ <small>ศัพท์ประจำหน้า ประโยค ๑-๒ ถึง ป.ธ.๙</small></h2>
       <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย พร้อมรายการศัพท์ของหน้านั้น</p>
       ${n ? `<button type="button" class="btn pri bk-resume" id="bkResume" data-rid="${esc(cur.id)}" data-rn="${n}">ต่อจากหน้า ${bkNum(n)} · ${esc(cur.title)}</button>` : ''}
-      <div class="bk-books">${ix.books.map(b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`).join('')}</div>`;
+      <div id="bkPick">${bkPickHtml(ix.books)}</div>`;
   }).catch(() => { if (view && view.k === 'book' && !view.id) out.innerHTML = bkFail('โหลดรายชื่อหนังสือไม่สำเร็จ', false); });
 }
 async function bookShow(id, n, jump) {   // jump: the person turned to this page, so bring the page controls to the top of the screen
@@ -1373,7 +1386,8 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
+  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
+  if (b.dataset.bkcls !== undefined) { bkClass = +b.dataset.bkcls; store.set('pali-book-class', bkClass); if (BK.index) $('#bkPick').innerHTML = bkPickHtml(BK.index.books); const on = $(`[data-bkcls="${bkClass}"]`); if (on) on.focus({ preventScroll: true }); return; }
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
@@ -1395,10 +1409,12 @@ function bkLinkHtml(key, seen) {
   if (!BK.index || (seen && seen.has(key))) return '';
   const found = PaliBook.pagesFor(BK.index, key); if (!found.length) return '';
   if (seen) seen.add(key);
-  return `<div class="bklink"><span class="how">พบในหนังสือ:</span> ${found.map(b => {
+  const row = b => {
     const shown = b.pages.slice(0, 5), more = b.total - shown.length;
     return `<span class="bkb">${esc(b.short)} หน้า ${shown.map(n => `<button type="button" class="bkp" data-bk="${esc(b.id)}" data-pg="${n}">${bkNum(n)}</button>`).join('')}${more > 0 ? ` <span class="how">(อีก ${bkNum(more)} หน้า)</span>` : ''}</span>`;
-  }).join(' ')}</div>`;
+  };
+  const head = found.slice(0, found.length > 4 ? 3 : 4), rest = found.slice(head.length);   // a common word is in every book: the rest is folded
+  return `<div class="bklink"><span class="how">พบในหนังสือ:</span> ${head.map(row).join(' ')}${rest.length ? `<details class="bkmore"><summary>อีก ${bkNum(rest.length)} เล่ม</summary>${rest.map(row).join(' ')}</details>` : ''}</div>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button.bkp'); if (!b || !dpd) return;
@@ -1506,7 +1522,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.10.0';
+$('#ver').textContent = 'เวอร์ชัน 1.11.0';
 }
 </script>
 </body>
