@@ -16,8 +16,11 @@
   }
 
   // dictionary lookup, then DPD spelling fix, then the compound splitter (moved verbatim from the reader's rdInfo)
-  function analyse(dpd, decon, raw) {
+  // splits (optional): a store with get(form) -> {parts, src} for splits a reader or teacher chose; it wins over everything else
+  function analyse(dpd, decon, raw, splits) {
     const form = normForm(raw.toLowerCase());
+    const mine = splits && splits.get(form);
+    if (mine) return { form, hits: [], split: { parts: mine.parts, src: mine.src, w: -2 }, fix: '' };
     let hits = dpd.lookup(form).hits, fix = '';
     if (!hits.length && decon && decon.spell[form]) { const h2 = dpd.lookup(decon.spell[form]).hits; if (h2.length) { hits = h2; fix = decon.spell[form]; } }
     const r = { form, hits, split: null, fix };

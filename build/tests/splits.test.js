@@ -1,0 +1,70 @@
+const test = require('node:test'), assert = require('node:assert');
+const S = require('../../splits.js');
+
+test('parse reads roman and Thai, with + in any spacing', () => {
+  assert.deepStrictEqual(S.parse('a + sambudhaṃ'), ['a', 'sambudhaṃ']);
+  assert.deepStrictEqual(S.parse('อ + สมฺพุธํ'), ['a', 'sambudhaṃ']);
+  assert.deepStrictEqual(S.parse('a+sambudhaṃ'), ['a', 'sambudhaṃ']);
+  assert.deepStrictEqual(S.parse('A + Sambudhaṃ'), ['a', 'sambudhaṃ']);
+  assert.deepStrictEqual(S.parse('a ＋ sambudhaṃ'), ['a', 'sambudhaṃ']);
+});
+test('parse rejects junk', () => {
+  for (const bad of ['', '   ', '+', 'a', 'a +', 'a + w', 'a + <img onerror=x>', 'a + b1', 'a+'.repeat(9) + 'b', 'a'.repeat(500), null, undefined, 42])
+    assert.strictEqual(S.parse(bad), null, JSON.stringify(bad));
+});
+test('join and norm', () => {
+  assert.strictEqual(S.join(['a', 'sambudhaṃ']), 'a + sambudhaṃ');
+  assert.strictEqual(S.norm("Asambudhaṁ'"), 'asambudhaṃ');
+});
+
+const mk = (loaded, saveFn) => { const saved = []; const st = S.create({ load: () => loaded, save: o => { saved.push(o); if (saveFn) saveFn(o); } }); return { st, saved }; };
+
+test('mine: set, get, save, clear', () => {
+  const { st, saved } = mk({});
+  st.setMine('asambudhaṃ', ['a', 'sambudhaṃ']);
+  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], src: 'mine' });
+  assert.strictEqual(st.hasMine('asambudhaṃ'), true); assert.strictEqual(st.size(), 1);
+  assert.deepStrictEqual(saved.at(-1), { 'asambudhaṃ': 'a + sambudhaṃ' });
+  st.clearMine('asambudhaṃ');
+  assert.strictEqual(st.get('asambudhaṃ'), null); assert.deepStrictEqual(saved.at(-1), {});
+});
+test('keys are normalised', () => {
+  const { st } = mk({});
+  st.setMine("Asambudhaṁ", ['a', 'sambudhaṃ']);
+  assert.ok(st.get('asambudhaṃ'));
+});
+test('teacher entries, mine wins', () => {
+  const { st } = mk({});
+  st.setTeacher({ 'asambudhaṃ': 'a + sambudhaṃ' });
+  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], src: 'teacher' });
+  st.setMine('asambudhaṃ', ['asaṃ', 'budhaṃ']);
+  assert.strictEqual(st.get('asambudhaṃ').src, 'mine');
+  st.clearMine('asambudhaṃ'); assert.strictEqual(st.get('asambudhaṃ').src, 'teacher');
+});
+test('damaged saved data is ignored', () => {
+  for (const loaded of ['junk', [1, 2], null, 7, { x: 5 }, { y: 'one' }, { z: 'a + <b>' }, JSON.parse('{"__proto__":"a + b"}')]) {
+    const { st } = mk(loaded);
+    assert.strictEqual(st.size(), 0, JSON.stringify(loaded));
+    assert.strictEqual(st.get('__proto__'), null); assert.strictEqual(st.get('constructor'), null); assert.strictEqual(st.get('x'), null);
+  }
+  assert.strictEqual(S.create({ load: () => { throw new Error('blocked'); }, save() {} }).size(), 0);
+});
+test('good entries survive next to bad ones', () => {
+  const { st } = mk({ 'asambudhaṃ': 'a + sambudhaṃ', bad: 5 });
+  assert.strictEqual(st.size(), 1); assert.ok(st.get('asambudhaṃ'));
+});
+test('a failing save does not lose the choice for this visit', () => {
+  const { st } = mk({}, () => { throw new Error('quota'); });
+  st.setMine('asambudhaṃ', ['a', 'sambudhaṃ']);
+  assert.ok(st.get('asambudhaṃ'));
+});
+test('bad teacher data is ignored without throwing', () => {
+  const { st } = mk({});
+  for (const t of [null, [], 'x', 5, { a: 1 }, { b: 'one' }, undefined]) { assert.doesNotThrow(() => st.setTeacher(t)); assert.strictEqual(st.get('a'), null); }
+});
+test('exportText lists mine, sorted', () => {
+  const { st } = mk({});
+  st.setMine('bbbā', ['bb', 'bā']); st.setMine('asambudhaṃ', ['a', 'sambudhaṃ']);
+  assert.strictEqual(st.exportText(), 'asambudhaṃ → a + sambudhaṃ\nbbbā → bb + bā');
+  assert.deepStrictEqual(st.mine(), { 'asambudhaṃ': 'a + sambudhaṃ', 'bbbā': 'bb + bā' });
+});

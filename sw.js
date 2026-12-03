@@ -1,8 +1,8 @@
 // Offline cache: app shell + DPD data. Bump VERSION when files change.
-const VERSION = 'pali-v1.4.0';
-const FILES = ['./', 'index.html', 'pali.js', 'decon.js', 'book.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
+const VERSION = 'pali-v1.5.0';
+const FILES = ['./', 'index.html', 'pali.js', 'decon.js', 'book.js', 'splits.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'data/dpd-core.json', 'data/dpd-examples.json', 'data/th-insan14.json', 'data/th-insan58.json', 'data/th-general.json', 'data/th-bhumibalo.json', 'data/th-jina.json', 'data/th-reverse.json', 'data/th-roots.json', 'data/th-roots-extra.json', 'data/dpd-root-gloss.json', 'data/dpd-tables.json', 'data/dpd-decon.json', 'data/dpd-freq.json',
-  'data/book-index.json', 'data/book-sp1.json', 'data/book-sp2.json', 'data/book-vism1.json', 'data/book-vism2.json'];
+  'data/book-index.json', 'data/book-sp1.json', 'data/book-sp2.json', 'data/book-vism1.json', 'data/book-vism2.json', 'data/splits-extra.json'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

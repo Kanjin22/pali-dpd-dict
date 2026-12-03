@@ -188,6 +188,17 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
 .bk-known{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);cursor:pointer}
 .bk-known[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
+.bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
+details.spl{margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
+details.spl>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--saff);font-size:14.5px}
+.spcs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.spc{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;max-width:100%;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
+.spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
+.spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
+.dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
+#spIn{box-sizing:border-box;width:100%;font:inherit;font-size:17px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#spPrev,#spPrev li{overflow-wrap:anywhere;min-width:0}
+details.spl .row{margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -253,6 +264,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 <script src="pali.js"></script>
 <script src="decon.js"></script>
 <script src="book.js"></script>
+<script src="splits.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -402,6 +414,7 @@ async function boot() {
     Promise.all([fetchJSON('data/dpd-decon.json'), fetchJSON('data/dpd-freq.json')]).then(([d, f]) => { decon = new PaliDecon.Decon(dpd, d, f); rdCache.clear(); search(true); }).catch(() => {});
     fetchJSON('data/dpd-examples.json').then(x => { examples = x; search(true); }).catch(() => {});
     bkLoadIndex().then(() => { if (view === null) search(true); }).catch(() => {});   // the "found in the books" rows; silent when it cannot load
+    fetchJSON('data/splits-extra.json').then(x => { SPL.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // splits a teacher has checked; silent when the file is missing or broken
   } catch (e) {
     $('#status').textContent = 'โหลดข้อมูล DPD ไม่สำเร็จ ลองเปิดหน้านี้ใหม่';
   }
@@ -929,8 +942,10 @@ function splitChips(parts) {
 function deconHtml(roman) {
   if (!decon || roman.length < 4 || /[^a-zāīūṃṅñṭḍṇḷ'’]/i.test(roman)) return '';
   const sp = decon.split(roman); if (!sp.length) return '';
-  const card = (s, k) => `<div class="dcs${k ? ' alt' : ''}"><div class="dcc">${splitChips(s.parts)}${s.src === 'manual' ? '<span class="pos" title="ผู้รู้ตรวจแล้ว ใน DPD">ตรวจแล้ว</span>' : ''}</div>
-      ${k === 0 ? `<ul class="gl">${s.parts.map(glossLi).join('')}</ul>` : `<details><summary>ดูความหมายแต่ละส่วน</summary><ul class="gl">${s.parts.map(glossLi).join('')}</ul></details>`}</div>`;
+  const sel = SPL.get(roman), J = PaliSplits.join;
+  const card = (s, k) => { const same = sel && J(sel.parts) === J(s.parts), tag = same ? sel.src : s.src; return `<div class="dcs${k ? ' alt' : ''}"><div class="dcc">${splitChips(s.parts)}${tag === 'auto' ? '' : `<span class="pos" title="${tag === 'manual' ? 'ผู้รู้ตรวจแล้ว ใน DPD' : ''}">${splitTag(tag)}</span>`}</div>
+      ${k === 0 ? `<ul class="gl">${s.parts.map(glossLi).join('')}</ul>` : `<details><summary>ดูความหมายแต่ละส่วน</summary><ul class="gl">${s.parts.map(glossLi).join('')}</ul></details>`}
+      ${same ? '' : `<button type="button" class="spc" data-form="${esc(roman)}" data-parts="${esc(J(s.parts))}">ใช้การแยกนี้</button>`}</div>`; };
   return `<h2>แยกสนธิ / สมาส <small>ไม่พบ “${esc(roman)}” ตรงตัวใน DPD จึงลองแยกเป็นศัพท์ที่รู้จัก</small></h2>${sp.slice(0, 4).map(card).join('')}
     <p class="how">แยกด้วยกฎสนธิและรายการศัพท์ของ DPD อาจมีหลายวิธี เรียงจากที่น่าจะถูกที่สุด · ลำดับแรกควรตรวจเทียบกับบริบทเสมอ</p>`;
 }
@@ -938,10 +953,12 @@ function deconHtml(roman) {
 /* ---------- reading helper (ตัวช่วยอ่าน) ---------- */
 const RD_SAMPLE = 'sabbapāpassa akaraṇaṃ,\nkusalassa upasampadā;\nsacittapariyodapanaṃ,\netaṃ buddhāna sāsanaṃ.';
 const RD_TOKEN = PaliBook.RD_TOKEN;   // shared with the book pages
-const rdCache = new Map(); let rdToks = [], rdRo = store.get('pali-read-ro', false);
+const SPL = PaliSplits.create({ load: () => store.get('pali-splits', {}), save: o => store.set('pali-splits', o) });   // the reader's own splits (and, later, the teacher's)
+const splitTag = src => src === 'manual' ? 'ตรวจแล้ว' : src === 'teacher' ? 'ครูตรวจแล้ว' : src === 'mine' ? 'แยกเอง' : 'ไม่แน่ใจ';
+const rdCache = new Map(); let rdToks = [], rdRo = store.get('pali-read-ro', false), wsN = null, wsForm = null;
 function rdInfo(raw) {
   const form = raw.toLowerCase().replace(/ṁ/g, 'ṃ').replace(/['’]/g, '');
-  let r = rdCache.get(form); if (!r) { r = PaliBook.analyse(dpd, decon, form); rdCache.set(form, r); }
+  let r = rdCache.get(form); if (!r) { r = PaliBook.analyse(dpd, decon, form, SPL); rdCache.set(form, r); }
   return r;
 }
 // one run of Roman text -> paragraphs of tappable words; shared by the reader and the book pages. acc collects the distinct forms and the counts.
@@ -994,6 +1011,18 @@ function thaiLine(keys, max = 2) {
   const order = Object.fromEntries(SOURCES.map((s, i) => [s.id, i])); items.sort((a, b) => order[a[0]] - order[b[0]]);
   return items.slice(0, max).map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${esc(m.length > 150 ? m.slice(0, 148) + '…' : m)}</div>`).join('');
 }
+// the editor under every word in the sheet: pick one of the splitter's candidates, or type a split
+function splitEditor(form, info) {
+  const J = PaliSplits.join, thaiJoin = parts => parts.map(p => P.romanToThai(p)).join(' + ');
+  const cur = info.split ? J(info.split.parts) : '', cands = decon ? decon.split(form).slice(0, 4) : [];
+  const chips = cands.map(c => `<button type="button" class="spc${J(c.parts) === cur ? ' on' : ''}" data-parts="${esc(J(c.parts))}"><span class="tt">${esc(thaiJoin(c.parts))}</span><span class="ro">${esc(J(c.parts))}</span></button>`).join('');
+  return `<details class="spl"${info.hits.length ? '' : ' open'}><summary>แก้การแยกคำ</summary>
+    ${chips ? `<p class="how">เลือกวิธีแยก หรือพิมพ์เอง</p><div class="spcs">${chips}</div>` : ''}
+    <input id="spIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ส่วนที่แยก คั่นด้วย +" placeholder="พิมพ์ส่วนที่แยก คั่นด้วย + เช่น อ + สมฺพุธํ" value="${esc(info.split ? thaiJoin(info.split.parts) : P.romanToThai(form))}">
+    <ul class="gl" id="spPrev"></ul>
+    <div class="row"><button type="button" class="btn pri" id="spSave">ใช้การแยกนี้</button>${SPL.hasMine(form) ? '<button type="button" class="btn" id="spReset">ล้างที่แยกเอง</button>' : ''}${SPL.size() ? '<button type="button" class="btn" id="spCopy">คัดลอกที่แยกไว้ทั้งหมด</button>' : ''}</div>
+  </details>`;
+}
 function wsShow(n) {
   const form = rdToks[n]; if (form === undefined) return;
   const info = rdInfo(form); let html = '';
@@ -1006,14 +1035,15 @@ function wsShow(n) {
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (info.hits.length > 3 ? `<p class="how">ยังมีอีก ${info.hits.length - 3} รายการ</p>` : '');
   } else if (info.split) {
-    html = `<div class="wc"><p class="how">ไม่พบ “${esc(form)}” ตรงตัวใน DPD แยกเป็น</p><div class="dcc">${splitChips(info.split.parts)}</div>
+    html = `<div class="wc"><p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(form)}” แยกเป็น` : `ไม่พบ “${esc(form)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
       <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></div>`;
   } else {
     html = `<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(form))}</span><span class="ro">${esc(form)}</span></div>
       <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
       <button type="button" class="wl" data-w="${esc(form)}">ลองค้นด้วยตนเอง →</button></div>`;
   }
-  $('#wsBody').innerHTML = html; $('#wsheet').hidden = false;
+  wsN = n; wsForm = form;
+  $('#wsBody').innerHTML = html + splitEditor(form, info); $('#wsheet').hidden = false;
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
   const b = document.querySelector(`.tk[data-tk="${n}"]`); if (b) b.classList.add('sel');
 }
@@ -1035,6 +1065,46 @@ $('#wsheet').addEventListener('click', e => {
   wsHide(); setMode('fwd'); autoMode = true;
   if (r) $('#q').value = r.dataset.w; else { const th = dpd.wordThai(b.dataset.s); pinned = { th, ro: b.dataset.s }; $('#q').value = th; }
   search(true); addHistory($('#q').value); window.scrollTo({ top: 0 });
+});
+
+// saving, picking and clearing a split; the reader screen or the book page is drawn again and the sheet reopens on the same word
+function splitsChanged() {
+  rdCache.clear(); const n = wsN, y = window.scrollY;
+  if (view && view.k === 'book' && view.id && BK.books.get(view.id)) bookRender(BK.books.get(view.id), view.n);
+  else if (view && view.k === 'read') readerRefresh();
+  else { search(true); return; }
+  if (n !== null && !$('#wsheet').hidden) wsShow(n);
+  window.scrollTo({ top: y });
+}
+function splitSave(form, parts) {
+  if (!SPL.setMine(form, parts)) { toast('บันทึกการแยกของคำนี้ไม่ได้'); return false; }
+  return true;
+}
+const SPLIT_HINT = 'พิมพ์ส่วนที่แยกคั่นด้วย + อย่างน้อย ๒ ส่วน เช่น อ + สมฺพุธํ';
+$('#wsheet').addEventListener('click', e => {
+  const c = e.target.closest('button.spc');
+  if (c && wsForm !== null) { const parts = PaliSplits.parse(c.dataset.parts); if (parts && splitSave(wsForm, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); } return; }
+  const id = e.target.id;
+  if (id === 'spSave') spSubmit();
+  else if (id === 'spReset') { SPL.clearMine(wsForm); splitsChanged(); toast('ล้างการแยกที่จดไว้แล้ว'); }
+  else if (id === 'spCopy') copyText(SPL.exportText(), 'การแยกที่จดไว้');
+});
+function spSubmit() {
+  const parts = PaliSplits.parse($('#spIn').value);
+  if (!parts) { toast(SPLIT_HINT); return; }
+  if (splitSave(wsForm, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); }
+}
+$('#wsheet').addEventListener('input', e => {
+  if (e.target.id !== 'spIn') return;
+  const parts = PaliSplits.parse(e.target.value);
+  $('#spPrev').innerHTML = parts ? parts.map(glossLi).join('') : '';
+});
+$('#wsheet').addEventListener('keydown', e => { if (e.target.id === 'spIn' && e.key === 'Enter') { e.preventDefault(); spSubmit(); } });
+// the same choice from a candidate card on the search page
+$('#out').addEventListener('click', e => {
+  const c = e.target.closest('button.spc[data-form]'); if (!c) return;
+  const parts = PaliSplits.parse(c.dataset.parts);
+  if (parts && splitSave(c.dataset.form, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว ใช้ในตัวช่วยอ่านและหน้าหนังสือ'); }
 });
 
 /* ---------- set books (หนังสือ): the printed pages of the set books, with a word list for each page ---------- */
@@ -1108,8 +1178,8 @@ const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
 function bkRowHtml(r) {
   const { info } = r, f = info.form;
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
-  const known = `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>`, nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
-  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b">ไม่แน่ใจ</span>${nw}${known}</div>
+  const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
+  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${nw}${known}</div>
     <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></li>`;
   const h = info.hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
@@ -1141,6 +1211,7 @@ $('#out').addEventListener('click', e => {
   else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true); return; }
   else if (b.dataset.bkf) { bkFilter = b.dataset.bkf; bkRenderList(); return; }
   else if (b.classList.contains('bk-known')) {
+    if (!b.dataset.lem) return;
     const ks = b.dataset.lem.split('|'), on = b.getAttribute('aria-pressed') !== 'true';
     ks.forEach(k => on ? bkKnown.add(k) : bkKnown.delete(k)); bkSave(); bkRenderList();
   }
@@ -1258,7 +1329,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.4.0';
+$('#ver').textContent = 'เวอร์ชัน 1.5.0';
 }
 </script>
 </body>

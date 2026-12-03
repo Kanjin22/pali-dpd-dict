@@ -79,3 +79,29 @@ test('pageOf, firstPages, pagesFor on a small book and index', () => {
 test('thaiNum writes Thai numerals', () => {
   assert.equal(B.thaiNum(630), '๖๓๐');
 });
+
+// ---- user and teacher splits win over the splitter ----
+const stub = (form, parts, src = 'mine') => ({ get: f => (f === form ? { parts, src } : null) });
+
+test('analyse uses a split from the store instead of the splitter', () => {
+  const info = B.analyse(dpd, decon, 'asambudhaṃ', stub('asambudhaṃ', ['a', 'sambudhaṃ']));
+  assert.deepEqual(info.split.parts, ['a', 'sambudhaṃ']);
+  assert.equal(info.split.src, 'mine');
+  assert.equal(info.hits.length, 0);
+  assert.deepEqual(B.analyse(dpd, decon, 'asambudhaṃ').split.parts, ['asaṃ', 'budhaṃ']);   // without a store: unchanged
+  assert.equal(B.analyse(dpd, decon, 'asambudhaṃ', stub('other', ['x', 'y'])).split.src, 'auto');
+});
+
+test('a store split also replaces DPD hits for a word the dictionary knows', () => {
+  assert.ok(B.analyse(dpd, decon, 'dhammo').hits.length > 0);
+  const info = B.analyse(dpd, decon, 'dhammo', stub('dhammo', ['dhamma', 'o'], 'teacher'));
+  assert.equal(info.hits.length, 0);
+  assert.equal(info.split.src, 'teacher');
+});
+
+test('lemmaKeys follows the stored split and skips parts that are not in DPD', () => {
+  const info = B.analyse(dpd, decon, 'asambudhaṃ', stub('asambudhaṃ', ['xyzq', 'sambudhaṃ']));
+  assert.deepEqual(B.lemmaKeys(dpd, info), { direct: [], viaSplit: ['sambudha'] });
+  const none = B.analyse(dpd, decon, 'asambudhaṃ', stub('asambudhaṃ', ['xyzq', 'qqq']));
+  assert.deepEqual(B.lemmaKeys(dpd, none), { direct: [], viaSplit: [] });
+});
