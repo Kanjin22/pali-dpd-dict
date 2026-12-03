@@ -129,11 +129,30 @@
   const fold = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ṃ|ṁ/g, 'm');
   const cleanLemma = l => l.replace(/\s+\d[\d.]*$/, '');
 
+  // word class of a Thai dictionary entry from its own label: V finite verb (ก.), K participle (กิต., or ก. with a participle suffix), N noun, A adjective, I particle or adverb, '' no label
+  function thaiClass(text) {
+    const m = text.replace(/<[^>]+>/g, '').match(/^[\s(]*((?:[ก-๙]{1,5}\.)+)/); if (!m) return '';
+    const t = m[1];
+    if (/^\(?ก\.\s*วิ\./.test(text.trim()) || /^(ก\.วิ|กวิ|นิ|อัพ|อ|อัน)\./.test(t)) return 'I';
+    if (/^กิต\./.test(t) || (/^ก\./.test(t) && /(^|[\s+])(ต|ตพฺพ|อนีย|อนฺต|มาน|ตวนฺตุ|ตาวี) ?ปัจจัย/.test(text))) return 'K';
+    if (/^(ก|เหตุ|กัม)\./.test(t)) return 'V';
+    if (/^(น|ป|ปุ|ปุํ|นป|นปุ|นปุํ|อิต|อิ|นาม)\./.test(t)) return 'N';
+    if (/^(ว|วิ|ค|คุณ)\./.test(t)) return 'A';
+    return '';
+  }
+  const POS_NOUN = /^(masc|nt|fem|adj)$/, POS_FINITE = /^(pr|aor|fut|opt|imp|cond|imperf|perf)$/;
+  // How well a Thai entry of this class fits a DPD word of this part of speech: 2 fits, 1 only when nothing better, 0 clashes.
+  // Only a clear clash is 0: Thai books label participles ก. (วุตฺต) and infinitives น. (กาตุํ), and some entries have no label.
+  const thaiFits = (pos, cls) => POS_NOUN.test(pos) ? (cls === 'V' ? 0 : cls === 'K' ? 1 : 2) : POS_FINITE.test(pos) ? (cls === 'N' || cls === 'A' ? 0 : 2) : 2;
+
   class DPD {
     // opt (used only to order the readings of an inflected word): tables = dpd-tables.json, thai = th-lemmas.json
     constructor(core, opt = {}) {
       this.forms = opt.forms || new Map();   // words.js: form -> {to, same}
-      this.thaiLemmas = new Set(opt.thai || []);
+      const th = Array.isArray(opt.thai) ? { all: opt.thai } : opt.thai || {};
+      this.thaiLemmas = new Set(th.all || []);
+      this.thaiVerb = new Set(th.verb || []);       // keys that the Thai dictionaries give only as a verb
+      this.thaiNoNoun = new Set(th.nonoun || []);   // headwords that they have, but not as a noun or an adjective
       this.realEnds = new Map();           // pattern -> Set of endings that stand in a cell other than the vocative, "in comps" and the reflexive verb forms
       for (const [pat, t] of Object.entries(opt.tables || {})) {
         const s = new Set(); this.realEnds.set(pat, s);
@@ -241,9 +260,26 @@
       const rank = { exact: 0, inflect: 1, sandhi: 2, fold: 3 };
       for (const h of hits) if (h.how !== 'sandhi') h.r = h.how === 'inflect' ? this.readingRank(h.i, h.form) : 0;
       hits.sort((a, b) => rank[a.how] - rank[b.how] || a.r - b.r || a.i - b.i);
+      this.verbFirst(hits);
       const joins = this.joinWays(roman, hits);
       this.applyForm(roman, hits);
       return { query: raw, roman, hits, joins, suggest: this.prefix(roman, 24) };
+    }
+    // A noun or adjective on top that the Thai dictionaries do not have as one gives way to a verb form or participle that the word can
+    // also be: when they have it only as a verb (gaṇhāhi: gaṇhāti, not gaṇha), or when it ends in -ato (gaṇhato: gaṇhanta).
+    verbFirst(hits) {
+      const top = hits[0]; if (!top || top.how === 'fold' || !this.thaiLemmas.size) return;
+      const pos = i => this.get(i, 'pos'), lem = cleanLemma(this.rows[top.i][0]), st = this.thaiStem(top.i);
+      if (!POS_NOUN.test(pos(top.i)) || this.isFormEntry(top.i)) return;
+      const noun = [lem, st].some(l => this.thaiLemmas.has(l) && !this.thaiNoNoun.has(l));
+      const verb = !noun && [lem, st, top.form].some(k => this.thaiVerb.has(k));
+      const ato = /ato$/.test(top.form) && (!noun || pos(top.i) === 'adj'); if (!verb && !ato) return;   // vadato: vadanta, even though vada is an adjective
+      if (/ā$/.test(top.form) && /^ar/.test(this.get(top.i, 'pattern'))) return;   // kappetā: the doer, not a participle
+      const ok = verb ? p => POS_FINITE.test(p) || /^(prp|pp|ptp)$/.test(p) : p => p === 'prp';
+      const pen = h => h.how === 'sandhi' ? Math.floor(h.r / 100) : 0;
+      const same = hits.filter(h => h.how !== 'fold' && ok(pos(h.i)) && pen(h) === pen(top) && !this.isFormEntry(h.i) && this.readingRank(h.i, h.form) < 2 && ((ato && pos(h.i) === 'prp') || this.thaiLemmas.has(cleanLemma(this.rows[h.i][0]))));
+      const k = hits.indexOf((ato && same.find(h => pos(h.i) === 'prp')) || same[0]);
+      if (k > 0) hits.unshift(hits.splice(k, 1)[0]);
     }
     // A word joined to iti or api whose vowel may have been short or long (tātāti = tāta + iti or tātā + iti): only the sentence tells.
     // -> both ways [{form, part, hit}], short first; [] when one way is clear. The headword that both share becomes the main one.
@@ -422,6 +458,6 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, DPD };
+  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, thaiFits, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);
