@@ -227,6 +227,7 @@ details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:f
 .spc{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;max-width:100%;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;overflow-wrap:anywhere}
 .spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
+.alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
 #spIn,#scIn{box-sizing:border-box;width:100%;font:inherit;font-size:17px;min-height:46px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 #spPrev,#spPrev li,#scPrev,#scPrev li{overflow-wrap:anywhere;min-width:0}
@@ -300,6 +301,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 <script src="book.js"></script>
 <script src="splits.js"></script>
 <script src="spells.js"></script>
+<script src="words.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -438,19 +440,19 @@ async function boot() {
   }).catch(() => {});
   fetchJSON('data/dpd-root-gloss.json').then(x => { rootGloss = x; rootCache.clear(); search(true); }).catch(() => {});
   try {
+    const tbP = fetchJSON('data/dpd-tables.json').catch(() => null), tlP = fetchJSON('data/th-lemmas.json').catch(() => null), wdP = fetch('data/words.txt').then(r => r.ok ? r.text() : '').catch(() => '');   // the teacher's own word list
     const core = await fetchJSON('data/dpd-core.json', 16.6e6, (g, t) => {
       $('#prog').style.width = Math.min(100, g / t * 100) + '%';
       $('#status').firstChild.textContent = `กำลังโหลดข้อมูล DPD… ${mb(g)} / ${mb(t)} MB`;
     });
-    dpd = new P.DPD(core);
+    const [tb, tl, wt] = await Promise.all([tbP, tlP, wdP]), words = PaliWords.parse(wt); SPL.setTeacher(words.splits);      // needed first: they order the readings of a word
+    dpd = new P.DPD(core, { tables: tb, thai: tl, forms: words.forms }); if (tb) tables = tb;
     updateStatus();
     search(true);
-    fetchJSON('data/dpd-tables.json').then(x => { tables = x; search(true); }).catch(() => {});
     Promise.all([fetchJSON('data/dpd-decon.json'), fetchJSON('data/dpd-freq.json')]).then(([d, f]) => { decon = new PaliDecon.Decon(dpd, d, f); rdCache.clear(); search(true); }).catch(() => {});
     fetchJSON('data/dpd-examples.json').then(x => { examples = x; search(true); }).catch(() => {});
     bkLoadIndex().then(() => { if (view === null) search(true); }).catch(() => {});   // the "found in the books" rows; silent when it cannot load
-    fetchJSON('data/splits-extra.json').then(x => { SPL.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});
-    fetchJSON('data/spells-extra.json').then(x => { SPE.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // typos a teacher has corrected; silent when the file is missing or broken   // splits a teacher has checked; silent when the file is missing or broken
+    fetchJSON('data/spells-extra.json').then(x => { SPE.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // typos a teacher has corrected; silent when the file is missing or broken
   } catch (e) {
     $('#status').textContent = 'โหลดข้อมูล DPD ไม่สำเร็จ ลองเปิดหน้านี้ใหม่';
   }
@@ -1015,7 +1017,7 @@ function glossLi(form, k, parts) {   // used as a .map callback over the pieces 
   const r = dpd.lookup(form), h = r.hits[0];
   if (!h) return `<li><span class="fx">${esc(P.romanToThai(form))}</span> <span class="rom">${esc(form)}</span> <span class="how">ไม่พบใน DPD</span></li>`;
   const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
-  return `<li><button type="button" class="wl" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button> <span class="rom">${form !== c ? esc(form) + ' ← ' : ''}${esc(l)}</span>
+  return `<li><button type="button" class="wl" data-s="${esc(c)}">${esc(hitHead(h, form))}</button> <span class="rom">${form !== c ? esc(form) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''} <span lang="en">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}</span>
     ${h.how === 'inflect' ? `<span class="how">· ${esc(cellsLine(h.i, form, k, parts))}</span>` : ''}</li>`;
 }
@@ -1128,14 +1130,37 @@ function splitEditor(form, info) {
     <div class="row"><button type="button" class="btn pri" id="spSave">ใช้การแยกนี้</button>${SPL.hasMine(form) ? '<button type="button" class="btn" id="spReset">ล้างที่แยกเอง</button>' : ''}${SPL.size() ? '<button type="button" class="btn" id="spCopy">คัดลอกที่แยกไว้ทั้งหมด</button>' : ''}</div>
   </details>`;
 }
+// other headwords the same form may come from: the reader can pick one (kept until the app is closed)
+const altPick = new Map();                    // form -> headword picked
+const hitHead = (h, form) => h.fixed ? P.romanToThai(form) : dpd.lemmaThai(h.i);   // words.txt: shown as printed
+const hitLem = h => P.cleanLemma(dpd.get(h.i, 'lemma_1'));
+function pickedHits(info) {
+  const p = altPick.get(info.form); if (!p) return info.hits;
+  const a = info.hits.filter(h => hitLem(h) === p); return a.length ? [...a, ...info.hits.filter(h => hitLem(h) !== p)] : info.hits;
+}
+function altHtml(info, eff) {
+  const by = new Map(); for (const h of info.hits) if (!by.has(hitLem(h)) && (h === info.hits[0] || !dpd.isFormEntry(h.i))) by.set(hitLem(h), h);
+  if (by.size < 2 || info.hits[0].set) return '';
+  const cur = hitLem(pickedHits(info)[0]);
+  return `<div class="alts"><span class="how">อาจมาจาก</span>${[...by].slice(0, 6).map(([l, h]) => {
+    const cell = h.how === 'inflect' ? analyse(h.i, eff)[0] || '' : '';
+    return `<button type="button" class="spc alt${l === cur ? ' on' : ''}" aria-pressed="${l === cur}" data-alt="${esc(l)}" data-altf="${esc(info.form)}"><span class="tt">${esc(dpd.lemmaThai(h.i))}</span><span class="ro">${esc(cell || l)}</span></button>`;
+  }).join('')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-alt]'); if (!b) return;
+  altPick.set(b.dataset.altf, b.dataset.alt);
+  if (view && view.k === 'book') bkRenderList();
+  if (wsN !== null && !$('#wsheet').hidden) wsShow(wsN);
+});
 function wsShow(n) {
   const form = rdToks[n]; if (form === undefined) return;
   const info = rdInfo(form), eff = info.typo ? info.typo.to : form; let html = '';
   const typoLine = info.typo ? `<p class="how typo">เล่มพิมพ์ “${esc(P.romanToThai(form))}” (${esc(form)}) · <span class="bk-b ok">${typoTag(info.typo.src)}</span> เป็น “${esc(P.romanToThai(eff))}” (${esc(eff)})</p>` : '';
   if (info.hits.length) {
-    html = info.hits.slice(0, 3).map(h => {
+    html = altHtml(info, eff) + pickedHits(info).filter(h => h.set || !info.hits[0].set).slice(0, 3).map(h => {
       const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : [];
-      return `<div class="wc"><div class="hw"><span class="tt big">${esc(dpd.lemmaThai(h.i))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
+      return `<div class="wc"><div class="hw"><span class="tt big">${esc(hitHead(h, eff))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
         ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c ? `<span class="how">${esc(P.romanToThai(eff))} (${esc(eff)})${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
         <div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>${thaiLine([c, eff])}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
@@ -1354,16 +1379,17 @@ function bkThaiFirst(keys) {
 }
 const bkFold = (f, line, full) => `<details class="bk-d" data-f="${esc(f)}"${bkWide || bkOpenRows.has(f) ? ' open' : ''}><summary><span class="sm">${esc(line)}</span><em><span class="c">ดู</span><span class="o">ย่อ</span></em></summary>${full}</details>`;
 function bkRowHtml(r) {
-  const { info } = r, f = info.form;
+  const { info } = r, f = info.form, hits = pickedHits(info);
+  if (r.kind === 'ok' && hits !== info.hits) r = { ...r, keys: [hitLem(hits[0])] };   // the picked headword is the one marked as known
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
   const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
   if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
     ${bkFold(f, info.split.parts.map(bkGloss).join(' + '), `<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`)}</li>`;
-  const h = info.hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
-  return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
+  const h = hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
+  return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
-    ${bkFold(f, bkThaiFirst([c, info.typo ? info.typo.to : f]) || mean, `${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>`)}</li>`;
+    ${bkFold(f, bkThaiFirst([c, info.typo ? info.typo.to : f]) || mean, `${thaiLine([c, info.typo ? info.typo.to : f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>${altHtml(info, info.typo ? info.typo.to : f)}`)}</li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
@@ -1522,7 +1548,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.11.1';
+$('#ver').textContent = 'เวอร์ชัน 1.12.0';
 }
 </script>
 </body>

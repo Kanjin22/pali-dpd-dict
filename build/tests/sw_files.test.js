@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.11.1', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.11\.1';/);
+test('service worker version is 1.12.0', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.12\.0';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
@@ -28,5 +28,5 @@ test('the book files are cached', () => {
   for (const f of ['book.js', 'data/book-index.json', 'data/book-sp1.json', 'data/book-sp2.json', 'data/book-vism1.json', 'data/book-vism2.json']) assert.ok(files.includes(f), f);
 });
 test('the split files are cached', () => {
-  for (const f of ['splits.js', 'data/splits-extra.json', 'spells.js', 'data/spells-extra.json']) assert.ok(files.includes(f), f);
+  for (const f of ['splits.js', 'words.js', 'data/words.txt', 'spells.js', 'data/spells-extra.json']) assert.ok(files.includes(f), f);
 });

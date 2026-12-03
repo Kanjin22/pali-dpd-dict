@@ -9,6 +9,8 @@ const P = require('../pali.js');
 const { Decon } = require('../decon.js');
 const B = require('../book.js');
 const Spells = require('../spells.js');
+const Splits = require('../splits.js');
+const Words = require('../words.js');
 const BP = require('./bookparse.js');
 
 const ROOT = path.join(__dirname, '..');
@@ -16,15 +18,18 @@ const MAX_UNRESOLVED = 0.03, MAX_BYTES = 20 * 1024 * 1024, WARN_BYTES = 6 * 1024
 
 function loadDeps(dataDir = path.join(ROOT, 'data')) {
   const j = n => JSON.parse(fs.readFileSync(path.join(dataDir, n), 'utf8'));
-  const dpd = new P.DPD(j('dpd-core.json'));
+  const opt = n => { try { return j(n); } catch (e) { return undefined; } };   // ordering data, see lookup() in pali.js
+  let text = ''; try { text = fs.readFileSync(path.join(dataDir, 'words.txt'), 'utf8'); } catch (e) { /* no file */ }
+  const words = Words.parse(text), splits = Splits.create({ load: () => ({}), save() {} }); splits.setTeacher(words.splits);
+  const dpd = new P.DPD(j('dpd-core.json'), { tables: opt('dpd-tables.json'), thai: opt('th-lemmas.json'), forms: words.forms });
   // the teacher's corrections of printed typos (data/spells-extra.json): the page lists and the index count the word that was meant.
   // A missing or broken file means no corrections.
   const spells = Spells.create({ load: () => ({}), save() {} });
   try { spells.setTeacher(j('spells-extra.json')); } catch (e) { /* no file */ }
-  return { dpd, decon: new Decon(dpd, j('dpd-decon.json'), j('dpd-freq.json')), spells };
+  return { dpd, decon: new Decon(dpd, j('dpd-decon.json'), j('dpd-freq.json')), spells, splits, words };
 }
 
-function buildBook(text, config, { dpd, decon, spells }, where) {
+function buildBook(text, config, { dpd, decon, spells, splits }, where) {
   const { title, pages } = BP.parseBook(text, where);
   const cfg = config.find(c => c.match === title);
   if (!cfg) throw new Error(`${where}: header title "${title}" is not in the config`);
@@ -37,7 +42,7 @@ function buildBook(text, config, { dpd, decon, spells }, where) {
     for (const form of seq) tokens.set(form, (tokens.get(form) || 0) + 1);
     for (const form of new Set(seq)) {
       let r = cache.get(form);
-      if (!r) { const info = B.analyse(dpd, decon, form, null, spells); r = { info, keys: B.lemmaKeys(dpd, info) }; cache.set(form, r); }
+      if (!r) { const info = B.analyse(dpd, decon, form, splits, spells); r = { info, keys: B.lemmaKeys(dpd, info) }; cache.set(form, r); }
       if (!r.info.hits.length && !r.info.split) { const a = noneAt.get(form) || []; if (a.length < NONE_PAGES) a.push(p.n); noneAt.set(form, a); }
       for (const k of r.keys.direct) { const i = idOf(k); if (!l.includes(i)) l.push(i); }
       for (const k of r.keys.viaSplit) { const i = idOf(k); if (!viaSplit.includes(i)) viaSplit.push(i); }
@@ -92,6 +97,7 @@ function main(argv, deps = loadDeps()) {
     if (argv[i] === '--config') configPath = argv[++i]; else if (argv[i] === '--out') out = argv[++i]; else if (argv[i] === '--report') reportPath = argv[++i]; else files.push(argv[i]);
   }
   if (!files.length) throw new Error('usage: build_books.js [--config F] [--out DIR] [--report F] <file.txt>...');
+  if (deps.words) for (const e of [...deps.words.errors, ...Words.check(deps.words, deps.dpd)]) console.warn(`words.txt บรรทัด ${e.line}: ${e.text} — ${e.why}`);
   const config = JSON.parse(fs.readFileSync(configPath, 'utf8'));
   const built = new Map();
   for (const f of files) {

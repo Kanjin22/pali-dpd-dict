@@ -19,7 +19,7 @@ def check(name, cond, extra=''):
 
 async def new_page(browser, w=420, h=900):
     ctx = await browser.new_context(viewport={'width': w, 'height': h}, service_workers='block')
-    await ctx.route('**/data/splits-extra.json', lambda r, q: r.fulfill(status=200, content_type='application/json', body='{}'))
+    await ctx.route('**/data/words.txt', lambda r, q: r.fulfill(status=200, content_type='application/json', body='{}'))
     await ctx.add_init_script("try { if (localStorage.getItem('pali-book-faith') === null) localStorage.setItem('pali-book-faith', 'false') } catch (e) {}")   # start in the paragraph view
     pg = await ctx.new_page(); pg.errs = []
     pg.on('pageerror', lambda e: pg.errs.append(str(e)))

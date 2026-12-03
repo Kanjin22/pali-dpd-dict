@@ -19,7 +19,7 @@ async def new_page(browser, w=420, h=900, init=None, ctx=None, teacher='{}'):
     ctx = ctx or await browser.new_context(viewport={'width': w, 'height': h}, service_workers='block')
     # the teacher's file is served as the test wants it, so the reader-side flows do not depend on what is checked in
     if teacher is not None:
-        await ctx.route('**/data/splits-extra.json', serve(teacher))
+        await ctx.route('**/data/words.txt', serve(teacher))
     await ctx.add_init_script("try { localStorage.setItem('pali-book-wide', 'true') } catch (e) {}")   # the word list unfolded
     await ctx.add_init_script("try { if (localStorage.getItem('pali-book-faith') === null) localStorage.setItem('pali-book-faith', 'false') } catch (e) {}")   # start in the paragraph view
     pg = await ctx.new_page(); pg.errs = []
@@ -128,7 +128,7 @@ async def main():
         await ctx.close()
 
         # ---- the teacher's file ----
-        T = json.dumps({'asambudhaṃ': 'a + sambudhaṃ'}, ensure_ascii=False)
+        T = 'asambudhaṃ = a + sambudhaṃ'
         ctx, pg = await new_page(b, teacher=T)
         await open_book(pg, 1)
         check('teacher split is used and labelled', 'ครูตรวจแล้ว' in await row(pg, 'sambudhaṃ').inner_text() and 'ไม่แน่ใจ' not in await row(pg, 'sambudhaṃ').inner_text())
@@ -149,8 +149,8 @@ async def main():
         # missing, broken or odd teacher files never get in the way
         for body, label in [(None, 'aborted'), ('[]', 'a list'), ('null', 'null'), ('{"x":5,"asambudhaṃ":7,"__proto__":"a + b"}', 'odd values'), ('not json', 'not json'), ('', 'empty')]:
             ctx, pg = await new_page(b, teacher=None)
-            if body is None: await ctx.route('**/data/splits-extra.json', lambda r: r.abort())
-            else: await ctx.route('**/data/splits-extra.json', serve(body))
+            if body is None: await ctx.route('**/data/words.txt', lambda r: r.abort())
+            else: await ctx.route('**/data/words.txt', serve(body))
             await pg.reload(); await pg.wait_for_function(READY, timeout=120000); await pg.wait_for_timeout(400)
             await open_book(pg, 1)
             check(f'teacher file {label}: the split stays computed', 'ไม่แน่ใจ' in await row(pg, 'budhaṃ').inner_text())

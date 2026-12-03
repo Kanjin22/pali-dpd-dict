@@ -130,7 +130,15 @@
   const cleanLemma = l => l.replace(/\s+\d[\d.]*$/, '');
 
   class DPD {
-    constructor(core) {
+    // opt (used only to order the readings of an inflected word): tables = dpd-tables.json, thai = th-lemmas.json
+    constructor(core, opt = {}) {
+      this.forms = opt.forms || new Map();   // words.js: form -> {to, same}
+      this.thaiLemmas = new Set(opt.thai || []);
+      this.realEnds = new Map();           // pattern -> Set of endings that stand in a cell other than the vocative, "in comps" and the reflexive verb forms
+      for (const [pat, t] of Object.entries(opt.tables || {})) {
+        const s = new Set(); this.realEnds.set(pat, s);
+        for (const [label, cells] of t.r) if (!/\bvoc\b|^in comps$/.test(label)) cells.forEach((c, k) => { if (!/^reflexive/.test(t.c[k] || '')) for (const e of (c || '').split(',')) if (e.trim()) s.add(e.trim()); });
+      }
       this.F = core.fields; this.rows = core.rows; this.roots = core.roots;
       const fi = {}; this.F.forEach((f, i) => fi[f] = i); this.fi = fi;
       this.lemma = new Map(); this.stem = new Map(); this.folded = new Map(); this.sorted = [];
@@ -167,6 +175,21 @@
       if (!this._roots) { this._roots = new Map(); const k = this.fi.root_key;
         this.rows.forEach((r, i) => { const rk = r[k]; if (rk) { const a = this._roots.get(rk); a ? a.push(i) : this._roots.set(rk, [i]); } }); }
       return this._roots;
+    }
+    // true when the entry is itself one inflected form of another headword (karissaṃ, bhagavatā)
+    isFormEntry(i) {
+      const g = this.get(i, 'grammar'), pat = this.get(i, 'pattern').split(' ');
+      if (/\b(nom|acc|instr|dat|abl|gen|loc|voc)\b.*\bof \S/.test(g) || /\b(1st|2nd|3rd)\b.*\bof \S/.test(g)) return true;
+      if (this.get(i, 'pos') === 'letter') return true;              // the name of a letter (da) is hardly ever meant
+      return pat.includes('pr') && this.get(i, 'pos') !== 'pr';      // kareyya: an optative kept under the table of karoti
+    }
+    // how likely an inflected reading is, smaller first: headword, then a real case ending, then a word the Thai dictionaries have
+    readingRank(i, form) {
+      const ends = this.realEnds.get(this.get(i, 'pattern')), st = this.get(i, 'stem');
+      const weak = ends && !ends.has(form.slice(st.length)) ? 1 : 0;
+      // one-syllable endings of compounds (da, ha, ra) and roots are hardly ever the word that is meant
+      const bit = /^(root|suffix)$/.test(this.get(i, 'pos')) || (this.get(i, 'pos') === 'adj' && cleanLemma(this.rows[i][0]).length <= 2);
+      return (this.isFormEntry(i) || bit ? 4 : 0) + weak * 2 + (this.thaiLemmas.size && !this.thaiLemmas.has(cleanLemma(this.rows[i][0])) ? 1 : 0);
     }
     inflected(word) {                     // [{i, base}] where word is an inflected form of row i
       const res = [];
@@ -207,8 +230,20 @@
       if (!seen.size) add(this.folded.get(fold(roman)) || [], 'fold', roman);
       const hits = [...seen.values()];
       const rank = { exact: 0, inflect: 1, sandhi: 2, fold: 3 };
-      hits.sort((a, b) => rank[a.how] - rank[b.how] || a.i - b.i);
+      for (const h of hits) h.r = h.how === 'inflect' ? this.readingRank(h.i, h.form) : 0;
+      hits.sort((a, b) => rank[a.how] - rank[b.how] || a.r - b.r || a.i - b.i);
+      this.applyForm(roman, hits);
       return { query: raw, roman, hits, suggest: this.prefix(roman, 24) };
+    }
+    // words.txt: put the headword that the teacher chose first (set); fixed = shown as printed
+    applyForm(roman, hits) {
+      const e = this.forms.get(roman); if (!e) return;
+      const target = e.to || (hits.length ? cleanLemma(this.rows[hits[0].i][0]) : '');
+      const ids = this.lemma.get(target) || []; if (!ids.length) return;
+      const is = h => cleanLemma(this.rows[h.i][0]) === target;
+      if (!hits.some(is)) for (const i of ids) hits.push({ i, how: 'exact', form: target, r: 0 });
+      for (const h of hits) if (is(h)) { h.set = true; if (e.same) h.fixed = true; }
+      hits.sort((a, b) => (b.set ? 1 : 0) - (a.set ? 1 : 0));
     }
     styleRead(s) {                        // Thai spelling of a Pali word (ธัมมะ): the reading that is a real DPD form, else null
       const m = this._sr ||= new Map();
