@@ -197,6 +197,12 @@ body:not(.sopen):has(#bkTitle) :is(.leaf,#status){display:none}
 #bkTitle{justify-content:center;margin:12px 0 6px}
 .bk-p{text-indent:1.4em}.bk-v{text-align:center;text-wrap:balance;font-weight:700;color:var(--robe)}.bk-l{margin-bottom:.1em}
 .bk-ind{margin-left:calc(var(--ind)*.3em)}@media(max-width:600px){.bk-ind{margin-left:calc(var(--ind)*.06em)}}   /* a phone is too narrow for the printed indent */
+/* fit: on a phone the printed lines are shrunk to the width of the screen (bkApplyFit) */
+#bkText.fit{padding:10px 6px}@media(max-width:600px){#bkText.fit{margin-inline:-10px}}
+#bkText.fit .bk-l{font-size:var(--bkfs,20px);line-height:1.7;margin-bottom:0}#bkText.fit .tk{padding:0 1px;margin:0;min-height:34px}#bkText.fit .tk .r{font-size:.7em}#bkText.fit .pn{padding-top:2px}
+#bkText.measure .bk-l{white-space:nowrap;width:max-content}
+#bkFit{display:none;font:inherit;font-weight:400;font-size:15px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media(max-width:600px),(max-height:500px) and (pointer:coarse){#bkFit{display:inline-block}}.bk-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0 6px}.bk-head #bkTitle{margin:0}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
@@ -1212,6 +1218,8 @@ const bkNum = PaliBook.thaiNum;
 const BK = { index: null, indexP: null, books: new Map(), loading: new Map(), first: new Map(), cur: null };
 const bkSavedKnown = store.get('pali-book-known', []);   // a damaged value (not a list) is ignored; marks then live in memory for the visit
 let bkKnown = new Set(Array.isArray(bkSavedKnown) ? bkSavedKnown.filter(x => typeof x === 'string') : []);
+const bkPhone = window.matchMedia('(max-width:600px),(max-height:500px) and (pointer:coarse)'), BK_FS_MAX = 20, BK_FS_MIN = 12;
+let bkFit = store.get('pali-book-fit', true) !== false;   // phone, printed lines: shrink the text to the screen, or keep it large
 let bkWide = store.get('pali-book-wide', false) === true; const bkOpenRows = new Set();   // word list: all rows unfolded, or the rows (by form) unfolded one at a time
 let bkFaith = store.get('pali-book-faith', true) !== false, bkFilter = 'all';
 const bkSave = () => store.set('pali-book-known', [...bkKnown]);
@@ -1269,15 +1277,28 @@ function bookRender(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       <button type="button" class="btn" id="bkSearch" aria-label="ค้นหาคำ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
-    <h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2>${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>
     <label class="rdro"><input type="checkbox" id="bkFaith" ${bkFaith ? 'checked' : ''}> แสดงตามบรรทัดในหนังสือ <span class="how">(ไม่รวมย่อหน้า)</span></label>
     <p class="how">${acc.nOk + acc.nSplit + acc.nNo} คำ · <span class="lg ok">พบ ${acc.nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${acc.nSplit}</span> · <span class="lg no">ไม่พบ ${acc.nNo}</span></p>
     <h2>ศัพท์ในหน้านี้ <small>ไม่ซ้ำ ${rows.length} คำ</small></h2><div id="bkList"></div>`;
-  bkRenderList();
+  bkRenderList(); bkApplyFit();
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(bkApplyFit);   // measured again with the real letters
 }
+// the largest size (20 down to 12 px) at which every printed line of the page fits the screen; lines that are still too long at 12 wrap
+function bkApplyFit() {
+  const el = $('#bkText'); if (!el) return;
+  const on = bkFit && bkFaith && bkPhone.matches;
+  el.classList.toggle('fit', on); if (!on) { el.style.removeProperty('--bkfs'); return; }
+  el.classList.add('measure');
+  const lines = [...el.querySelectorAll('.bk-l')], right = el.getBoundingClientRect().right - parseFloat(getComputedStyle(el).paddingRight) - 1.5;
+  let s = BK_FS_MAX;
+  for (; s > BK_FS_MIN; s -= 0.5) { el.style.setProperty('--bkfs', s + 'px'); if (lines.every(p => p.getBoundingClientRect().right <= right)) break; }
+  el.style.setProperty('--bkfs', s + 'px'); el.classList.remove('measure');
+}
+let bkFitT; window.addEventListener('resize', () => { clearTimeout(bkFitT); bkFitT = setTimeout(bkApplyFit, 150); });
 const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
 const bkGloss = w => { const h = dpd.lookup(w).hits[0]; return h ? dpd.get(h.i, 'meaning').split(';')[0] : '–'; };
 // the first line of a Thai dictionary entry as plain text, for the folded row ('' when there is none)
@@ -1320,11 +1341,12 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
+  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
   else if (b.id === 'bkBack') { bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkFit') { bkFit = !bkFit; store.set('pali-book-fit', bkFit); b.textContent = bkFit ? 'ตัวใหญ่' : 'พอดีจอ'; bkApplyFit(); return; }
   else if (b.id === 'bkWide') { bkWide = !bkWide; store.set('pali-book-wide', bkWide); bkOpenRows.clear(); bkRenderList(); return; }
   else if (b.id === 'bkSearch') { document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); return; }
   else if (b.dataset.bkstep) { bookShow(view.id, view.n + +b.dataset.bkstep, true); return; }
@@ -1452,7 +1474,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.8.1';
+$('#ver').textContent = 'เวอร์ชัน 1.9.0';
 }
 </script>
 </body>
