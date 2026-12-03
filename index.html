@@ -168,13 +168,33 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
 .tt.big{font:700 22px "Noto Serif Thai",serif;color:var(--robe)}
 .tl{font-size:14px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
+.bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
+.bkp{font:inherit;display:inline-block;min-width:30px;min-height:32px;padding:0 4px;margin:0 2px;text-align:center;border:0;border-radius:6px;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.bk-books{display:grid;gap:10px;margin:12px 0}
+.bk-book{font:inherit;text-align:start;display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:56px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);cursor:pointer}
+.bk-book b{font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}
+.bk-resume{width:100%;margin:6px 0 2px;text-align:start}
+.bk-nav{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0 0}
+.bk-nav .btn{min-width:48px;font-size:20px;padding:0 12px}.bk-nav .btn:disabled{opacity:.4;cursor:default}
+#bkPage{width:5em;min-height:44px;text-align:center;font:600 18px "Noto Serif Thai",serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#bkTitle{justify-content:center;margin:12px 0 6px}
+.bk-p{text-indent:1.4em}.bk-v{text-align:center;font-weight:700;color:var(--robe)}.bk-l{margin-bottom:.1em}
+hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
+#bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
+.bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
+.bkf button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
+.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:14.5px}
+.bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
+.bk-known{font:inherit;font-size:13.5px;min-height:34px;padding:0 12px;margin-left:auto;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);cursor:pointer}
+.bk-known[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <h1>พจนานุกรมบาลี</h1>
-    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button></span>
+    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openBook">หนังสือ</button><button class="btn" id="openSet" aria-haspopup="dialog">เลือกพจนานุกรม</button></span>
   </header>
 
   <div id="lineBar" class="linebar" hidden>
@@ -232,6 +252,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="pali.js"></script>
 <script src="decon.js"></script>
+<script src="book.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -378,8 +399,9 @@ async function boot() {
     updateStatus();
     search(true);
     fetchJSON('data/dpd-tables.json').then(x => { tables = x; search(true); }).catch(() => {});
-    Promise.all([fetchJSON('data/dpd-decon.json'), fetchJSON('data/dpd-freq.json')]).then(([d, f]) => { decon = new PaliDecon.Decon(dpd, d, f); search(true); }).catch(() => {});
+    Promise.all([fetchJSON('data/dpd-decon.json'), fetchJSON('data/dpd-freq.json')]).then(([d, f]) => { decon = new PaliDecon.Decon(dpd, d, f); rdCache.clear(); search(true); }).catch(() => {});
     fetchJSON('data/dpd-examples.json').then(x => { examples = x; search(true); }).catch(() => {});
+    bkLoadIndex().then(() => { if (view === null) search(true); }).catch(() => {});   // the "found in the books" rows; silent when it cannot load
   } catch (e) {
     $('#status').textContent = 'โหลดข้อมูล DPD ไม่สำเร็จ ลองเปิดหน้านี้ใหม่';
   }
@@ -717,7 +739,7 @@ function candHtml(rk) {
   return `<div class="cand"><b>ความหมายไทยยังไม่ยืนยัน</b> — รายการในฐานข้อมูลธาตุไทยที่มีรูปเดียวกัน ยังไม่แน่ใจว่าตรงกับธาตุนี้ใน DPD:
     <ul>${items.slice(0, 8).map(e => `<li>${esc(e[4])} [${esc(e[0])}] ${esc(e[2])} <span class="wt">(${esc(e[1])})</span></li>`).join('')}</ul></div>`;
 }
-let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'roots'} or {k:'root', rk}
+let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'roots'}, {k:'root', rk}, {k:'read'} or {k:'book', id?, n?}
 // leaving a table/root page: typing in the search box, or tapping a word, a history chip or the back to search
 document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-h]')) view = null; }, true);
 function rootsTable() {
@@ -793,7 +815,7 @@ const parts = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
   `<span class="fx">${formula(l, l.includes('√'), v.includes('√'))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
   MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
 
-function entry(h) {
+function entry(h, bkSeen) {
   const g = f => dpd.get(h.i, f), lemma = g('lemma_1'), clean = P.cleanLemma(lemma), pos = g('pos');
   const rk = g('root_key'), root = rk ? dpd.roots[rk.replace(/\s+\d+$/, '')] || dpd.roots[rk] : null;
   const an = h.how === 'inflect' && h.form && tables ? analyse(h.i, h.form) : [];
@@ -813,6 +835,7 @@ function entry(h) {
       ${pos ? `<span class="pos" title="${esc(pos)}">${esc(POS_TH[pos] || pos)}</span>` : ''}
       ${HOW[h.how] ? `<span class="how">${HOW[h.how]}</span>` : ''}${actBtns('d:' + h.i, 'd:' + h.i, 'D:' + lemma)}</div>
     <div class="mean" lang="en">${esc(g('meaning'))}</div>
+    ${bkLinkHtml(clean, bkSeen)}
     <div class="tr" data-i="${h.i}">${trCache.has(h.i) ? `<p class="trout">${esc(trCache.get(h.i))}</p>` : `${canLocal ? `<button type="button" class="trb" data-tr="${h.i}">แปลเป็นไทย</button>` : ''}
       <a class="trl" href="${gUrl(trText(h.i))}" target="_blank" rel="noopener">Google แปลภาษา ↗</a>`}</div>
     ${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd translate="no">${typeof v === 'object' ? v.html : esc(v)}</dd>`).join('')}</dl>` : ''}
@@ -914,17 +937,24 @@ function deconHtml(roman) {
 
 /* ---------- reading helper (ตัวช่วยอ่าน) ---------- */
 const RD_SAMPLE = 'sabbapāpassa akaraṇaṃ,\nkusalassa upasampadā;\nsacittapariyodapanaṃ,\netaṃ buddhāna sāsanaṃ.';
-const RD_TOKEN = /([a-zāīūṃṅñṭḍṇḷ]+(?:['’][a-zāīūṃṅñṭḍṇḷ]+)*)/i;
+const RD_TOKEN = PaliBook.RD_TOKEN;   // shared with the book pages
 const rdCache = new Map(); let rdToks = [], rdRo = store.get('pali-read-ro', false);
 function rdInfo(raw) {
   const form = raw.toLowerCase().replace(/ṁ/g, 'ṃ').replace(/['’]/g, '');
-  let r = rdCache.get(form); if (r) return r;
-  let hits = dpd.lookup(form).hits, fix = '';
-  if (!hits.length && decon && decon.spell[form]) { const h2 = dpd.lookup(decon.spell[form]).hits; if (h2.length) { hits = h2; fix = decon.spell[form]; } }
-  r = { form, hits, split: null, fix };
-  if (!hits.length && decon) { const s = decon.split(form); if (s.length) r.split = s[0]; }
-  else if (hits.length && hits.every(h => h.how === 'fold') && decon && form.length > 5) { const s = decon.split(form); if (s.length && s[0].src === 'manual') r.split = s[0]; }
-  rdCache.set(form, r); return r;
+  let r = rdCache.get(form); if (!r) { r = PaliBook.analyse(dpd, decon, form); rdCache.set(form, r); }
+  return r;
+}
+// one run of Roman text -> paragraphs of tappable words; shared by the reader and the book pages. acc collects the distinct forms and the counts.
+const rdAcc = () => ({ seen: new Map(), nOk: 0, nSplit: 0, nNo: 0 });
+function rdLinesHtml(text, cls, acc) {
+  return text.split('\n').map(line => `<p class="rdl${cls ? ' ' + cls : ''}">${line.split(RD_TOKEN).map((seg, idx) => {
+    if (!seg) return '';
+    if (idx % 2 === 0) return /\S/.test(seg) ? `<span class="pn">${esc(seg)}</span>` : ' ';
+    const info = rdInfo(seg), n = rdToks.push(info.form) - 1, c = info.hits.length ? 'ok' : info.split ? 'cp' : 'no';
+    c === 'ok' ? acc.nOk++ : c === 'cp' ? acc.nSplit++ : acc.nNo++;
+    if (!acc.seen.has(info.form)) acc.seen.set(info.form, info);
+    return `<button type="button" class="tk ${c}" data-tk="${n}"><span class="t">${esc(P.romanToThai(seg))}</span>${rdRo ? `<span class="r">${esc(seg)}</span>` : ''}</button>`;
+  }).join('')}</p>`).join('');
 }
 function readerOpen() {
   view = { k: 'read' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
@@ -940,16 +970,8 @@ function readerRefresh() {
   let raw = ta.value; store.set('pali-read', raw);
   if (!raw.trim()) { out.innerHTML = '<p class="empty">พิมพ์หรือวางข้อความบาลีด้านบน ระบบจะแยกเป็นคำ ๆ แล้วแสดงตัวอักษรไทย แตะคำใดก็ได้เพื่อดูความหมาย รูปแจกวิภัตติ หรือการแยกสนธิ/สมาส</p>'; rdToks = []; return; }
   let note = ''; if (raw.length > 8000) { raw = raw.slice(0, 8000); note = '<p class="how">ข้อความยาวเกิน 8,000 ตัวอักษร วิเคราะห์เฉพาะส่วนแรก</p>'; }
-  const text = raw.split('\n').map(l => P.isThai(l) ? P.thaiToRoman(l) : l).join('\n').toLowerCase();
-  rdToks = []; const seen = new Map(); let nOk = 0, nSplit = 0, nNo = 0;
-  const lines = text.split('\n').map(line => `<p class="rdl">${line.split(RD_TOKEN).map((seg, idx) => {
-    if (!seg) return '';
-    if (idx % 2 === 0) return /\S/.test(seg) ? `<span class="pn">${esc(seg)}</span>` : ' ';
-    const info = rdInfo(seg), n = rdToks.push(info.form) - 1, cls = info.hits.length ? 'ok' : info.split ? 'cp' : 'no';
-    cls === 'ok' ? nOk++ : cls === 'cp' ? nSplit++ : nNo++;
-    if (!seen.has(info.form)) seen.set(info.form, info);
-    return `<button type="button" class="tk ${cls}" data-tk="${n}"><span class="t">${esc(P.romanToThai(seg))}</span>${rdRo ? `<span class="r">${esc(seg)}</span>` : ''}</button>`;
-  }).join('')}</p>`).join('');
+  const text = PaliBook.toRoman(raw);
+  rdToks = []; const acc = rdAcc(); const lines = rdLinesHtml(text, '', acc); const { seen, nOk, nSplit, nNo } = acc;
   const gl = [...seen.values()];
   out.innerHTML = `<div class="rdtext" translate="no">${lines}</div>${note}
     <p class="how">${nOk + nSplit + nNo} คำ · <span class="lg ok">พบใน DPD ${nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${nSplit}</span> · <span class="lg no">ไม่พบ ${nNo}</span></p>
@@ -966,11 +988,11 @@ function rdGlossText() {
   }
   return out.join('\n');
 }
-function thaiLine(keys) {
+function thaiLine(keys, max = 2) {
   const seen = new Set(), items = [];
   for (const k of keys) for (const e of thai.get(k) || []) { if (off.has(e[0])) continue; const id = e.join('\u0000'); if (!seen.has(id)) { seen.add(id); items.push(e); } }
   const order = Object.fromEntries(SOURCES.map((s, i) => [s.id, i])); items.sort((a, b) => order[a[0]] - order[b[0]]);
-  return items.slice(0, 2).map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${esc(m.length > 150 ? m.slice(0, 148) + '…' : m)}</div>`).join('');
+  return items.slice(0, max).map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${esc(m.length > 150 ? m.slice(0, 148) + '…' : m)}</div>`).join('');
 }
 function wsShow(n) {
   const form = rdToks[n]; if (form === undefined) return;
@@ -1015,6 +1037,134 @@ $('#wsheet').addEventListener('click', e => {
   search(true); addHistory($('#q').value); window.scrollTo({ top: 0 });
 });
 
+/* ---------- set books (หนังสือ): the printed pages of the set books, with a word list for each page ---------- */
+const bkNum = PaliBook.thaiNum;
+const BK = { index: null, indexP: null, books: new Map(), loading: new Map(), first: new Map(), cur: null };
+const bkSavedKnown = store.get('pali-book-known', []);   // a damaged value (not a list) is ignored; marks then live in memory for the visit
+let bkKnown = new Set(Array.isArray(bkSavedKnown) ? bkSavedKnown.filter(x => typeof x === 'string') : []);
+let bkFaith = store.get('pali-book-faith', false) === true, bkFilter = 'all';
+const bkSave = () => store.set('pali-book-known', [...bkKnown]);
+function bkLoadIndex() { return BK.indexP ||= fetchJSON('data/book-index.json').then(x => (BK.index = x)).catch(e => { BK.indexP = null; throw e; }); }
+function bkLoad(id) {
+  if (BK.books.has(id)) return Promise.resolve(BK.books.get(id));
+  if (!BK.loading.has(id)) BK.loading.set(id, fetchJSON(`data/book-${id}.json`).then(b => { BK.books.set(id, b); BK.loading.delete(id); return b; }).catch(e => { BK.loading.delete(id); throw e; }));
+  return BK.loading.get(id);
+}
+const bkHere = id => view && view.k === 'book' && view.id === id;   // is the person still looking at this book?
+const bkFail = (what, retryId) => `<h2>หนังสือ</h2><p class="empty">${what} ตรวจอินเทอร์เน็ตแล้วลองใหม่ ส่วนอื่นของแอปใช้ได้ตามปกติ</p>
+  <div class="row"><button type="button" class="btn pri" id="bkRetry">ลองใหม่</button>${retryId ? '<button type="button" class="btn" id="bkBack">กลับไปเลือกเล่ม</button>' : ''}</div>`;
+function bookOpen() {
+  view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide(); BK.cur = null;
+  const out = $('#out'); out.innerHTML = '<h2>หนังสือ</h2><p class="empty">กำลังโหลดรายชื่อหนังสือ…</p>';
+  bkLoadIndex().then(ix => {
+    if (!view || view.k !== 'book' || view.id) return;
+    const pos = store.get('pali-book-pos', null), cur = pos && typeof pos === 'object' && ix.books.find(b => b.id === pos.id), n = cur && Number.isInteger(pos.n) && pos.n > 0 ? pos.n : 0;
+    out.innerHTML = `<h2>หนังสือ <small>ศัพท์ประจำหน้า สำหรับ ป.ธ.๘</small></h2>
+      <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย พร้อมรายการศัพท์ของหน้านั้น</p>
+      ${n ? `<button type="button" class="btn pri bk-resume" id="bkResume" data-rid="${esc(cur.id)}" data-rn="${n}">ต่อจากหน้า ${bkNum(n)} · ${esc(cur.title)}</button>` : ''}
+      <div class="bk-books">${ix.books.map(b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`).join('')}</div>`;
+  }).catch(() => { if (view && view.k === 'book' && !view.id) out.innerHTML = bkFail('โหลดรายชื่อหนังสือไม่สำเร็จ', false); });
+}
+async function bookShow(id, n, jump) {   // jump: the person turned to this page, so bring the page controls to the top of the screen
+  view = { k: 'book', id, n }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
+  const out = $('#out'); let book = BK.books.get(id);
+  if (!book) {
+    out.innerHTML = '<h2>หนังสือ</h2><p class="empty">กำลังโหลดหนังสือ… (ครั้งแรกใช้ข้อมูลราว 1–3 MB)</p>';
+    try { book = await bkLoad(id); } catch (e) { if (bkHere(id)) out.innerHTML = bkFail('โหลดหนังสือไม่สำเร็จ', true); return; }
+    if (!bkHere(id)) return;   // the person went elsewhere while it loaded
+  }
+  bookRender(book, PaliBook.pageOf(book, n) ? n : book.pages[0].n);
+  if (jump) { const nav = $('.bk-nav'); if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 8 }); }
+}
+function bkRowOf(info, n, first) {
+  const k = PaliBook.lemmaKeys(dpd, info), keys = k.direct.length ? k.direct : k.viaSplit;
+  return { info, keys, kind: info.hits.length ? 'ok' : info.split ? 'cp' : 'no', isNew: keys.some(x => first.get(x) === n) };
+}
+function bookRender(book, n) {
+  const pg = PaliBook.pageOf(book, n), last = book.pages[book.pages.length - 1].n, firstN = book.pages[0].n;
+  view = { k: 'book', id: book.id, n }; store.set('pali-book-pos', { id: book.id, n });
+  rdToks = []; const acc = rdAcc();
+  const body = PaliBook.blocks(pg.t, bkFaith).map(b => {
+    if (b.k === 'rule') return '<hr class="bkr">';
+    const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc);
+    return b.k === 'line' && b.ind ? `<div style="margin-left:${Math.min(b.ind, 20) * 0.3}em">${h}</div>` : h;
+  }).join('');
+  if (!BK.first.has(book.id)) BK.first.set(book.id, PaliBook.firstPages(book));
+  const first = BK.first.get(book.id), rows = [...acc.seen.values()].map(info => bkRowOf(info, n, first));
+  BK.cur = { rows };
+  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
+      <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
+      <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
+      <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button></div>
+    <h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2>
+    <div class="rdtext" translate="no" id="bkText">${body}</div>
+    ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+    <label class="rdro"><input type="checkbox" id="bkFaith" ${bkFaith ? 'checked' : ''}> แสดงตามบรรทัดในหนังสือ <span class="how">(ไม่รวมย่อหน้า)</span></label>
+    <p class="how">${acc.nOk + acc.nSplit + acc.nNo} คำ · <span class="lg ok">พบ ${acc.nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${acc.nSplit}</span> · <span class="lg no">ไม่พบ ${acc.nNo}</span></p>
+    <h2>ศัพท์ในหน้านี้ <small>ไม่ซ้ำ ${rows.length} คำ</small></h2><div id="bkList"></div>`;
+  bkRenderList();
+}
+const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
+function bkRowHtml(r) {
+  const { info } = r, f = info.form;
+  if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
+  const known = `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>`, nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
+  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b">ไม่แน่ใจ</span>${nw}${known}</div>
+    <ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></li>`;
+  const h = info.hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
+  return `<li class="bk-w"><div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(dpd.lemmaThai(h.i))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
+    ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${nw}${known}</div>
+    ${thaiLine([c, f], 1)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div></li>`;
+}
+function bkRenderList() {
+  const el = $('#bkList'); if (!el || !BK.cur) return;
+  const { rows } = BK.cur, f = { all: () => true, new: r => r.kind !== 'no' && r.isNew, unknown: r => !bkIsKnown(r) };
+  const chip = (k, label) => `<button type="button" data-bkf="${k}" data-count="${rows.filter(f[k]).length}" aria-pressed="${bkFilter === k}">${label} (${rows.filter(f[k]).length})</button>`;
+  const shown = rows.filter(f[bkFilter]);
+  el.innerHTML = `<div class="bkf">${chip('all', 'ทั้งหมด')}${chip('new', 'ใหม่ในเล่ม')}${chip('unknown', 'ยังไม่รู้')}</div>
+    <ul class="gl bk-words" id="bkWords">${shown.map(bkRowHtml).join('')}</ul>${shown.length ? '' : '<p class="empty">ไม่มีคำในหมวดนี้</p>'}`;
+}
+function bkGo(input) {
+  if (!view || view.k !== 'book' || !view.id) return;
+  const book = BK.books.get(view.id), n = book && PaliBook.clampPage(book, input);
+  if (n === null || n === undefined) { toast('ใส่เลขหน้าเป็นตัวเลข เช่น ๕๐'); const el = $('#bkPage'); if (el) el.value = bkNum(view.n); return; }
+  bookShow(view.id, n, true);
+}
+$('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
+$('#out').addEventListener('click', e => {
+  if (!view || view.k !== 'book') return;
+  const b = e.target.closest('[data-book],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,[data-bkf],.bk-known'); if (!b) return;
+  if (b.dataset.book) bookShow(b.dataset.book, 0, true);
+  else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
+  else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
+  else if (b.id === 'bkBack') { bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true); return; }
+  else if (b.dataset.bkf) { bkFilter = b.dataset.bkf; bkRenderList(); return; }
+  else if (b.classList.contains('bk-known')) {
+    const ks = b.dataset.lem.split('|'), on = b.getAttribute('aria-pressed') !== 'true';
+    ks.forEach(k => on ? bkKnown.add(k) : bkKnown.delete(k)); bkSave(); bkRenderList();
+  }
+});
+// where a headword occurs in the set books: the first few pages of each book, as buttons that open that page
+function bkLinkHtml(key, seen) {
+  if (!BK.index || (seen && seen.has(key))) return '';
+  const found = PaliBook.pagesFor(BK.index, key); if (!found.length) return '';
+  if (seen) seen.add(key);
+  return `<div class="bklink"><span class="how">พบในหนังสือ:</span> ${found.map(b => {
+    const shown = b.pages.slice(0, 5), more = b.total - shown.length;
+    return `<span class="bkb">${esc(b.short)} หน้า ${shown.map(n => `<button type="button" class="bkp" data-bk="${esc(b.id)}" data-pg="${n}">${bkNum(n)}</button>`).join('')}${more > 0 ? ` <span class="how">(อีก ${bkNum(more)} หน้า)</span>` : ''}</span>`;
+  }).join(' ')}</div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.bkp'); if (!b || !dpd) return;
+  $('#q').value = ''; lastQ = ''; bookShow(b.dataset.bk, +b.dataset.pg, true);
+});
+$('#out').addEventListener('keydown', e => { if (e.target.id === 'bkPage' && e.key === 'Enter') { e.preventDefault(); bkGo(e.target.value); } });
+$('#out').addEventListener('change', e => {
+  if (e.target.id === 'bkPage') bkGo(e.target.value);
+  else if (e.target.id === 'bkFaith' && view && view.k === 'book' && view.id) { bkFaith = e.target.checked; store.set('pali-book-faith', bkFaith); bookShow(view.id, view.n); }
+});
+
 /* The line under the search box: the Roman reading, what was left out of the search, and a warning when the text has letters
    that Pali does not use. Typing is never blocked; the person is told, and can switch to a Thai/English search. */
 const MARK_RE = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
@@ -1032,7 +1182,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]'
 
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
-  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'read' ? readerRefresh() : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
+  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
   const ins = P.inspect(q), qc = ins.clean;       // qc: what is searched, without punctuation, digits and zero-width characters
@@ -1061,8 +1211,8 @@ function search(force) {
   html += thaiBlock([...new Set(keys)]);
   html += `<h2>Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
-  const dc = r.hits.length ? '' : deconHtml(r.roman);
-  html += r.hits.length ? r.hits.slice(0, 40).map(entry).join('') : dc ? `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD ตามรูปนี้</p>` : `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD</p>`;
+  const dc = r.hits.length ? '' : deconHtml(r.roman), bkSeen = new Set();   // bkSeen: each lemma shows its book pages once (homonyms share the list)
+  html += r.hits.length ? r.hits.slice(0, 40).map(h => entry(h, bkSeen)).join('') : dc ? `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD ตามรูปนี้</p>` : `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD</p>`;
   html += dc;
   const sug = r.suggest.filter(s => s !== r.roman);
   if (sug.length) html += `<h2>คำที่ขึ้นต้นใกล้เคียง</h2><div class="sug">${sug.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}<span>${esc(P.romanToThai(s))}</span></button>`).join('')}</div>`;
@@ -1108,7 +1258,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.3.3';
+$('#ver').textContent = 'เวอร์ชัน 1.4.0';
 }
 </script>
 </body>
