@@ -45,6 +45,17 @@
     };
   }
 
-  const api = { norm, parse, join, create };
+  // the line above the candidates (HTML, fixed text only): they are guesses, so a reader must not take them all as right.
+  // info: what PaliBook.analyse gave; n: how many candidates are listed
+  function note(info, n) {
+    const src = info.split && info.split.src, direct = info.hits.length && !info.fix && info.hits.some(h => h.how !== 'fold');
+    if (direct) return 'คำนี้มีในพจนานุกรมแล้ว โดยทั่วไปไม่ต้องแยก รายการข้างล่างเป็นแบบที่โปรแกรมเดา';
+    if (!info.hits.length && (src === 'teacher' || src === 'manual')) return 'คำนี้<b>ตรวจแล้ว</b> ใช้แบบที่แสดงด้านบน แบบอื่นในรายการข้างล่างเป็นเพียงแบบที่โปรแกรมเดา';
+    if (!info.hits.length && src === 'mine') return 'คุณเลือกแบบด้านบนไว้เอง แบบอื่นในรายการข้างล่างเป็นแบบที่โปรแกรมเดา <b>ไม่ได้ถูกทุกแบบ</b>';
+    if (n === 1) return 'โปรแกรมเดาวิธีแยกไว้ ๑ แบบ <b>อาจไม่ถูก</b> โปรดตรวจกับความหมายในประโยค หรือพิมพ์เอง';
+    return `โปรแกรมเดาวิธีแยกไว้ ${String(n).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ <b>ไม่ได้ถูกทุกแบบ</b> และอาจไม่มีแบบที่ถูกเลย โปรดดูความหมายในประโยคแล้วเลือกแบบที่ถูก หรือพิมพ์เอง`;
+  }
+
+  const api = { norm, parse, join, create, note };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliSplits = api;
 })(this);

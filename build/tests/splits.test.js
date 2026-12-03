@@ -68,3 +68,13 @@ test('exportText lists mine, sorted', () => {
   assert.strictEqual(st.exportText(), 'asambudhaṃ → a + sambudhaṃ\nbbbā → bb + bā');
   assert.deepStrictEqual(st.mine(), { 'asambudhaṃ': 'a + sambudhaṃ', 'bbbā': 'bb + bā' });
 });
+
+test('note says how far to trust the listed splits', () => {
+  const sp = src => ({ hits: [], split: { src }, fix: '' });
+  assert.match(S.note(sp('auto'), 4), /๔ แบบ .*ไม่ได้ถูกทุกแบบ.*อาจไม่มีแบบที่ถูกเลย/);
+  assert.match(S.note(sp('auto'), 1), /๑ แบบ .*อาจไม่ถูก/);
+  for (const s of ['teacher', 'manual']) assert.match(S.note(sp(s), 4), /ตรวจแล้ว/);
+  assert.match(S.note(sp('mine'), 4), /คุณเลือกแบบด้านบนไว้เอง/);
+  assert.match(S.note({ hits: [{ how: 'inflect' }], split: null, fix: '' }, 4), /มีในพจนานุกรมแล้ว/);
+  for (const r of [{ hits: [{ how: 'fold' }], split: null, fix: '' }, { hits: [{ how: 'exact' }], split: null, fix: 'x' }, { hits: [{ how: 'fold' }], split: { src: 'manual' }, fix: '' }]) assert.match(S.note(r, 4), /โปรแกรมเดาวิธีแยกไว้/);
+});

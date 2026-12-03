@@ -71,6 +71,7 @@ h2 small{font-weight:400}
 .hw .tt{font:500 18px "Noto Serif Thai",serif;color:var(--mute)}
 .pos{font-size:13px;padding:1px 8px;border-radius:20px;background:color-mix(in srgb,var(--saff) 16%,transparent);color:var(--saff);white-space:nowrap}
 .how{font-size:13px;color:var(--mute)}
+.how.spn{font-size:14px;line-height:1.6;margin:4px 0 8px}.how.spn b{color:var(--ink)}
 .mean{font:400 17px/1.5 "Noto Serif",serif;margin:6px 0 4px}
 .wl,.wn{font:inherit;display:inline;padding:0;border:0;background:none;color:inherit;text-align:start}
 .wl{color:var(--saff);cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 40%,transparent);text-underline-offset:3px;min-height:28px}
@@ -1050,7 +1051,7 @@ function splitEditor(form, info) {
   const cur = info.split ? J(info.split.parts) : '', cands = decon ? decon.split(form).slice(0, 4) : [];
   const chips = cands.map(c => `<button type="button" class="spc${J(c.parts) === cur ? ' on' : ''}" data-parts="${esc(J(c.parts))}"><span class="tt">${esc(thaiJoin(c.parts))}</span><span class="ro">${esc(J(c.parts))}</span></button>`).join('');
   return `<details class="spl"${info.hits.length ? '' : ' open'}><summary>แก้การแยกคำ</summary>
-    ${chips ? `<p class="how">เลือกวิธีแยก หรือพิมพ์เอง</p><div class="spcs">${chips}</div>` : ''}
+    ${chips ? `<p class="how spn">${PaliSplits.note(info, cands.length)}</p><div class="spcs">${chips}</div>` : ''}
     <input id="spIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ส่วนที่แยก คั่นด้วย +" placeholder="พิมพ์ส่วนที่แยก คั่นด้วย + เช่น อ + สมฺพุธํ" value="${esc(info.split ? thaiJoin(info.split.parts) : P.romanToThai(form))}">
     <ul class="gl" id="spPrev"></ul>
     <div class="row"><button type="button" class="btn pri" id="spSave">ใช้การแยกนี้</button>${SPL.hasMine(form) ? '<button type="button" class="btn" id="spReset">ล้างที่แยกเอง</button>' : ''}${SPL.size() ? '<button type="button" class="btn" id="spCopy">คัดลอกที่แยกไว้ทั้งหมด</button>' : ''}</div>
@@ -1400,7 +1401,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.6.1';
+$('#ver').textContent = 'เวอร์ชัน 1.6.2';
 }
 </script>
 </body>
