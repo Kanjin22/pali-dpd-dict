@@ -196,6 +196,7 @@ body:not(.sopen):has(#bkTitle) :is(.leaf,#status){display:none}
 #bkPage{width:5em;min-height:44px;text-align:center;font:600 18px "Noto Serif Thai",serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 #bkTitle{justify-content:center;margin:12px 0 6px}
 .bk-p{text-indent:1.4em}.bk-v{text-align:center;text-wrap:balance;font-weight:700;color:var(--robe)}.bk-l{margin-bottom:.1em}
+.bk-ind{margin-left:calc(var(--ind)*.3em)}@media(max-width:600px){.bk-ind{margin-left:calc(var(--ind)*.06em)}}   /* a phone is too narrow for the printed indent */
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
@@ -1212,7 +1213,7 @@ const BK = { index: null, indexP: null, books: new Map(), loading: new Map(), fi
 const bkSavedKnown = store.get('pali-book-known', []);   // a damaged value (not a list) is ignored; marks then live in memory for the visit
 let bkKnown = new Set(Array.isArray(bkSavedKnown) ? bkSavedKnown.filter(x => typeof x === 'string') : []);
 let bkWide = store.get('pali-book-wide', false) === true; const bkOpenRows = new Set();   // word list: all rows unfolded, or the rows (by form) unfolded one at a time
-let bkFaith = store.get('pali-book-faith', false) === true, bkFilter = 'all';
+let bkFaith = store.get('pali-book-faith', true) !== false, bkFilter = 'all';
 const bkSave = () => store.set('pali-book-known', [...bkKnown]);
 function bkLoadIndex() { return BK.indexP ||= fetchJSON('data/book-index.json').then(x => (BK.index = x)).catch(e => { BK.indexP = null; throw e; }); }
 function bkLoad(id) {
@@ -1258,7 +1259,7 @@ function bookRender(book, n) {
   const body = PaliBook.blocks(pg.t, bkFaith).map(b => {
     if (b.k === 'rule') return '<hr class="bkr">';
     const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc, { lk: b.lk, gap: bkFaith });
-    return b.k === 'line' && b.ind ? `<div style="margin-left:${Math.min(b.ind, 20) * 0.3}em">${h}</div>` : h;
+    return b.k === 'line' && b.ind ? `<div class="bk-ind" style="--ind:${Math.min(b.ind, 20)}">${h}</div>` : h;
   }).join('');
   if (!BK.first.has(book.id)) BK.first.set(book.id, PaliBook.firstPages(book));
   const first = BK.first.get(book.id), rows = [...acc.seen.values()].map(info => bkRowOf(info, n, first));
@@ -1451,7 +1452,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.8.0';
+$('#ver').textContent = 'เวอร์ชัน 1.8.1';
 }
 </script>
 </body>
