@@ -133,8 +133,11 @@ details{margin-top:6px;font-size:14.5px}summary{cursor:pointer;color:var(--saff)
 .sug{display:flex;flex-wrap:wrap;gap:6px}
 .sug button{font:15px "Noto Serif",serif;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .sug button span{color:var(--mute);font-family:"Noto Serif Thai",serif;margin-left:6px}
-#drawer{position:fixed;inset:0;background:rgba(20,10,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
-#drawer.on{display:flex}
+#drawer,#fixDlg{position:fixed;inset:0;background:rgba(20,10,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#drawer.on,#fixDlg.on{display:flex}
+#fixIn{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;resize:vertical}
+.fx{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}.fx div{flex:1;font-size:15px}.fx b{color:var(--robe)}.fx .how{display:block}
+.home h2 .fxa{display:flex;gap:4px}
 .sheet{background:var(--bg);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px max(24px,env(safe-area-inset-bottom))}
 .sheet h3{font:700 19px "Noto Serif Thai",serif;margin:0 0 6px;color:var(--robe)}
 .sheet p{margin:6px 0;font-size:15px}.sheet code{background:var(--card);padding:1px 5px;border-radius:4px}
@@ -186,6 +189,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vn{margin:4px 0 8px;padding:8px 12px;border-inline-start:3px solid var(--saff);background:var(--card);line-height:1.6}.vn .tt{font-size:1.2em;color:var(--robe)}.vn ul{margin:2px 0;padding-inline-start:20px}.vm{display:block}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
 .tt.big{font:700 22px "Noto Serif Thai",serif;color:var(--robe)}
+.see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
 .bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
 .bkp{font:inherit;display:inline-block;min-width:30px;min-height:32px;padding:0 4px;margin:0 2px;text-align:center;border:0;border-radius:6px;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -306,6 +310,19 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
   </div>
 </div>
 
+<div id="fixDlg" role="dialog" aria-modal="true" aria-labelledby="fixTitle">
+  <div class="sheet">
+    <h3 id="fixTitle">แจ้งคำผิด</h3>
+    <p id="fixWhat"></p>
+    <textarea id="fixIn" rows="4" placeholder="ผิดตรงไหน ควรเป็นอะไร"></textarea>
+    <p class="empty">เก็บไว้ในเครื่องนี้ก่อน (ใช้ได้แม้ไม่มีเน็ต) แล้วส่งทั้งรายการได้ทีเดียวจากหน้าแรก</p>
+    <div class="row">
+      <button class="btn pri" id="fixSave">บันทึก</button>
+      <button class="btn" id="fixCancel">ยกเลิก</button>
+    </div>
+  </div>
+</div>
+
 <div id="wsheet" role="region" aria-label="ความหมายของคำที่เลือก" hidden><button type="button" class="ib" id="wsClose" aria-label="ปิด">×</button><div id="wsBody"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="pali.js"></script>
@@ -338,7 +355,13 @@ const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
 let dpd = null, examples = null, thai = new Map(), userList = [];
 const loaded = new Set();
 let off = new Set(); try { off = new Set(JSON.parse(localStorage.getItem('pali-off') || '[]')); } catch (e) {}
-const rich = s => exHtml(s).replace(/\n/g, '<br>');
+const rich = (s, links = true) => { const h = exHtml(s).replace(/\n/g, '<br>'); return links ? seeLinks(h) : h; };
+/* "ดู อกต" in a Thai meaning: the word after ดู becomes a link to that word (only a Pali word that is in a dictionary) */
+const SEE_W = '[\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?:-\\s*[\u0e01-\u0e4e]+)?';
+const SEE = new RegExp(`(^|[\\s(;:,>])(ดู\\s+)(${SEE_W}(?:\\s*,\\s*${SEE_W})*)`, 'g');
+const seeWord = w => !/[\u0e30\u0e31\u0e47-\u0e4c\u0e41\u0e43\u0e44]/.test(w) && (thai.has(keyOf(w)) || !!(dpd && dpd.lookup(keyOf(w)).hits.length));
+const seeLinks = h => h.replace(SEE, (m, pre, d, list) => pre + d + list.replace(new RegExp(SEE_W, 'g'), w => {
+  const c = w.replace(/-\s*/g, ''); return seeWord(c) ? `<button type="button" class="see" data-w="${esc(c)}">${w}</button>` : w; }));
 
 /* ---------- IndexedDB for the user's Pali–Thai dictionary ---------- */
 const idb = (() => {
@@ -407,7 +430,7 @@ $('#clearTh').onclick = async () => { setUser([]); try { await idb.del('dict'); 
 $('#openSet').onclick = () => { $('#drawer').classList.add('on'); $('#closeSet').focus(); };
 $('#closeSet').onclick = () => $('#drawer').classList.remove('on');
 $('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') $('#drawer').classList.remove('on'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#drawer').classList.remove('on'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#drawer').classList.remove('on'); $('#fixDlg').classList.remove('on'); } });
 
 /* ---------- data loading with progress ---------- */
 async function fetchJSON(url, approx, onProg) {
@@ -562,6 +585,7 @@ const ICON = {
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 const store = {
@@ -601,15 +625,41 @@ function dpdShareText(i) {
     (trCache.has(i) ? '\n' + trCache.get(i) : '') + (cons ? `\nแยกศัพท์: ${parts(cons.split('\n')[0]).html.replace(/<br>.*$/, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')}` : '');
 }
 const actBtns = (key, shareKey, bmKey) => `<span class="acts"><button type="button" class="ib" data-bm="${esc(key)}" aria-pressed="${isBm(bmKey)}" aria-label="บุ๊กมาร์ก">${isBm(bmKey) ? ICON.starOn : ICON.star}</button>
-  <button type="button" class="ib" data-share="${esc(shareKey)}" aria-label="แชร์">${ICON.share}</button></span>`;
+  <button type="button" class="ib" data-share="${esc(shareKey)}" aria-label="แชร์">${ICON.share}</button>${key.startsWith('t:') ? `<button type="button" class="ib" data-fix="${esc(key)}" aria-label="แจ้งคำผิด" title="แจ้งคำผิด">${ICON.flag}</button>` : ''}</span>`;
+
+/* "แจ้งคำผิด": the teacher notes what is wrong in a Thai entry; the notes stay on this device until sent together */
+let fixes = store.get('pali-fix', []), fixAt = null;
+if (!Array.isArray(fixes)) fixes = [];
+function fixOpen(k) {
+  const [src, head] = k.slice(2).split('|'); fixAt = { src, head };
+  $('#fixWhat').textContent = `${head} · ${(SRC[src] || {}).label || src}`;
+  $('#fixIn').value = ''; $('#fixDlg').classList.add('on'); $('#fixIn').focus();
+}
+const fixClose = () => { $('#fixDlg').classList.remove('on'); fixAt = null; };
+$('#fixCancel').onclick = fixClose;
+$('#fixDlg').addEventListener('click', e => { if (e.target.id === 'fixDlg') fixClose(); });
+$('#fixSave').onclick = () => {
+  const note = $('#fixIn').value.trim();
+  if (!note) { $('#fixIn').focus(); return toast('พิมพ์ว่าผิดตรงไหนก่อน'); }
+  fixes.push({ ...fixAt, note, t: Date.now() }); store.set('pali-fix', fixes);
+  fixClose(); toast(`เก็บไว้แล้ว (${fixes.length} รายการ) ส่งได้จากหน้าแรก`);
+};
+const fixListText = () => fixes.map((f, i) => `${i + 1}. ${f.head} · ${(SRC[f.src] || {}).label || f.src}\n   ${f.note.replace(/\n/g, '\n   ')}`).join('\n');
 
 // actions on entries: bookmark / share (keys: d:<row index>  or  t:<source>|<headword>)
 const thaiItem = k => { const [src, head] = k.slice(2).split('|'); const e = (thai.get(keyOf(head)) || []).find(x => x[0] === src && x[1] === head); return { src, head, mean: e ? e[2] : '' }; };
 $('#out').addEventListener('click', e => {
-  const b = e.target.closest('[data-bm]'), sh = e.target.closest('[data-share]'), x = e.target.closest('[data-unbm]'), hc = e.target.closest('[data-clear]');
-  if (!b && !sh && !x && !hc) return;
+  const b = e.target.closest('[data-bm]'), sh = e.target.closest('[data-share]'), x = e.target.closest('[data-unbm]'), hc = e.target.closest('[data-clear]'),
+    fx = e.target.closest('[data-fix]'), ux = e.target.closest('[data-unfix]'), sf = e.target.closest('[data-sendfix]');
+  if (!b && !sh && !x && !hc && !fx && !ux && !sf) return;
   e.stopPropagation(); e.preventDefault();
-  if (hc) { if (hc.dataset.clear === 'hist') { history = []; store.set('pali-hist', history); } else { bookmarks = []; store.set('pali-bm', bookmarks); } search(true); return; }
+  if (fx) return fixOpen(fx.dataset.fix);
+  if (sf) return shareText('คำที่แจ้งแก้', 'คำที่แจ้งแก้ในพจนานุกรม ' + fixes.length + ' รายการ\n\n' + fixListText());
+  if (ux) { fixes = fixes.filter(f => String(f.t) !== ux.dataset.unfix); store.set('pali-fix', fixes); search(true); return; }
+  if (hc) { const c = hc.dataset.clear;
+    if (c === 'fix') { if (!confirm('ลบรายการคำที่แจ้งแก้ทั้งหมด?')) return; fixes = []; store.set('pali-fix', fixes); }
+    else if (c === 'hist') { history = []; store.set('pali-hist', history); } else { bookmarks = []; store.set('pali-bm', bookmarks); }
+    search(true); return; }
   if (x) { bookmarks = bookmarks.filter(m => m.k !== x.dataset.unbm); store.set('pali-bm', bookmarks); search(true); return; }
   if (b) {
     const k = b.dataset.bm;
@@ -647,6 +697,8 @@ function homeHtml(intro) {
     <div class="hist hm-try"><span class="how">ลองค้น</span>${tries.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>
     <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} หน้า ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
+    ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><button type="button" data-sendfix="1">ส่งรายการ</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
+      ${fixes.map(f => `<div class="fx"><div><b>${esc(f.head)}</b> <span class="tag">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
     <h2><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? '<button type="button" data-clear="bm">ลบทั้งหมด</button>' : ''}</h2>${bm}
     <p class="empty" style="margin-top:18px">แตะค้างที่คำศัพท์ (หรือคลิกขวาบนคอมพิวเตอร์) เพื่อคัดลอก · บุ๊กมาร์กและประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p></div>`;
 }
@@ -672,7 +724,7 @@ function thaiBlock(keys) {
   return head + items.slice(0, 30).map(([src, w, m]) => {
     const S = SRC[src], long = m.length > 420;
     return `<div class="th" style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
-      ${long ? `<details><summary><span class="clip">${rich(m.slice(0, 260))}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
+      ${long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
   }).join('');
 }
 
@@ -1200,7 +1252,7 @@ function partEntries(p) {
 }
 const thaiHeads = p => dpd.headKeys(p.hits, p.form).filter(k => thaiEntries(k).length);
 function thaiPartHtml(p) {
-  const list = es => es.map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${esc(m.replace(/<[^>]+>/g, ' ').length > 150 ? m.replace(/<[^>]+>/g, ' ').slice(0, 148) + '…' : m.replace(/<[^>]+>/g, ' '))}</div>`).join('');
+  const list = es => es.map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${seeLinks(esc(m.replace(/<[^>]+>/g, ' ').length > 150 ? m.replace(/<[^>]+>/g, ' ').slice(0, 148) + '…' : m.replace(/<[^>]+>/g, ' ')))}</div>`).join('');
   const head = k => `<button type="button" class="wl tt" data-s="${esc(k)}">${esc(P.romanToThai(k))}</button> <span class="rom">${esc(k)}</span>`;
   const own = partEntries(p), hs = p.particle ? [] : thaiHeads(p), block = k => `<div class="thw">${head(k)}${list(thaiEntries(k))}</div>`;
   const fold = (ks, label) => ks.length ? `<details class="threl"><summary>${label}: ${ks.slice(0, 4).map(k => esc(P.romanToThai(k))).join(', ')}${ks.length > 4 ? ' …' : ''}</summary>${ks.map(block).join('')}</details>` : '';
@@ -1704,7 +1756,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.23.1';
+$('#ver').textContent = 'เวอร์ชัน 1.24.0';
 }
 </script>
 </body>
