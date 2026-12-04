@@ -46,17 +46,25 @@ h1{font:700 22px/1.2 "Noto Serif Thai",serif;margin:0;color:var(--robe)}
 .leaf{position:relative;background:linear-gradient(180deg,var(--leaf),var(--leaf2));border-radius:14px 40px 14px 40px;padding:18px 18px 14px 46px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 24px -14px rgba(60,30,0,.5)}
 .leaf::before,.leaf::after{content:"";position:absolute;left:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
 .leaf::before{top:26px}.leaf::after{bottom:26px}
-.mode{display:flex;gap:4px;margin:0 0 8px;flex-wrap:wrap}
-.mode button{font:inherit;font-size:14px;min-height:36px;padding:0 12px;border-radius:18px;border:1px solid color-mix(in srgb,var(--robe) 30%,transparent);background:transparent;color:var(--ink);cursor:pointer}
-.mode button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
+.mode{display:inline-flex;gap:2px;margin:0 0 10px;padding:3px;border-radius:20px;background:color-mix(in srgb,var(--robe) 12%,transparent);max-width:100%}
+.mode button{font:inherit;font-size:14px;min-height:36px;padding:0 14px;border-radius:17px;border:0;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap;transition:background .15s,color .15s}
+.mode button[aria-pressed=true]{background:var(--robe);color:var(--leaf);box-shadow:0 1px 3px rgba(60,30,0,.3)}
 .rv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:start;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit}
 details.part{margin-top:14px}details.part summary{font-size:15px;color:var(--saff);min-height:44px;display:flex;align-items:center}
 .rv:hover{background:var(--card)}.rv b{font:700 19px "Noto Serif Thai",serif;color:var(--robe)}.rv .ro{font:italic 15px "Noto Serif",serif;color:var(--mute);margin-left:8px}
 .rv .g{grid-column:1/-1;font-size:16px}.rv .tag,.rv .pos{align-self:start;line-height:1.6}.rv mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}
-#q{width:100%;font:500 26px/1.3 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:transparent;border:0;border-bottom:2px solid color-mix(in srgb,var(--robe) 40%,transparent);padding:6px 2px;border-radius:0}
+.qbox{position:relative;display:flex;align-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1.5px solid color-mix(in srgb,var(--robe) 25%,transparent);border-radius:14px;box-shadow:inset 0 1px 3px rgba(60,30,0,.12);transition:border-color .15s,box-shadow .15s}
+.qbox:focus-within{border-color:var(--saff);box-shadow:inset 0 1px 3px rgba(60,30,0,.12),0 0 0 3px color-mix(in srgb,var(--saff) 22%,transparent)}
+.qbox>svg{flex:none;width:22px;height:22px;margin-left:12px;color:color-mix(in srgb,var(--robe) 60%,transparent)}
+#q{flex:1;min-width:0;width:100%;font:500 26px/1.3 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:transparent;border:0;outline:0;padding:9px 6px 9px 10px;border-radius:14px;-webkit-appearance:none;appearance:none}
+#q::-webkit-search-cancel-button,#q::-webkit-search-decoration{-webkit-appearance:none;display:none}
+#qClear{flex:none;display:none;width:44px;height:44px;margin-right:2px;border:0;border-radius:50%;background:none;color:var(--mute);cursor:pointer;align-items:center;justify-content:center}
+#qClear svg{width:20px;height:20px}#qClear:hover{color:var(--ink)}
+.qbox.has #qClear{display:inline-flex}
 #q::placeholder{color:color-mix(in srgb,var(--ink) 72%,transparent);opacity:1}
-.keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.keys button{font:600 20px/1 "Noto Serif Thai",serif;min-width:44px;min-height:40px;border-radius:8px;border:1px solid color-mix(in srgb,var(--robe) 30%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--ink);cursor:pointer}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+.keys .how{font-size:13px;color:color-mix(in srgb,var(--ink) 70%,transparent);margin-right:2px}
+.keys button{font:600 19px/1 "Noto Serif Thai",serif;min-width:44px;min-height:40px;border-radius:10px;border:1px solid color-mix(in srgb,var(--robe) 30%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent);color:var(--ink);cursor:pointer}
 #conv{margin-top:8px;font:italic 400 17px/1.4 "Noto Serif",serif;color:var(--robe);min-height:24px;overflow-wrap:anywhere}
 #conv .cw{display:block;margin-top:4px;font:400 14px/1.5 "Sarabun","Noto Sans Thai",sans-serif;font-style:normal;color:light-dark(#8a4b00,#f0b36b)}
 #conv .cw button{font:inherit;font-size:13.5px;min-height:36px;padding:0 12px;margin-left:6px;border-radius:18px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
@@ -267,8 +275,13 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
       <button type="button" id="mRev" aria-pressed="false">ไทย/อังกฤษ → บาลี</button>
     </div>
     <label for="q" class="sr" style="position:absolute;left:-9999px">คำบาลี</label>
-    <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำบาลี เช่น ธมฺมํ" enterkeyhint="search">
+    <div class="qbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
+      <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำบาลี เช่น ธมฺมํ" enterkeyhint="search">
+      <button type="button" id="qClear" aria-label="ล้างช่องค้นหา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
     <div class="keys" aria-label="อักษรโรมันพิเศษ">
+      <span class="how">อักษรโรมัน</span>
       <button type="button" data-k="ṃ" title="ṃ">ṃ</button>
       <button type="button" data-k="ā">ā</button>
       <button type="button" data-k="ī">ī</button>
@@ -1676,6 +1689,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]'
 
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
+  qMark();   // code sets the field in many places, then searches
   if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
@@ -1722,6 +1736,10 @@ function search(force) {
   out.innerHTML = html;
 }
 
+/* the clear (×) button shows while the field has text */
+function qMark() { $('.qbox').classList.toggle('has', !!$('#q').value); }
+['input', 'change', 'focus', 'blur'].forEach(ev => $('#q').addEventListener(ev, qMark));
+$('#qClear').onclick = () => { $('#q').value = ''; $('#q').dispatchEvent(new Event('input', { bubbles: true })); $('#q').focus(); };
 let t, ht; $('#q').addEventListener('input', () => { retLeave(); view = null; clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ht); addHistory($('#q').value); $('#q').blur(); } });
 $('#out').addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-root],[data-h]')) setTimeout(() => addHistory($('#q').value), 0); });
@@ -1756,7 +1774,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.24.0';
+$('#ver').textContent = 'เวอร์ชัน 1.24.1';
 }
 </script>
 </body>
