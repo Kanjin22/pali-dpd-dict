@@ -18,3 +18,8 @@ test('choices: headwords, not their inflected forms; indeclinables stay', () => 
   assert.equal(c('ตสฺมา')[0][0], 'tasmā');
   assert.equal(c('สตฺถา')[0][0], 'satthar');
 });
+test('Thai section: a form of words.txt also looks under the other spellings the list gives for its headword', () => {
+  for (const w of ['สารีปุตฺโต', 'สารีปุตฺตํ', 'สารีปุตฺตสฺส', 'สารีปุตฺตา']) assert.ok(heads(w).includes('sārīputta'), w);
+  assert.ok(heads('ภาสิสฺสํ').includes('bhāsati'));
+  assert.ok(!heads('สาริปุตฺโต').includes('sārīputta'));
+});

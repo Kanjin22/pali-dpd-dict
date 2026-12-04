@@ -348,7 +348,13 @@
     // The headwords to look up in the Thai dictionaries for a word, next to the form itself: every reading, in order, each once.
     headKeys(hits, form) {
       const out = new Set();
-      for (const h of hits) for (const k of this.thaiKeys(h, form)) if (k !== form && k !== h.form) out.add(k);
+      for (const h of hits) {
+        if (h.fixed) {                     // words.txt: the headword it names, and the other spellings the list gives for it (สารีปุตฺต for DPD's sāriputta)
+          const c = cleanLemma(this.rows[h.i][0]); if (c !== form) out.add(c);
+          for (const [f, e] of this.forms) if (e.same && e.to === c && f !== form) out.add(f);
+        }
+        for (const k of this.thaiKeys(h, form)) if (k !== form && k !== h.form) out.add(k);
+      }
       return [...out];
     }
     // The headwords that a word may come from, one reading each. An entry that is only a form of another one among them (sabbe of sabba)
