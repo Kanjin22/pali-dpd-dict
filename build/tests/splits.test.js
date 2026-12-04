@@ -9,7 +9,7 @@ test('parse reads roman and Thai, with + in any spacing', () => {
   assert.deepStrictEqual(S.parse('a ＋ sambudhaṃ'), ['a', 'sambudhaṃ']);
 });
 test('parse rejects junk', () => {
-  for (const bad of ['', '   ', '+', 'a', 'a +', 'a + w', 'a + <img onerror=x>', 'a + b1', 'a+'.repeat(9) + 'b', 'a'.repeat(500), null, undefined, 42])
+  for (const bad of ['', '   ', '+', 'a', 'a +', 'a + w', 'a + <img onerror=x>', 'a + b1', 'a+'.repeat(16) + 'b', 'a'.repeat(500), null, undefined, 42])
     assert.strictEqual(S.parse(bad), null, JSON.stringify(bad));
 });
 test('join and norm', () => {
@@ -77,4 +77,9 @@ test('note says how far to trust the listed splits', () => {
   assert.match(S.note(sp('mine'), 4), /คุณเลือกแบบด้านบนไว้เอง/);
   assert.match(S.note({ hits: [{ how: 'inflect' }], split: null, fix: '' }, 4), /มีในพจนานุกรมแล้ว/);
   for (const r of [{ hits: [{ how: 'fold' }], split: null, fix: '' }, { hits: [{ how: 'exact' }], split: null, fix: 'x' }, { hits: [{ how: 'fold' }], split: { src: 'manual' }, fix: '' }]) assert.match(S.note(r, 4), /โปรแกรมเดาวิธีแยกไว้/);
+});
+test('a long compound may be split into up to 16 pieces', () => {
+  const { parse } = require('../../splits.js'), p = 'manussa + hatthi + assa + sunakha + ahi + sīha + byaggha + dīpi + accha + taracchānaṃ';
+  assert.equal(parse(p).length, 10);
+  assert.equal(parse('a+'.repeat(15) + 'b').length, 16);
 });

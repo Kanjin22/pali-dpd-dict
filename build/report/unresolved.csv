@@ -1,9 +1,7 @@
 ﻿book,thai,roman,count,pages
-dhp1,ลลาฏํ,lalāṭaṃ,2,64 67
 dhp1,อสํวุตฺนฺติ,asaṃvutnti,1,68
 dhp1,ทีฑายุกา,dīḍāyukā,1,130
 dhp1,อุณหํ,uṇahaṃ,1,86
-dhp2,เอลาฬุกวณฺเณน,elāḷukavaṇṇena,2,107
 dhp2,ภุญชติ,bhuñajati,1,9
 dhp2,ฉุฑฺโฑ,chuḍḍo,1,147
 dhp2,เอลาฬุกานิ,elāḷukāni,1,107
@@ -14,7 +12,6 @@ dhp2,ปารุปนกมฺพลญเจว,pārupanakambalañaceva,1,7
 dhp2,รญโญ,rañaño,1,3
 dhp2,อุลฺลวนสทฺธตาย,ullavanasaddhatāya,1,136
 dhp2,อาวาสสปฺปายอุตุสปฺปายโภชนสปฺปายปุคฺคลสปฺปายธมฺมสฺสวนสปฺปายาทีนิ,āvāsasappāyautusappāyabhojanasappāyapuggalasappāyadhammassavanasappāyādīni,1,144
-dhp3,คคณตเล,gagaṇatale,2,34 66
 dhp3,อกฺขภญฺชนวณปฏิจฺฉาทนปุตฺตมํสุปมาวเสน,akkhabhañjanavaṇapaṭicchādanaputtamaṃsupamāvasena,1,37
 dhp3,พหิยาคุภตฺตสิตฺถสปฺปิผาณิตปูวจุณฺณมกฺขิตา,bahiyāgubhattasitthasappiphāṇitapūvacuṇṇamakkhitā,1,91
 dhp3,จุมฺพิฏกานิ,cumbiṭakāni,1,177
@@ -36,7 +33,6 @@ dhp4,อนฺภวมานา,anbhavamānā,1,137
 dhp4,พโล,balo,1,12
 dhp4,เพฬฏฺฐสีสํ,beḷaṭṭhasīsaṃ,1,58
 dhp4,ทฏฐพฺโพติ,daṭaṭhabboti,1,3
-dhp4,เอกญจ,ekañaca,1,106
 dhp4,ชมฺถุสาขํ,jamthusākhaṃ,1,103
 dhp4,กวฬิงฺการาหาเร,kavaḷiṅkārāhāre,1,59
 dhp4,กวฬิงฺการาหาโร,kavaḷiṅkārāhāro,1,96
@@ -50,7 +46,6 @@ dhp4,อากาสวณฺณปพฺพตวณฺณวนวณฺณา
 dhp4,อาโปเตโชวาโยรโชหรณจณฺฑาลกุมารกอุสภจฺฉินฺนวิสาณสมจิตฺตตญฺจ,āpotejovāyorajoharaṇacaṇḍālakumārakausabhacchinnavisāṇasamacittatañca,1,66
 dhp4,ฑเฏนฺโตปิ,ḍaṭentopi,1,108
 dhp5,พยาธิ,bayādhi,1,54
-dhp5,ลลาฏํ,lalāṭaṃ,1,104
 dhp5,ปกฺขหตเอกจกฺขุปีฐสปฺปิกุณิภาวกุฏฺฐโรคาทิเภทํ,pakkhahataekacakkhupīṭhasappikuṇibhāvakuṭṭharogādibhedaṃ,1,63
 dhp5,สมุฏฐาเปสุํ,samuṭaṭhāpesuṃ,1,3
 dhp5,เสฏฐิสฺส,seṭaṭhissa,1,17
@@ -68,22 +63,16 @@ dhp7,อกฺโกสนปฺปจฺจกฺโกสนปฺปหรณ
 dhp7,อปริมาณสีลกฺขนฺธโคปนธมฺมานุธมฺมปฏิปตฺติปูรณวเสน,aparimāṇasīlakkhandhagopanadhammānudhammapaṭipattipūraṇavasena,1,109
 dhp7,พราหฺมโณ,barāhmaṇo,1,7
 dhp7,ภุญช,bhuñaja,1,2
-dhp7,ทุปฺปฏิปนฺโน,duppaṭipanno,1,103
 dhp7,ชนฺนุกปฺปมาณอุรุปฺปมาณกฏิปฺปมาณาทีนิ,jannukappamāṇauruppamāṇakaṭippamāṇādīni,1,90
-dhp7,กาญฺจนถูเป,kāñcanathūpe,1,127
 dhp7,ปณฺฑุกาสาวปารุปนอกฺขิอญฺชนสีสมกฺขนาทีหิ,paṇḍukāsāvapārupanaakkhiañjanasīsamakkhanādīhi,1,19
 dhp7,ปาทุกปตฺตถาลกธมกรกกายพนฺธนอํสพนฺธนมณฺฑนํ,pādukapattathālakadhamakarakakāyabandhanaaṃsabandhanamaṇḍanaṃ,1,100
 dhp7,ยกฺขคฺคหอชครคฺคหกุมฺภีลคฺคหาทโย,yakkhaggahaajagaraggahakumbhīlaggahādayo,1,27
 dhp7,อาหารหตฺถกอลํสาฏกตตฺถวฏฺฏกกากมาสกภุตฺตวมฺมิกานํ,āhārahatthakaalaṃsāṭakatatthavaṭṭakakākamāsakabhuttavammikānaṃ,1,147
-dhp8,เกลิํ,keliṃ,3,42 81 143
 dhp8,อฑฺฒภุตฺตโภชนปาฏิํ,aḍḍhabhuttabhojanapāṭiṃ,1,64
 dhp8,กรณสมฺปตฺติชนิตสุขวินิคฺคตมธุโรทารวจนลาวณฺณยุตฺเตน,karaṇasampattijanitasukhaviniggatamadhurodāravacanalāvaṇṇayuttena,1,194
 dhp8,กายจลนสีสุกฺขิปนภมุกวิการาทีนํ,kāyacalanasīsukkhipanabhamukavikārādīnaṃ,1,55
 dhp8,กาญฺจนคุหาย,kāñcanaguhāya,1,56
 dhp8,กาญฺจนถูปํ,kāñcanathūpaṃ,1,85
-dhp8,กาญฺจนถูเป,kāñcanathūpe,1,148
-dhp8,กีโส,kīso,1,29
-dhp8,เลเน,lene,1,132
 dhp8,มาลาปูโฏ,mālāpūṭo,1,98
 dhp8,ผณปูฏกา,phaṇapūṭakā,1,96
 dhp8,ปฺน,pna,1,101
@@ -97,7 +86,6 @@ dhp8,อุฏฐหิํสุ,uṭaṭhahiṃsu,1,166
 dhp8,วิพภมิ,vibabhami,1,14
 dhp8,วีคติจฺเฉสุ,vīgaticchesu,1,46
 dhp8,อาคฺจฺฉติ,āgcchati,1,116
-mg1,พฺยปโถติ,byapathoti,6,134 241
 mg1,มุฏสีวรญฺโญ,muṭasīvarañño,3,97 98
 mg1,สงฺคญฺฉิ,saṅgañchi,2,26 27
 mg1,อนติจาริณี,anaticāriṇī,1,354
@@ -108,11 +96,9 @@ mg1,โพฺย,byo,1,134
 mg1,เจติยงฺคณสมฺมชฺชนคนฺธมาลาทิปูชนเจติยวนฺทนาทีนิ,cetiyaṅgaṇasammajjanagandhamālādipūjanacetiyavandanādīni,1,235
 mg1,จุมพฏํ,cumabaṭaṃ,1,350
 mg1,ทิพฺพวตฺถยานปฺปาสาทปจฺจตฺถรณเสยฺยาทิอลงฺการวิธโย,dibbavatthayānappāsādapaccattharaṇaseyyādialaṅkāravidhayo,1,320
-mg1,ทิฏฐํ,diṭaṭhaṃ,1,3
 mg1,ทิฏฺฐธมฺมิกสมฺปรายิกเวรปฺปหานวิวิธานิสํสาธิคมเหตุโตติ,diṭṭhadhammikasamparāyikaverappahānavividhānisaṃsādhigamahetutoti,1,130
 mg1,ทุปฺปกมฺปา,duppakampā,1,119
 mg1,ทุปฺปริวตฺติยา,dupparivattiyā,1,119
-mg1,เอกญจ,ekañaca,1,124
 mg1,โคตฺตี,gottī,1,309
 mg1,หตฺถุปคปาทุปคาทิกตภณฺฑวุฏฺฐิญฺจ,hatthupagapādupagādikatabhaṇḍavuṭṭhiñca,1,303
 mg1,หฺตนฺติ,htanti,1,74
@@ -127,7 +113,6 @@ mg1,กิลฺส,kilsa,1,272
 mg1,กุลทูสนเวชฺชกมฺมอุตฺตริมนุสฺสธมฺมาโรจนสาทิตรูปิยาทีหิ,kuladūsanavejjakammauttarimanussadhammārocanasāditarūpiyādīhi,1,191
 mg1,กากณิกฏฺฐกหาปณโสฬสกหาปณจตุพฺพีสติกหาปณสหสฺสหรณกฺกเมน,kākaṇikaṭṭhakahāpaṇasoḷasakahāpaṇacatubbīsatikahāpaṇasahassaharaṇakkamena,1,362
 mg1,กาลาติกฺกมนอปฺปฏิรูปกรณอกรณสิถิลกรณาทิอากุลภาววิรหิตาติ,kālātikkamanaappaṭirūpakaraṇaakaraṇasithilakaraṇādiākulabhāvavirahitāti,1,361
-mg1,กีโส,kīso,1,283
 mg1,กียาทิคณิโก,kīyādigaṇiko,1,16
 mg1,ลุ,lu,1,16
 mg1,มคิ,magi,1,11
@@ -157,10 +142,8 @@ mg1,ยชมานรวิโตยภูมิชลนโสมมารุ�
 mg1,ยมกปฺปาฏิหาริยทสฺสิตคณฺฑามฺพรุกฺขมูลปฺปเทโส,yamakappāṭihāriyadassitagaṇḍāmbarukkhamūlappadeso,1,87
 mg1,ยญเจ,yañace,1,170
 mg1,ฐปิตวนฑาหทฑฺฒตาลรุกฺขสทิสา,ṭhapitavanaḍāhadaḍḍhatālarukkhasadisā,1,319
-mg2,กาญฺจนวนุยฺยาเน,kāñcanavanuyyāne,2,30
 mg2,มิลกตฺเถรวตฺถุ,milakattheravatthu,2,75 77
 mg2,มิลกตฺเถโร,milakatthero,2,78
-mg2,ยถาลาภยถาพลยถาสารุปฺปวเสน,yathālābhayathābalayathāsāruppavasena,2,226 233
 mg2,อภิชฺฌาทิปฺปหานชฺฌานาทิปฺปฏิลาภเหตุโต,abhijjhādippahānajjhānādippaṭilābhahetuto,1,390
 mg2,อติมานีจนามอุปฺปนฺนํยสํปริหาเปติเยว,atimānīcanāmauppannaṃyasaṃparihāpetiyeva,1,220
 mg2,พยาธิวิรุทฺธํ,bayādhiviruddhaṃ,1,230
@@ -193,7 +176,6 @@ mg2,กุณฺโฑ,kuṇḍo,1,320
 mg2,กาญฺจนภทฺทปีเฐ,kāñcanabhaddapīṭhe,1,84
 mg2,กาญฺจนตฏฺฏเก,kāñcanataṭṭake,1,84
 mg2,ลกวฺหยราชนตฺตุโน,lakavhayarājanattuno,1,479
-mg2,เลเน,lene,1,353
 mg2,มธุกตาลนาฬิเกราทิปุปฺผรฺโส,madhukatālanāḷikerādipuppharso,1,134
 mg2,มิลโก,milako,1,76
 mg2,มาสาธิกเตจตฺตาฬีสาธิกจตุวสฺสสตมตฺถเก,māsādhikatecattāḷīsādhikacatuvassasatamatthake,1,210
@@ -237,16 +219,9 @@ mg2,อารามวนโรปนเสตุกรณาทีนิปิ,
 mg2,ณปฺปจฺจยนฺตโต,ṇappaccayantato,1,225
 mg2,ณวณิกเณยฺยณนฺตูหีติ,ṇavaṇikaṇeyyaṇantūhīti,1,225
 mg2,ณวิสมาทีหีติ,ṇavisamādīhīti,1,225
-sp1,อิโตจีโตจ,itocītoca,10,238 390 391 393 398 399 407 434
-sp1,ทุปฺปฏิปนฺโน,duppaṭipanno,4,25
 sp1,มุฏสีวราชา,muṭasīvarājā,3,71 73
-sp1,สุงฺกฆาฏํ,suṅkaghāṭaṃ,3,364 436 437
 sp1,ทกฺขิณทาฒญฺจ,dakkhiṇadāḍhañca,2,85
 sp1,ทกฺขิณทาฒํ,dakkhiṇadāḍhaṃ,2,85
-sp1,ทุปฺปฏิปนฺนา,duppaṭipannā,2,122 255
-sp1,ทูวิญฺเญยฺยวินิจฺฉยา,dūviññeyyavinicchayā,2,364 365
-sp1,ทูวิญฺเญยฺโย,dūviññeyyo,2,110 465
-sp1,คามนฺตรนทีปารรตฺติวิปฺปวาสคณโอหียนาปตฺตีหิ,gāmantaranadīpārarattivippavāsagaṇaohīyanāpattīhi,2,330
 sp1,ลุถิตฺวา,luthitvā,2,359 381
 sp1,โอกีรณินฺติ,okīraṇinti,2,624 625
 sp1,อุทิ,udi,2,162
@@ -348,29 +323,13 @@ sp1,วิลิวการํ,vilivakāraṃ,1,572
 sp1,วิสผสฺสมหากุจฺฉุผสฺสาทโย,visaphassamahākucchuphassādayo,1,566
 sp1,วิวิธกุสุมทามโอลมฺพกวินิคฺคลนฺตจารุวิตานํ,vividhakusumadāmaolambakaviniggalantacāruvitānaṃ,1,11
 sp1,วุฏฺฏติ,vuṭṭati,1,349
-sp1,ยถาลาภยถาพลยถาสารุปฺปวเสน,yathālābhayathābalayathāsāruppavasena,1,260
 sp1,อาโยคอํสวทฺธกกายพนฺธนปริสฺสาวนาทีนํ,āyogaaṃsavaddhakakāyabandhanaparissāvanādīnaṃ,1,232
-sp1,อาฬวกสูจิโลมขรโลมยกฺขสกฺกเทวราชาทโย,āḷavakasūcilomakharalomayakkhasakkadevarājādayo,1,128
 sp1,อาณาโวหารปรมตฺถเทสนายถาปราธยถานุโลมยถาธมฺมสาสนานิ,āṇāvohāraparamatthadesanāyathāparādhayathānulomayathādhammasāsanāni,1,21
-sp2,อิโตจีโตจ,itocītoca,15,20 24 25 48 68 77 138 142
-sp2,ทุวงฺคสมฺปตฺติยา,duvaṅgasampattiyā,3,31 53 54
 sp2,อพโฬ,abaḷo,2,138 139
 sp2,อมฺพาฏกอินฺทสาลนุหิปาลิภทฺทกณฺณิการาทีนิ,ambāṭakaindasālanuhipālibhaddakaṇṇikārādīni,2,317 318
-sp2,ภิกฺขุนีวิภงเค,bhikkhunīvibhaṅage,2,515 516
-sp2,ภาติกภคินีภาคิเนยฺยปุตฺตปฺปปุตฺตาทโยปิ,bhātikabhaginībhāgineyyaputtappaputtādayopi,2,186 187
-sp2,พฺยปโถติ,byapathoti,2,284
-sp2,ทธิตกฺกมกฺขิกากิปีลิกาทีนิ,dadhitakkamakkhikākipīlikādīni,2,253 254
-sp2,เอตฺก,etka,2,30 31
-sp2,คนฺวา,ganvā,2,363 364
-sp2,โคธมฺโม,godhammo,2,499 500
 sp2,โคธาวิฬารมํคุสาทิจตุปฺปาทาทีสุ,godhāviḷāramaṃgusādicatuppādādīsu,2,297 298
 sp2,เกลิหสาธิปฺปายตา,kelihasādhippāyatā,2,288 289
-sp2,กิปีลิกานํ,kipīlikānaṃ,2,69
-sp2,มนุสฺสหตฺถิอสฺสสุนขอหิสีหพฺยคฺฆทีปิอจฺฉตรจฺฉานํ,manussahatthiassasunakhaahisīhabyagghadīpiacchataracchānaṃ,2,256 257
-sp2,มุญชติณํ,muñajatiṇaṃ,2,323 324
 sp2,นวกมฺมกรณปุราณปฏิสงฺขรณาทิภารหารตาย,navakammakaraṇapurāṇapaṭisaṅkharaṇādibhārahāratāya,2,127 128
-sp2,สพฺพอปริรฺฉนฺเนติ,sabbaaparirchanneti,2,301 302
-sp2,ตลฆาฏเก,talaghāṭake,2,535 536
 sp2,อุปาหนตฺถวิกปตฺตตฺถวิกอํสพนฺธกกายพนฺธนมญฺจปีฐภิสีตฏิกาทีนํ,upāhanatthavikapattatthavikaaṃsabandhakakāyabandhanamañcapīṭhabhisītaṭikādīnaṃ,2,189 190
 sp2,อนิจฺจตามฺเข,aniccatāmkhe,1,78
 sp2,อริฏฺฐภิกฺขุกณฺฐกสามเณรเวสาลิวชฺชิปุตฺตกา,ariṭṭhabhikkhukaṇṭhakasāmaṇeravesālivajjiputtakā,1,471
@@ -383,7 +342,6 @@ sp2,พิมฺพวรณเกตกกสฺมิริอาทีนํ,
 sp2,จตุกฺกสีฆาฏกหตฺถิสาลาทีสุ,catukkasīghāṭakahatthisālādīsu,1,378
 sp2,ฉตฺตปาณิทณฺฑปาณิสตฺถปาณิอาวุธปาณิปาทุกอุปาหนยานสยนปลฺลตฺถิกเวฐิตโอคุณฺฐิตนามกานิ,chattapāṇidaṇḍapāṇisatthapāṇiāvudhapāṇipādukaupāhanayānasayanapallatthikaveṭhitaoguṇṭhitanāmakāni,1,506
 sp2,โจรีวุฏฺฐาปนสมุฏฐานํ,corīvuṭṭhāpanasamuṭaṭhānaṃ,1,521
-sp2,ทิฏฐํ,diṭaṭhaṃ,1,91
 sp2,ทิฏเฐน,diṭaṭhena,1,116
 sp2,ทุพลฺยาติ,dubalyāti,1,527
 sp2,ทุชฺฌาปิตํ,dujjhāpitaṃ,1,443
@@ -419,7 +377,6 @@ sp2,อิฏฐกคุหํ,iṭaṭhakaguhaṃ,1,74
 sp2,กปฺปิยากปฺปิยอาปตฺตานาปตฺติสํวราสํวรปฺปหานปฏิสํยุตฺตกถา,kappiyākappiyaāpattānāpattisaṃvarāsaṃvarappahānapaṭisaṃyuttakathā,1,467
 sp2,กปีลกานนฺติปิ,kapīlakānantipi,1,69
 sp2,กถญฺจีทํ,kathañcīdaṃ,1,123
-sp2,เกลิํ,keliṃ,1,286
 sp2,ขีรกาโกลิชีวิกอุสภกลสุณาทิกณฺฑา,khīrakākolijīvikausabhakalasuṇādikaṇḍā,1,416
 sp2,กิปีลิกานนฺติ,kipīlikānanti,1,69
 sp2,โกลุมฺเพปิ,kolumbepi,1,251
@@ -495,11 +452,7 @@ sp2,วีมฏฺฐเมว,vīmaṭṭhameva,1,52
 sp2,วีมฏฺฐนฺนาม,vīmaṭṭhannāma,1,52
 sp2,อาลุเลนฺตานํ,ālulentānaṃ,1,431
 sp2,อาลุวกเสรุกมลุปฺปลปุณฺฑรีกกุวลยกณฺฑปาฏลีมูลาทิเภเท,āluvakaserukamaluppalapuṇḍarīkakuvalayakaṇḍapāṭalīmūlādibhede,1,317
-vism1,อุพฺเพงฺคาปีติ,ubbeṅgāpīti,4,182 183 184
-vism1,ทฺวงฺคสมนฺนาคตนฺติ,dvaṅgasamannāgatanti,2,209 215
 vism1,ทฺวงฺคสมนฺนาคตตา,dvaṅgasamannāgatatā,2,209 215
-vism1,ทฺวงฺคสมนฺนาคตํ,dvaṅgasamannāgataṃ,2,203 211
-vism1,เลณฺฑุปาโต,leṇḍupāto,2,89 90
 vism1,อุทิ,udi,2,199
 vism1,อภิวาทนอญฺชลีกมฺมจีวรปิณฺฑปาตมญฺจปีฐวิหารปริโภคปจฺจยํ,abhivādanaañjalīkammacīvarapiṇḍapātamañcapīṭhavihāraparibhogapaccayaṃ,1,70
 vism1,อคฺคิกฺขนฺธาลิงฺคนทุกฺขาธิกทุกฺขกฏุกผลํ,aggikkhandhāliṅganadukkhādhikadukkhakaṭukaphalaṃ,1,70
@@ -514,7 +467,6 @@ vism1,จีวรคุมฺพวาสิกอมฺพขาทกมห�
 vism1,จีวรคุมฺพวาสิกอมฺพขาทกมหาติสฺสตฺเถรวตฺถุปิ,cīvaragumbavāsikaambakhādakamahātissattheravatthupi,1,53
 vism1,ทนฺตกฏฺฐมุขโธวนสีสมกฺขนนฺหานนิวาสนปารุปนาทีหิ,dantakaṭṭhamukhadhovanasīsamakkhananhānanivāsanapārupanādīhi,1,249
 vism1,ทฬฺหวาลรชฺชุฆํสนทุกฺขาธิกทุกฺขภาคิสฺส,daḷhavālarajjughaṃsanadukkhādhikadukkhabhāgissa,1,70
-vism1,ทุปฺปฏิปนฺนา,duppaṭipannā,1,259
 vism1,ทุปฺปฏิวิโนทนียํ,duppaṭivinodanīyaṃ,1,118
 vism1,ทฺวงฺค,dvaṅga,1,198
 vism1,ทฺวงฺควิปฺปหีนตา,dvaṅgavippahīnatā,1,201
@@ -566,9 +518,6 @@ vism1,ยตฺถกจฺถจิเทว,yatthakacthacideva,1,218
 vism1,เยเกจีเม,yekecīme,1,43
 vism1,อาหรหตฺถกอลํสาฏกตตฺถวฏฺฏกกากมาสกภุตฺตวมิตกพฺราหฺมณานํ,āharahatthakaalaṃsāṭakatatthavaṭṭakakākamāsakabhuttavamitakabrāhmaṇānaṃ,1,40
 vism1,อาโลกสญฺญามนสิการอิริยาปถปริวตฺตนอพฺโภกาสเสวนาทีหิ,ālokasaññāmanasikārairiyāpathaparivattanaabbhokāsasevanādīhi,1,168
-vism1,อาฬวกสูจิโลมขรโลมยกฺขสกฺกเทวราชาทโย,āḷavakasūcilomakharalomayakkhasakkadevarājādayo,1,266
-vism2,กฏิฏฺฐิ,kaṭiṭṭhi,4,173 174
-vism2,นาสปูเฏ,nāsapūṭe,3,49
 vism2,หตฺถตลหตฺถปิฏฺฐิปาทตลปาทปิฏฺฐินาสปูฏนลาฏอํสกูเฏสุ,hatthatalahatthapiṭṭhipādatalapādapiṭṭhināsapūṭanalāṭaaṃsakūṭesu,2,47 183
 vism2,อพฺพุฬฺหมตฺตวิสมจฺฉินฺนภิสมุฬาลกุมุทนาฬกลาโป,abbuḷhamattavisamacchinnabhisamuḷālakumudanāḷakalāpo,1,46
 vism2,อกฺขิคูถกณฺณคูถสิงฺฆาณิกามุตฺตกรีสาทิภาเวน,akkhigūthakaṇṇagūthasiṅghāṇikāmuttakarīsādibhāvena,1,161
@@ -621,8 +570,6 @@ vism2,วิญญาณฏฺฐิติยา,viñañāṇaṭṭhitiyā,1,27
 vism2,วีสติํสจตฺตาลีสปญฺญาสสฏฺฐิสตฺตติอสีตินวุติวสฺสิเกน,vīsatiṃsacattālīsapaññāsasaṭṭhisattatiasītinavutivassikena,1,159
 vism2,ยานปฺปโตฬิกุมฺภิมุขาทีนํ,yānappatoḷikumbhimukhādīnaṃ,1,136
 vism2,อาภสฺสรฏฺ,ābhassaraṭ,1,267
-abhi,กวฬิงฺกาโร,kavaḷiṅkāro,4,34 41 48 49
-abhi,ปณีตตรรตนปฺปภาวภาสิเตกตลวาสิโน,paṇītatararatanappabhāvabhāsitekatalavāsino,3,158 159
 abhi,อภิกฺกมาทิชนกจิตฺตชวาโยธาตฺวาธิกกลาปสฺส,abhikkamādijanakacittajavāyodhātvādhikakalāpassa,1,167
 abhi,อภิญฺญาสงฺขาตอิทฺธิวิธาทิปญฺจโลกิยาภิญฺญาวเสน,abhiññāsaṅkhātaiddhividhādipañcalokiyābhiññāvasena,1,265
 abhi,อจรีติอาทินยปฺปวตฺตนวิวิธอาฆาตวตฺถุปทฏฺฐานตาย,acarītiādinayappavattanavividhaāghātavatthupadaṭṭhānatāya,1,217
@@ -668,7 +615,6 @@ abhi,เอกุปฺปาทาทิจตุพฺพิธสมฺปโ
 abhi,คหิตปุพพํ,gahitapubabaṃ,1,148
 abhi,หุตฺวาอภาวอุทยพฺพยปฏิปีฬนอวสวตฺตนาการสงฺขาตลกฺขณตฺตยสมฺมสนวสปฺปวตฺเตน,hutvāabhāvaudayabbayapaṭipīḷanaavasavattanākārasaṅkhātalakkhaṇattayasammasanavasappavattena,1,270
 abhi,หีนุกฺกฏฺฐอุกฺกฏฺฐตรอุกฺกฏฺฐตมานุกฺกเมน,hīnukkaṭṭhaukkaṭṭhataraukkaṭṭhatamānukkamena,1,68
-abhi,อิโตจีโตจ,itocītoca,1,158
 abhi,อิตฺถีลิงฺคนิมิตฺตกุตฺตากปฺปเหตุภาวลกฺขณํ,itthīliṅganimittakuttākappahetubhāvalakkhaṇaṃ,1,194
 abhi,อิฏฺฐาทิอารมฺมณโยนิโสอโยนิโสมนสิการนิรานุสยสนฺตานาทีนํ,iṭṭhādiārammaṇayonisoayonisomanasikāranirānusayasantānādīnaṃ,1,122
 abhi,ชจฺจพธิรชจฺจมูคชจฺจชฬชจฺจุมฺมตฺตกปณฺฑกอุภโตพฺยญฺชนกนปุํสกมมฺมาทีนํ,jaccabadhirajaccamūgajaccajaḷajaccummattakapaṇḍakaubhatobyañjanakanapuṃsakamammādīnaṃ,1,160

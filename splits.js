@@ -4,7 +4,7 @@
 (function (root) {
   const P = typeof module !== 'undefined' ? require('./pali.js') : root.Pali;
   const WORD = /^[abcdeghijklmnoprstuvyāīūṃṅñṭḍṇḷ]+$/,   // the Pali letters only: no f q w x z
-     MAX_INPUT = 200, MAX_PARTS = 8;
+     MAX_INPUT = 400, MAX_PARTS = 16;
 
   const norm = f => String(f).toLowerCase().replace(/ṁ/g, 'ṃ').replace(/['’‘]/g, '');
   const join = parts => parts.join(' + ');
