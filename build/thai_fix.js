@@ -12,6 +12,11 @@ const FIX = new Set(['insan14', 'insan58']);
 // They show as blanks and make a word impossible to find. This is the standard map of those codes, for every dictionary.
 const PUA = ['ฐ', 'ิ', 'ี', 'ึ', 'ื', '่', '้', '๊', '๋', '์', '่', '้', '๊', '๋', '์', 'ญ', 'ั', 'ํ', '็', '่', '้', '๊', '๋', '์', 'ุ', 'ู', 'ฺ'];
 const unfont = s => String(s).replace(/[\uf700-\uf71a]/g, c => PUA[c.charCodeAt(0) - 0xf700]);
+// Doubled and tripled พินทุ from the source fonts: ทิฏฺฺฐิ is ทิฏฺฐิ; "สพฺพ ฺฺฺญฺฺฺญุตา" is สพฺพญฺญุตา (three after ญ stand for one, three before ญ for none)
+const PINTHU_ONE = { 'สปฺปฺฺญฺฺฺโฺฺฺญฺฺ': 'สปฺปญฺโญ', 'ซ้อน ฺฺฺญฺฺฺ.': 'ซ้อน ญฺ.' };
+const pinthu = s => { s = String(s); if (!s.includes('\u0e3a\u0e3a')) return s;
+  for (const [a, b] of Object.entries(PINTHU_ONE)) s = s.split(a).join(b);
+  return s.replace(/ญ\u0e3a{3}/g, 'ญ\u0e3a').replace(/(?:(?<=[\u0e01-\u0e4e]) )?\u0e3a{3}(?=ญ)/g, '').replace(/\u0e3a{2,}/g, '\u0e3a'); };
 const norm = k => k.replace(/\(.*?\)/g, ' ').split(/\s+และ\s+|,|\//).map(s => s.replace(/[\d๐-๙\-\*\s.]+$/, '').replace(/^[\-\*\s]+/, '').trim()).filter(Boolean);   // as in make_thai.js
 const keysOf = k => [...new Set(norm(k).map(x => P.thaiToRoman(x).toLowerCase()).filter(x => x && !/[฀-๿]/.test(x)))];
 // Numbered headwords that the source joined to the end of the entry before them: "... อ. รส รสตณฺหา ๑ น., อิต. รสตัณหา ..."
@@ -20,6 +25,7 @@ const START = /\s([\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?: [\u0e30-\u0e3a
 function fixRows(id, rows) {
   const out = []; let joined = 0, split = 0, spaced = 0, fonts = 0;
   for (const r of rows) {
+    if (/\u0e3a\u0e3a/.test(r[1] + r[2])) { r[2] = pinthu(r[2]); if (r[1] !== pinthu(r[1])) { r[1] = pinthu(r[1]); const k = keysOf(r[1]); if (k.length) r[0] = k.join('|'); } }
     if (/[\uf700-\uf71a]/.test(r[1] + r[2])) {
       fonts++; r[2] = unfont(r[2]);
       if (r[1] !== unfont(r[1])) { r[1] = unfont(r[1]); const k = keysOf(r[1]); if (k.length) r[0] = k.join('|'); }
@@ -39,7 +45,7 @@ function fixRows(id, rows) {
   }
   return { rows: out, joined, split, spaced, fonts };
 }
-module.exports = { fixHead, fixRows, unfont, keysOf, FIX };
+module.exports = { fixHead, fixRows, unfont, pinthu, keysOf, FIX };
 
 if (require.main === module) {
   const D = path.join(__dirname, '..', 'data');

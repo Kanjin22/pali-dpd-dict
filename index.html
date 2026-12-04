@@ -101,7 +101,7 @@ button.wl{min-height:30px}
 .linebar{background:color-mix(in srgb,var(--saff) 14%,var(--bg));border:1px solid var(--saff);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .linebar .btn{display:inline-flex;align-items:center;text-decoration:none}
 .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-#ifq{font:500 20px "Noto Serif Thai","Noto Serif",serif!important}
+#ifq,#vgq{font:500 20px "Noto Serif Thai","Noto Serif",serif!important}
 .if-ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
 .if-ch button{font:inherit;font-size:15px;min-height:44px;padding:4px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:start;line-height:1.35}
 .if-ch button b{font:700 17px "Noto Serif Thai",serif;color:var(--robe)}.if-ch button small{display:block;color:var(--mute);font-size:13px}
@@ -205,6 +205,15 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
 .tt.big{font:700 22px "Noto Serif Thai",serif;color:var(--robe)}
 .rep{display:inline-block;color:var(--saff);font:700 1.7em/0 "Noto Sans","Helvetica Neue",Arial,sans-serif;vertical-align:-.42em;margin:0 1px;cursor:help}
+.vig{margin:8px 0 2px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--leaf) 30%,var(--card));border:1px solid color-mix(in srgb,var(--leaf2) 60%,transparent)}
+.vig .vh{display:block;font:600 13px "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe);margin-bottom:2px}
+.vig ol{margin:0;padding:0;list-style:none}.vig li{padding:2px 0;line-height:1.55}.vig li+li{border-top:1px dashed color-mix(in srgb,var(--leaf2) 55%,transparent)}
+.vig .vp{font:500 16.5px/1.55 "Noto Serif Thai",serif;color:var(--ink)}
+.vig .vl{font-size:12.5px;color:var(--saff);border:1px solid color-mix(in srgb,var(--saff) 40%,transparent);border-radius:6px;padding:0 5px;margin-right:4px;white-space:nowrap;cursor:help}
+.vg-c{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--c,var(--leaf2));border-radius:10px;background:var(--card)}
+.vg-c .vgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:4px}.vg-c .vgh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}
+.vg-c .vig{margin:4px 0 0}
+.vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
 .bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
@@ -274,7 +283,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 <div class="wrap">
   <header>
     <h1><button type="button" id="goHome" title="หน้าแรก">พจนานุกรมบาลี</button></h1>
-    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openInfl">ตารางแจก</button><button class="btn" id="openBook">หนังสือ</button></span>
+    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openInfl">ตารางแจก</button><button class="btn" id="openVig">วิเคราะห์</button><button class="btn" id="openBook">หนังสือ</button></span>
     <button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </header>
 
@@ -390,6 +399,43 @@ const rich = (s, links = true) => { const h = repMark(exHtml(s).replace(/\n/g, '
 const SEE_W = '[\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?:-\\s*[\u0e01-\u0e4e]+)?';
 const SEE = new RegExp(`(^|[\\s(;:,>])(ดู\\s+)(${SEE_W}(?:\\s*,\\s*${SEE_W})*)`, 'g');
 const seeWord = w => !/[\u0e30\u0e31\u0e47-\u0e4c\u0e41\u0e43\u0e44]/.test(w) && (thai.has(keyOf(w)) || !!(dpd && dpd.lookup(keyOf(w)).hits.length));
+/* รูปวิเคราะห์ in a Thai meaning: "ฉ. ตัป. วิ. คมนสฺส อตฺโถ = คมนตฺโถ" -> the label and the Pali, drawn in a box of their own.
+   Only the Dhammapada dictionaries and the general one write them so (ภูมิพโล's "วิ." is the Vinaya). */
+const VG_THAI = /[ศษซฝฟฮฦฤะัำืึ็่้๊๋์แใไๆ]/;
+const VG_PALI = /^[ก-ฮะ-ฺเ-ๅํ]+$/;
+const vgCore = t => t.replace(/^[(“"]+/, '').replace(/[)”",;:.]+$/, '');
+const vgPali = t => { const c = vgCore(t); return !!c && VG_PALI.test(c) && !VG_THAI.test(c); };
+const vgAbbr = t => /^[ก-๎]{1,6}\.$/.test(t);
+const VG_ITI = /(?:ี|า|ู|ํ|[เโ][ก-ฮ](?:ฺ[ก-ฮ])?)ติ$/;
+const VG_REL = /^(?:ยสฺส|ยสฺสา|ยสฺสํ|ยสฺมึ|ยสฺมา|เยสํ|ยาสํ|เยน|ยาย|เย|ยา|ยํ|โย|ยานิ|ยตฺถ|ยโต)$/, VG_DEM = /^(?:โส|สา|ตํ|เต|ตา|ตานิ|ตสฺส|ตสฺมึ|ตา)$/;
+function vigs(text) {
+  const tk = String(text).replace(/<[^>]+>/g, ' ').replace(/([\u0e01-\u0e4e])-\s+(?=[\u0e01-\u0e4e])/g, '$1').split(/\s+/).filter(Boolean), out = [];
+  for (let i = 0; i < tk.length; i++) {
+    if (tk[i] !== 'วิ.') continue;
+    let j = i + 1; if (tk[j] === 'ว่า') j++;
+    if (!tk[j] || vgAbbr(tk[j]) && (vgAbbr(tk[j + 1] || '') || !vgPali(tk[j + 1] || ''))) continue;      // วิ. บุพ. กัม. is a name of a compound, not วิเคราะห์
+    const lab = []; for (let k = i - 1; k >= 0 && vgAbbr(tk[k]) && lab.length < 3; k--) lab.unshift(tk[k]);
+    const p = []; let last = 0, rel = false;      // last: 1 = the next word is the word defined; 2 = only (…) may follow
+    for (; j < tk.length; j++) {
+      const t = tk[j], c = vgCore(t);
+      if (last === 2 && !/^\(/.test(t)) break;
+      if (t === '=') { p.push(t); last = 1; continue; }
+      if (!vgPali(t)) break;
+      if (/\.$/.test(t) && (tk[j + 1] === 'วิ.' || vgAbbr(tk[j + 1] || '')) && vgAbbr(t) && c.length <= 4) break;      // the next label: ส. ตัป.
+      p.push(t);
+      if (/^\(/.test(t) && !/\)/.test(t)) { while (++j < tk.length && (p.push(tk[j]), !/\)/.test(tk[j]))); }
+      if (/\.$/.test(t)) { j++; break; }
+      if (last === 1) last = 2;
+      else if (!last && (VG_ITI.test(c) && c.length >= 5 || rel && VG_DEM.test(c))) last = 1;
+      if (VG_REL.test(c)) rel = true;
+    }
+    if (p.filter(x => x !== '=').length >= 2) out.push({ lab: lab.length >= 2 ? lab.join(' ') : '', pali: p.join(' ').replace(/[.,;]$/, '') });
+  }
+  return out;
+}
+const VG_SRC = new Set(['insan14', 'insan58', 'general']);
+const VG_LAB = {'ฉ. ตัป.': 'ฉัฏฐีตัปปุริสสมาส', 'ต. ตัป.': 'ตติยาตัปปุริสสมาส', 'ส. ตัป.': 'สัตตมีตัปปุริสสมาส', 'ทุ. ตัป.': 'ทุติยาตัปปุริสสมาส', 'จตุ. ตัป.': 'จตุตถีตัปปุริสสมาส', 'ปัญจ. ตัป.': 'ปัญจมีตัปปุริสสมาส', 'วิ. บุพ. กัม.': 'วิเสสนบุพพบท กัมมธารยสมาส', 'วิ. นุต. กัม.': 'วิเสสนุตตรบท กัมมธารยสมาส', 'วิ. โนภย. กัม.': 'วิเสสโนภยบท กัมมธารยสมาส', 'อว. บุพ. กัม.': 'อวธารณบุพพบท กัมมธารยสมาส', 'สัม. บุพ. กัม.': 'สัมภาวนบุพพบท กัมมธารยสมาส', 'นบุพ. กัม.': 'นบุพพบท กัมมธารยสมาส', 'ส. ทวัน.': 'สมาหารทวันทวสมาส', 'อ. ทวัน.': 'อสมาหารทวันทวสมาส', 'ส. ทิคุ.': 'สมาหารทิคุสมาส', 'อ. ทิคุ.': 'อสมาหารทิคุสมาส', 'ฉ. ตุล.': 'ฉัฏฐีตุลยาธิกรณพหุพพีหิสมาส', 'ต. ตุล.': 'ตติยาตุลยาธิกรณพหุพพีหิสมาส', 'ปัญจ. ตุล.': 'ปัญจมีตุลยาธิกรณพหุพพีหิสมาส', 'ฉ. ภิน. พหุพ.': 'ฉัฏฐีภินนาธิกรณพหุพพีหิสมาส', 'นบุพ. พหุพ.': 'นบุพพบทพหุพพีหิสมาส', 'สห. พหุพ.': 'สหบุพพบทพหุพพีหิสมาส'};
+const vigLi = g => `<li>${g.lab ? `<span class="vl"${VG_LAB[g.lab] ? ` title="${esc(VG_LAB[g.lab])}"` : ''}>${esc(g.lab)}</span> ` : ''}<span class="vp">${esc(g.pali)}</span></li>`;
 const seeLinks = h => h.replace(SEE, (m, pre, d, list) => pre + d + list.replace(new RegExp(SEE_W, 'g'), w => {
   const c = w.replace(/-\s*/g, ''); return seeWord(c) ? `<button type="button" class="see" data-w="${esc(c)}">${w}</button>` : w; }));
 
@@ -997,6 +1043,59 @@ $('#out').addEventListener('click', e => {
   else if (k) { ifPick = +k.dataset.ifk; inflShow(); }
   else if (w) { ifQ = w.dataset.ifw; ifPick = 0; ifAll = false; const q = $('#ifq'); if (q) q.value = ifQ; inflShow(); }
 });
+/* ---------- ศัพท์วิเคราะห์: the วิเคราะห์ of a word from the Thai dictionaries, DPD's construction of a compound,
+   and the วิเคราะห์ of other words that use it ---------- */
+let vgQ = '', vgIdx = null, vgN = 0;
+function vgIndex() {      // every วิเคราะห์ once, built when the page is first used
+  if (vgIdx && vgN === loaded.size) return vgIdx; vgIdx = []; vgN = loaded.size; const seen = new Set();
+  for (const es of thai.values()) for (const e of es) {
+    if (!VG_SRC.has(e[0])) continue; const id = e[0] + '|' + e[1]; if (seen.has(id)) continue; seen.add(id);
+    for (const g of vigs(e[2])) vgIdx.push({ src: e[0], head: e[1], g, toks: new Set(g.pali.split(/\s+/).map(vgCore)) });
+  }
+  return vgIdx;
+}
+function vigOpen() {
+  wsHide(); view = { k: 'vig' }; setMode('fwd'); $('#conv').textContent = '';
+  $('#out').innerHTML = `<h2 class="tp"><span>ศัพท์วิเคราะห์</span>${TSRCH}</h2>
+    <div class="rt-tools"><input id="vgq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ภิกฺขุ, กุสคฺค, ธมฺมจกฺก" value="${esc(vgQ)}"></div>
+    <p class="empty" style="margin:2px 0">รูปวิเคราะห์จากพจนานุกรมธรรมบท ๑-๔, ๕-๘ และพจนานุกรมทั่วไป กับการแยกสมาสของ DPD · ชี้ที่ป้ายชื่อสมาสเพื่อดูชื่อเต็ม</p>
+    <div id="vgOut"></div>`;
+  const q = $('#vgq'); let tm;
+  q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { vgQ = q.value; vigShow(); }, 200); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') q.blur(); });
+  vigShow();
+}
+function vigShow() {
+  const box = $('#vgOut'); if (!box) return;
+  const raw = vgQ.trim();
+  if (!raw) { box.innerHTML = `<div class="hist hm-try"><span class="how">ลองดู</span>${['ภิกฺขุ', 'กุสคฺค', 'ธมฺมจกฺก', 'อุปาสก', 'ปุพฺพาราม'].map(w => `<button type="button" data-vgw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`; return; }
+  if (!loaded.size) { box.innerHTML = '<p class="empty">กำลังโหลดพจนานุกรมไทย…</p>'; return; }
+  const r = P.isThai(raw) ? P.thaiToRoman(raw) : raw.toLowerCase().replace(/ṁ/g, 'ṃ'), th = P.isThai(raw) ? raw : P.romanToThai(r);
+  const inComp = h => analyse(h.i, r).every(x => x.startsWith('รูปในสมาส'));      // also true when the table does not have the form      // bhikkhu is also the in-compound form of bhikkhuparisā
+  const hits = dpd ? dpd.lookup(r).hits.filter(h => h.how === 'exact' || h.how === 'inflect' && !inComp(h)) : [];
+  const keys = [...new Set([r, ...hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))])];
+  let html = '', shown = new Set();
+  for (const k of keys) for (const e of thaiEntries(k)) {
+    if (!VG_SRC.has(e[0])) continue; const gs = vigs(e[2]); if (!gs.length) continue;
+    gs.forEach(g => shown.add(g.pali));
+    html += `<div class="vg-c" style="--c:${SRC[e[0]].color}"><div class="vgh"><b>${esc(e[1])}</b><span class="tag">${esc(SRC[e[0]].short)}</span></div><div class="vig"><ol>${gs.map(vigLi).join('')}</ol></div></div>`;
+  }
+  const dl = new Set();
+  for (const h of hits) {
+    const cc = dpd.get(h.i, 'compound_construction'), l = P.cleanLemma(dpd.get(h.i, 'lemma_1')); if (!cc || dl.has(l + cc)) continue; dl.add(l + cc);
+    const v = vigraha(cc), ct = compoundTh(dpd.get(h.i, 'compound_type'));
+    html += `<div class="vg-c" style="--c:var(--robe)"><div class="vgh"><b>${esc(dpd.lemmaThai(h.i))}</b><span class="tag">DPD</span>${ct ? `<span class="how">${typeof ct === 'string' ? esc(ct) : ct.html}</span>` : ''}</div><div>${v.html}</div></div>`;
+  }
+  const seenO = new Set(), others = vgIndex().filter(x => { const id = x.head + '|' + x.g.pali; if (!x.toks.has(th) || shown.has(x.g.pali) || keys.includes(keyOf(x.head)) || seenO.has(id)) return false; seenO.add(id); return true; });
+  if (others.length) html += `<h2>พบในรูปวิเคราะห์ของคำอื่น <small>${others.length > 40 ? '40 จาก ' : ''}${others.length} แห่ง</small></h2><ol class="vig vg-o">${others.slice(0, 40).map(x =>
+    `<li><button type="button" class="wl" data-vgw="${esc(x.head)}">${esc(x.head)}</button>${vigLi(x.g).replace(/^<li>|<\/li>$/g, '')}</li>`).join('')}</ol>`;
+  box.innerHTML = html || `<p class="empty">ไม่พบรูปวิเคราะห์ของ “${esc(raw)}”${hits.length ? ` <button type="button" class="lnk" data-s="${esc(P.cleanLemma(dpd.get(hits[0].i, 'lemma_1')))}">ดูความหมาย</button>` : ''}</p>`;
+}
+$('#out').addEventListener('click', e => {
+  const w = e.target.closest('[data-vgw]'); if (!w) return;
+  vgQ = w.dataset.vgw; const q = $('#vgq'); if (q) q.value = vgQ; vigShow(); window.scrollTo({ top: 0 });
+});
+$('#openVig').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = ''; vigOpen(); window.scrollTo({ top: 0 }); if (!vgQ) $('#vgq').focus(); };
 $('#openInfl').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = ''; inflOpen(); window.scrollTo({ top: 0 }); if (!ifQ) $('#ifq').focus(); };
 $('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
 const rootThai = rk => '√' + P.romanToThai(rk.replace(/^√/, '').replace(/\s+\d+$/, ''));
@@ -1757,7 +1856,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]'
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
   qMark();   // code sets the field in many places, then searches
-  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
+  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
   const ins = P.inspect(q), qc = ins.clean;       // qc: what is searched, without punctuation, digits and zero-width characters
@@ -1841,7 +1940,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.25.0';
+$('#ver').textContent = 'เวอร์ชัน 1.26.0';
 }
 </script>
 </body>

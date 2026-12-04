@@ -29,3 +29,17 @@ test('font codes in the source become real Thai letters, so the word can be foun
   for (const id of ['insan14', 'insan58', 'bhumibalo', 'jina', 'general', 'reverse'])
     assert.ok(!/[-]/.test(JSON.stringify(require(`../../data/th-${id}.json`))), id);
 });
+test('doubled and tripled พินทุ from the source fonts become one', () => {
+  const { pinthu } = require('../thai_fix.js');
+  assert.equal(pinthu('ทิฏฺฺฐิ'), 'ทิฏฺฐิ');
+  assert.equal(pinthu('วิ. สพฺพ ฺฺฺญฺฺฺญุตา. สพฺพ ฺฺฺญฺฺฺญู + ตา'), 'วิ. สพฺพญฺญุตา. สพฺพญฺญู + ตา');
+  assert.equal(pinthu('สพฺพฺฺฺญฺฺฺญุตญาณ'), 'สพฺพญฺญุตญาณ');
+  assert.equal(pinthu('สพฺพญฺฺฺชห'), 'สพฺพญฺชห');
+  assert.equal(pinthu('สุนฺทรา ปฺฺฺญฺฺฺญาย'), 'สุนฺทรา ปญฺญาย');
+  assert.equal(pinthu('สพฺพ + ชห ซ้อน ฺฺฺญฺฺฺ.'), 'สพฺพ + ชห ซ้อน ญฺ.');
+});
+test('no doubled พินทุ left in the Thai dictionaries', () => {
+  const fs = require('fs'), path = require('path');
+  for (const id of ['general', 'bhumibalo', 'jina', 'insan14', 'insan58', 'reverse'])
+    assert.ok(!fs.readFileSync(path.join(__dirname, `../../data/th-${id}.json`), 'utf8').includes('ฺฺ'), id);
+});

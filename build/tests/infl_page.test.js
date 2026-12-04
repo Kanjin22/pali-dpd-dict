@@ -25,7 +25,7 @@ test('ตารางแจก: button and page are there', () => {
 });
 test('tool pages fold the search leaf away; a magnifier brings it back; the title goes home', () => {
   assert.ok(html.includes('body:not(.sopen):has(#bkTitle,.tp) :is(.leaf,#status){display:none}'));
-  for (const t of ['ตารางธาตุ', 'ตารางแจกวิภัตติ / อาขยาต', 'คำที่มาจากธาตุ', 'ตัวช่วยอ่าน']) assert.ok(html.includes(`<h2 class="tp"><span>${t}`), t);
-  assert.equal((html.match(/\$\{TSRCH\}<\/h2>/g) || []).length, 4);
+  for (const t of ['ตารางธาตุ', 'ตารางแจกวิภัตติ / อาขยาต', 'คำที่มาจากธาตุ', 'ตัวช่วยอ่าน', 'ศัพท์วิเคราะห์']) assert.ok(html.includes(`<h2 class="tp"><span>${t}`), t);
+  assert.equal((html.match(/\$\{TSRCH\}<\/h2>/g) || []).length, 5);
   assert.ok(html.includes('id="goHome"'));
 });
