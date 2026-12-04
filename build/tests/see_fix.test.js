@@ -24,3 +24,13 @@ test('"แจ้งคำผิด": button on Thai entries, a dialog, a saved l
   for (const s of ['data-fix=', 'id="fixDlg"', 'id="fixIn"', "store.get('pali-fix'", 'data-sendfix', 'data-unfix', "data-clear=\"fix\""]) assert.ok(html.includes(s), s);
   assert.ok(/key\.startsWith\('t:'\) \? `<button[^`]*data-fix/.test(html), 'only Thai entries get the button');
 });
+test('˚ (stands for the headword) is drawn as its own coloured mark, in full meanings and in short ones', () => {
+  assert.ok(html.includes('const repMark = h => h.replace(/\\u02da/g'));
+  assert.ok(/const rich = [^\n]*repMark\(/.test(html));
+  assert.ok(html.includes('${repMark(seeLinks(esc(m.replace('));
+  assert.ok(/\.rep\{[^}]*color:var\(--saff\)/.test(html));
+});
+test('"แจ้งคำผิด" list uses its own class: .fx is the Pali-word style of the grammar lines and must stay inline', () => {
+  assert.ok(!/\.fx\{display:flex/.test(html));
+  assert.ok(html.includes('<div class="fxi">'));
+});

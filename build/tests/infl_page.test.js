@@ -1,0 +1,31 @@
+// "ตารางแจก" page: the choices it offers for a typed word, run with the real DPD data
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path');
+const { dpd } = require('../build_books.js').loadDeps();
+const P = require('../../pali.js');
+const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+const tables = JSON.parse(fs.readFileSync(path.join(__dirname, '../../data/dpd-tables.json'), 'utf8'));
+const hasTable = i => !!(tables[dpd.get(i, 'pattern')] && dpd.get(i, 'stem') !== '-');
+const code = html.match(/const ifHits = [\s\S]*?return \[\.\.\.by\.values\(\)\]; \};/)[0];
+const ifHits = new Function('dpd', 'P', 'hasTable', code + '\nreturn ifHits;')(dpd, P, hasTable);
+const heads = w => ifHits(P.thaiToRoman(w)).map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')) + ' ' + dpd.get(h.i, 'pos'));
+
+test('ตารางแจก: a declined form gives its headword, one choice per table (ธมฺม has many meanings, one table)', () => {
+  const d = heads('ธมฺมสฺส');
+  assert.equal(d[0], 'dhamma masc');
+  assert.equal(d.filter(x => x === 'dhamma masc').length, 1);
+  assert.ok(heads('ปุริสสฺส').includes('purisa masc'));
+  assert.ok(heads('คจฺฉติ')[0].startsWith('gacchati'));
+});
+test('ตารางแจก: a word that does not decline has no table', () => {
+  assert.deepEqual(heads('ปน'), []);
+});
+test('ตารางแจก: button and page are there', () => {
+  for (const s of ['id="openInfl"', 'function inflOpen()', "view.k === 'infl' ? inflShow()", 'data-ifall']) assert.ok(html.includes(s), s);
+});
+test('tool pages fold the search leaf away; a magnifier brings it back; the title goes home', () => {
+  assert.ok(html.includes('body:not(.sopen):has(#bkTitle,.tp) :is(.leaf,#status){display:none}'));
+  for (const t of ['ตารางธาตุ', 'ตารางแจกวิภัตติ / อาขยาต', 'คำที่มาจากธาตุ', 'ตัวช่วยอ่าน']) assert.ok(html.includes(`<h2 class="tp"><span>${t}`), t);
+  assert.equal((html.match(/\$\{TSRCH\}<\/h2>/g) || []).length, 4);
+  assert.ok(html.includes('id="goHome"'));
+});

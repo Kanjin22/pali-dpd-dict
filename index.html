@@ -101,6 +101,13 @@ button.wl{min-height:30px}
 .linebar{background:color-mix(in srgb,var(--saff) 14%,var(--bg));border:1px solid var(--saff);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:15px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .linebar .btn{display:inline-flex;align-items:center;text-decoration:none}
 .hbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#ifq{font:500 20px "Noto Serif Thai","Noto Serif",serif!important}
+.if-ch{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.if-ch button{font:inherit;font-size:15px;min-height:44px;padding:4px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:start;line-height:1.35}
+.if-ch button b{font:700 17px "Noto Serif Thai",serif;color:var(--robe)}.if-ch button small{display:block;color:var(--mute);font-size:13px}
+.if-ch button[aria-pressed=true]{border-color:var(--robe);box-shadow:inset 0 0 0 1px var(--robe);background:color-mix(in srgb,var(--leaf) 40%,var(--card))}
+.if-h{margin:14px 0 2px;font:700 21px "Noto Serif Thai",serif;color:var(--robe)}.if-h .ro{font:italic 400 16px "Noto Serif",serif;color:var(--mute);margin-left:8px}
+.if-m{margin:2px 0 6px;font-size:15px}
 .rt-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:4px 0 6px}
 .rt-tools input[type=search]{flex:1;min-width:180px;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 .rt-tools input[type=checkbox]{width:20px;height:20px;accent-color:var(--robe)}
@@ -113,7 +120,7 @@ button.wl{min-height:30px}
 .cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
 header{flex-wrap:wrap}h1{white-space:nowrap}
 .hbtns{margin-left:auto}header .ib{width:44px;height:44px}
-@media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:15px;padding:0 6px;min-height:44px}}
+@media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:14px;padding:0 4px;min-height:44px;white-space:nowrap}}
 .acts{margin-left:auto;display:flex;gap:2px}
 .ib{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mute);cursor:pointer}
 .ib:hover{background:var(--card)}.ib svg{width:21px;height:21px}.ib[aria-pressed=true]{color:var(--saff)}
@@ -144,7 +151,7 @@ details{margin-top:6px;font-size:14.5px}summary{cursor:pointer;color:var(--saff)
 #drawer,#fixDlg{position:fixed;inset:0;background:rgba(20,10,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:9}
 #drawer.on,#fixDlg.on{display:flex}
 #fixIn{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;resize:vertical}
-.fx{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}.fx div{flex:1;font-size:15px}.fx b{color:var(--robe)}.fx .how{display:block}
+.fxi{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}.fxi div{flex:1;font-size:15px}.fxi b{color:var(--robe)}.fxi .how{display:block}
 .home h2 .fxa{display:flex;gap:4px}
 .sheet{background:var(--bg);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px max(24px,env(safe-area-inset-bottom))}
 .sheet h3{font:700 19px "Noto Serif Thai",serif;margin:0 0 6px;color:var(--robe)}
@@ -197,6 +204,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vn{margin:4px 0 8px;padding:8px 12px;border-inline-start:3px solid var(--saff);background:var(--card);line-height:1.6}.vn .tt{font-size:1.2em;color:var(--robe)}.vn ul{margin:2px 0;padding-inline-start:20px}.vm{display:block}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
 .tt.big{font:700 22px "Noto Serif Thai",serif;color:var(--robe)}
+.rep{display:inline-block;color:var(--saff);font:700 1.7em/0 "Noto Sans","Helvetica Neue",Arial,sans-serif;vertical-align:-.42em;margin:0 1px;cursor:help}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
 .bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
@@ -209,7 +217,14 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .bk-nav{display:flex;gap:8px;align-items:center;justify-content:center;margin:6px 0 0}
 .bk-nav .btn{min-width:48px;font-size:20px;padding:0 12px}.bk-nav .btn:disabled{opacity:.4;cursor:default}
 /* reading a page: the search leaf is folded away behind the magnifier (a browser without :has keeps it open) */
-body:not(.sopen):has(#bkTitle) :is(.leaf,#status){display:none}
+body:not(.sopen):has(#bkTitle,.tp) :is(.leaf,#status){display:none}
+/* tool pages (ตารางแจก ตารางธาตุ ตัวช่วยอ่าน): the title, and a magnifier that brings the search leaf back */
+h2.tp{font:700 19px/1.3 "Noto Serif Thai",serif;color:var(--robe);margin:18px 0 8px;align-items:center}
+h2.tp small{font:400 14px "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute)}
+h2.tp .tsrch{margin-left:auto;flex:none;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}
+h2.tp .tsrch svg{width:20px;height:20px}
+body.sopen h2.tp .tsrch{display:none}
+#goHome{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;text-align:start}
 .bk-foot{display:flex;gap:8px;margin:12px 0}.bk-foot .btn{flex:1;min-height:48px}.bk-foot .btn:disabled{opacity:.4;cursor:default}
 .bk-nav svg{width:20px;height:20px;display:block;margin:auto}
 #bkPage{width:5em;min-height:44px;text-align:center;font:600 18px "Noto Serif Thai",serif;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -258,8 +273,8 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 <body>
 <div class="wrap">
   <header>
-    <h1>พจนานุกรมบาลี</h1>
-    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openBook">หนังสือ</button></span>
+    <h1><button type="button" id="goHome" title="หน้าแรก">พจนานุกรมบาลี</button></h1>
+    <span class="hbtns"><button class="btn" id="openRead">ตัวช่วยอ่าน</button><button class="btn" id="openRoots">ตารางธาตุ</button><button class="btn" id="openInfl">ตารางแจก</button><button class="btn" id="openBook">หนังสือ</button></span>
     <button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
   </header>
 
@@ -368,7 +383,9 @@ const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
 let dpd = null, examples = null, thai = new Map(), userList = [];
 const loaded = new Set();
 let off = new Set(); try { off = new Set(JSON.parse(localStorage.getItem('pali-off') || '[]')); } catch (e) {}
-const rich = (s, links = true) => { const h = exHtml(s).replace(/\n/g, '<br>'); return links ? seeLinks(h) : h; };
+/* ˚ in a meaning (ภูมิพโล, as in the PTS dictionary) stands for the headword: สมนฺต˚ = สมนฺตปาสาทิก. A tiny ring set high reads like นิคหิต, so draw it plain and coloured */
+const repMark = h => h.replace(/\u02da/g, '<span class="rep" title="˚ แทนคำตั้ง">˚</span>');
+const rich = (s, links = true) => { const h = repMark(exHtml(s).replace(/\n/g, '<br>')); return links ? seeLinks(h) : h; };
 /* "ดู อกต" in a Thai meaning: the word after ดู becomes a link to that word (only a Pali word that is in a dictionary) */
 const SEE_W = '[\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?:-\\s*[\u0e01-\u0e4e]+)?';
 const SEE = new RegExp(`(^|[\\s(;:,>])(ดู\\s+)(${SEE_W}(?:\\s*,\\s*${SEE_W})*)`, 'g');
@@ -711,7 +728,7 @@ function homeHtml(intro) {
     <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} หน้า ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
     ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><button type="button" data-sendfix="1">ส่งรายการ</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
-      ${fixes.map(f => `<div class="fx"><div><b>${esc(f.head)}</b> <span class="tag">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
+      ${fixes.map(f => `<div class="fxi"><div><b>${esc(f.head)}</b> <span class="tag">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
     <h2><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? '<button type="button" data-clear="bm">ลบทั้งหมด</button>' : ''}</h2>${bm}
     <p class="empty" style="margin-top:18px">แตะค้างที่คำศัพท์ (หรือคลิกขวาบนคอมพิวเตอร์) เพื่อคัดลอก · บุ๊กมาร์กและประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p></div>`;
 }
@@ -909,6 +926,12 @@ async function retBack() {
 }
 $('#retGo').onclick = () => { if (retInHist()) window.history.back(); else retBack(); };
 window.addEventListener('popstate', () => { if (retSkip) { retSkip = false; return; } if (!retInHist()) retBack(); });
+const TSRCH = '<button type="button" class="tsrch" aria-label="ค้นศัพท์" title="ค้นศัพท์"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button>';
+// the magnifier on a tool page: show the search leaf again; opening a tool page folds it away
+document.addEventListener('click', e => { if (!e.target.closest('.tsrch')) return; document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); });
+const foldLeaf = () => document.body.classList.remove('sopen');
+// the title goes to the home page from anywhere
+$('#goHome').onclick = () => { if (!dpd) return; retClear(); wsHide(); view = null; foldLeaf(); $('#q').value = ''; lastQ = ''; search(true); window.scrollTo({ top: 0 }); };
 function rootsTable() {
   wsHide(); view = { k: 'roots' }; setMode('fwd'); $('#conv').textContent = '';
   const groups = {};
@@ -925,14 +948,57 @@ function rootsTable() {
       `<button type="button" class="rv" data-root="${esc(x.rk)}"><span><b>${esc(x.th)}</b><span class="ro">${esc(x.rk)}</span></span><span class="how">${x.n} คำ</span>
         <span class="g">${x.m && x.m.th ? esc(x.m.th) : x.m ? '<span class="unc">มีเฉพาะความหมายเมื่อมีอุปสรรค</span>' : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'}${x.m && x.m.prefixed.length ? ` <span class="how">· ${x.m.prefixed.map(p => esc(p.pre.join('+')) + '+').join(' ')}</span>` : ''} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
   }).join('');
-  $('#out').innerHTML = `<h2>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></h2>
+  $('#out').innerHTML = `<h2 class="tp"><span>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></span>${TSRCH}</h2>
     <div class="rt-tools"><input id="rtq" type="search" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
     <label><input type="checkbox" id="rtu" ${rtUnsure ? 'checked' : ''}> เฉพาะที่ยังไม่มีความหมายไทย</label></div>
     <p class="empty">ความหมายไทยมาจากฐานข้อมูลธาตุของ Pali Dhatu App แสดงเฉพาะที่นิยามบาลีหรือคณะตรงกับ DPD แตะที่ธาตุเพื่อดูคำทั้งหมดที่มาจากธาตุนั้น</p>` + body;
   const q = $('#rtq'); q.addEventListener('input', () => { rtFilter = q.value; const pos = q.selectionStart; rootsTable(); const n = $('#rtq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   $('#rtu').addEventListener('change', e => { rtUnsure = e.target.checked; rootsTable(); });
 }
-$('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retLeave(); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
+/* ---------- ตารางแจก: type a word (any form), see the whole table of its headword ---------- */
+let ifQ = '', ifPick = 0, ifAll = false;
+const ifHits = r => { const by = new Map();      // one choice per table: ธมฺม has 15 meanings but one table
+  for (const h of dpd.lookup(r).hits) { if (h.how === 'sandhi' || !hasTable(h.i)) continue;
+    const k = [P.cleanLemma(dpd.get(h.i, 'lemma_1')), dpd.get(h.i, 'pattern'), dpd.get(h.i, 'stem')].join('|');
+    if (!by.has(k)) by.set(k, { ...h, all: [] }); by.get(k).all.push(h.i); }
+  return [...by.values()]; };
+const ifMeans = x => [...new Set(x.all.map(i => String(dpd.get(i, 'meaning')).split(/;\s*/)[0]))].join('; ');
+function inflOpen() {
+  wsHide(); view = { k: 'infl' }; setMode('fwd'); $('#conv').textContent = '';
+  $('#out').innerHTML = `<h2 class="tp"><span>ตารางแจกวิภัตติ / อาขยาต</span>${TSRCH}</h2>
+    <div class="rt-tools"><input id="ifq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ" value="${esc(ifQ)}"></div>
+    <p class="empty" style="margin:2px 0">พิมพ์ศัพท์ตั้งหรือรูปที่แจกแล้วก็ได้ (อักษรไทยมีพินทุ หรืออักษรโรมัน) รูปที่พิมพ์จะเน้นสีในตาราง ข้อมูลจาก DPD</p>
+    <div id="ifOut"></div>`;
+  const q = $('#ifq'); let tm;
+  q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ifQ = q.value; ifPick = 0; ifAll = false; inflShow(); }, 150); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') q.blur(); });
+  inflShow();
+}
+function inflShow() {
+  const box = $('#ifOut'); if (!box) return;
+  const raw = ifQ.trim();
+  if (!raw) { box.innerHTML = `<div class="hist hm-try"><span class="how">ลองดู</span>${['ปุริส', 'กญฺญา', 'จิตฺต', 'ราช', 'คจฺฉติ', 'อหํ'].map(w => `<button type="button" data-ifw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`; return; }
+  if (!tables) { box.innerHTML = '<p class="empty">กำลังโหลดตารางแจก…</p>'; return; }
+  const r = P.isThai(raw) ? P.thaiToRoman(raw) : raw.toLowerCase().replace(/ṁ/g, 'ṃ'), hs = ifHits(r);
+  if (!hs.length) { box.innerHTML = `<p class="empty">ไม่พบตารางแจกของ “${esc(raw)}” <span class="rom">(${esc(r)})</span> ใน DPD${dpd.lookup(r).hits.length ? ' (คำนี้เป็นศัพท์ที่ไม่แจก เช่น นิบาต อุปสรรค)' : ''}</p>`; return; }
+  if (ifPick >= hs.length) ifPick = 0;
+  const h = hs[ifPick], i = h.i, pos = dpd.get(i, 'pos'), l = dpd.get(i, 'lemma_1');
+  const v = dpd.verbCells(i, vForm(h)).length, hl = v ? vForm(h) : (h.form || r);
+  const where = analyse(i, hl);
+  box.innerHTML = (hs.length > 1 ? `<div class="if-ch" role="group" aria-label="เลือกศัพท์">${hs.map((x, k) => { if (!ifAll && k >= 6 && k !== ifPick) return ''; const p = dpd.get(x.i, 'pos');
+      const m = ifMeans(x); return `<button type="button" data-ifk="${k}" aria-pressed="${k === ifPick}"><b>${esc(P.romanToThai(P.cleanLemma(dpd.get(x.i, 'lemma_1'))))}</b> <span class="rom">${esc(P.cleanLemma(dpd.get(x.i, 'lemma_1')))}</span><small>${esc(POS_TH[p] || p)} · ${esc(m.length > 44 ? m.slice(0, 42) + '…' : m)}</small></button>`; }).join('')}${!ifAll && hs.length > 6 ? `<button type="button" data-ifall="1" class="how">อีก ${hs.length - 6} คำ…</button>` : ''}</div>` : '') +
+    `<div class="if-h">${esc(P.romanToThai(P.cleanLemma(l)))}<span class="ro">${esc(P.cleanLemma(l))}</span> <span class="pos">${esc(POS_TH[pos] || pos)}</span></div>
+    <p class="if-m">${esc(ifMeans(h))} <button type="button" class="lnk" data-s="${esc(P.cleanLemma(l))}">ดูความหมายเต็ม</button></p>` +
+    (where.length && hl !== P.cleanLemma(l) ? `<p class="how">${esc(P.romanToThai(hl))} = ${where.map(esc).join(' หรือ ')}</p>` : '') + tableHtml(i, hl);
+}
+$('#out').addEventListener('click', e => {
+  const k = e.target.closest('[data-ifk]'), w = e.target.closest('[data-ifw]');
+  if (e.target.closest('[data-ifall]')) { ifAll = true; inflShow(); }
+  else if (k) { ifPick = +k.dataset.ifk; inflShow(); }
+  else if (w) { ifQ = w.dataset.ifw; ifPick = 0; ifAll = false; const q = $('#ifq'); if (q) q.value = ifQ; inflShow(); }
+});
+$('#openInfl').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = ''; inflOpen(); window.scrollTo({ top: 0 }); if (!ifQ) $('#ifq').focus(); };
+$('#openRoots').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = ''; rootsTable(); window.scrollTo({ top: 0 }); };
 const rootThai = rk => '√' + P.romanToThai(rk.replace(/^√/, '').replace(/\s+\d+$/, ''));
 function rootChip(rk, thaiOnly) {
   rk = rk.trim();
@@ -943,11 +1009,12 @@ function rootChip(rk, thaiOnly) {
   return key || dpd.rootIds().has(rk) ? `<button type="button" class="wl" data-root="${esc(rk)}">${inner}</button>` : `<span class="wn">${inner}</span>`;
 }
 function rootView(rk) {
+  foldLeaf();
   wsHide(); view = { k: 'root', rk };
   const ids = dpd.rootIds().get(rk) || [], r = dpd.roots[rk] || dpd.roots[rk.replace(/\s+\d+$/, '')];
   $('#conv').textContent = '';
   const m = rootMeaningTh(rk, r && r[1]);
-  $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></h2>` + candHtml(rk) +
+  $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2 class="tp"><span>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></span>${TSRCH}</h2>` + candHtml(rk) +
     (m && m.prefixed.length ? `<p class="prelist"><span class="how">ความหมายเมื่อมีอุปสรรคนำหน้า (จากฐานข้อมูลธาตุไทย)</span><br>${preList(m)}</p>` : '') +
     ids.slice(0, 400).map(i => { const l = dpd.get(i, 'lemma_1'), c = P.cleanLemma(l);
       return `<button type="button" class="rv" data-s="${esc(c)}"><span><b>${esc(dpd.lemmaThai(i))}</b><span class="ro">${esc(l)}</span></span>
@@ -1048,7 +1115,7 @@ const fmt = (f, hl) => `<span class="f${hl ? ' hl' : ''}"><span class="tt">${esc
 function tableHtml(i, hl) {
   const m = tableModel(i); if (!m) return '';
   const likeTh = m.like ? dpd.wordThai(m.like) : '';
-  let html = `<p class="how">แจกอย่าง <b>${esc(likeTh || m.like || m.pat)}</b>${m.like ? ` <span class="rom">(${esc(m.like)})</span>` : ''} · ศัพท์ตั้ง <b class="fx">${esc(dpd.lemmaThai(i))}</b>${m.stem ? ` · แจกจากฐาน <span class="rom">${esc(m.stem)}-</span> + วิภัตติ` : ' · รูปเต็มของแต่ละช่อง'}</p>`;
+  let html = `<p class="how">${m.like === 'irreg' ? 'แจกพิเศษ ไม่ตามแบบ' : `แจกอย่าง <b>${esc(likeTh || m.like || m.pat)}</b>${m.like ? ` <span class="rom">(${esc(m.like)})</span>` : ''}`} · ศัพท์ตั้ง <b class="fx">${esc(dpd.lemmaThai(i))}</b>${m.stem ? ` · แจกจากฐาน <span class="rom">${esc(m.stem)}-</span> + วิภัตติ` : ' · รูปเต็มของแต่ละช่อง'}</p>`;
   for (const b of m.blocks) {
     const nums = b.nums.map(n => NUM_TH[n] || '');
     let body = '', lastG = null;
@@ -1199,7 +1266,7 @@ function rdLinesHtml(text, cls, acc, opt) {
 }
 function readerOpen() {
   view = { k: 'read' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
-  $('#out').innerHTML = `<h2>ตัวช่วยอ่าน</h2><p class="how" style="margin:0 0 8px">วางข้อความบาลี (อักษรไทยหรือโรมัน) แล้วแตะคำเพื่อดูความหมาย รูปแจกวิภัตติ หรือการแยกสนธิ/สมาส</p>
+  $('#out').innerHTML = `<h2 class="tp"><span>ตัวช่วยอ่าน</span>${TSRCH}</h2><p class="how" style="margin:0 0 8px">วางข้อความบาลี (อักษรไทยหรือโรมัน) แล้วแตะคำเพื่อดูความหมาย รูปแจกวิภัตติ หรือการแยกสนธิ/สมาส</p>
     <textarea id="rdIn" rows="5" spellcheck="false" autocapitalize="off" placeholder="วางข้อความบาลีที่นี่ เช่น คาถาธรรมบท พระสูตร หรือประโยคจากแบบเรียน">${esc(store.get('pali-read', ''))}</textarea>
     <div class="row"><button type="button" class="btn pri" id="rdGo">วิเคราะห์</button><button type="button" class="btn" id="rdSample">ตัวอย่าง</button><button type="button" class="btn" id="rdClear">ล้าง</button>
       <label class="rdro"><input type="checkbox" id="rdRo" ${rdRo ? 'checked' : ''}> แสดงโรมันใต้คำ</label></div>
@@ -1265,7 +1332,7 @@ function partEntries(p) {
 }
 const thaiHeads = p => dpd.headKeys(p.hits, p.form).filter(k => thaiEntries(k).length);
 function thaiPartHtml(p) {
-  const list = es => es.map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${seeLinks(esc(m.replace(/<[^>]+>/g, ' ').length > 150 ? m.replace(/<[^>]+>/g, ' ').slice(0, 148) + '…' : m.replace(/<[^>]+>/g, ' ')))}</div>`).join('');
+  const list = es => es.map(([src, w, m]) => `<div class="tl" style="--c:${SRC[src].color}"><span class="tag">${esc(SRC[src].short)}</span> <b>${esc(w)}</b> ${repMark(seeLinks(esc(m.replace(/<[^>]+>/g, ' ').length > 150 ? m.replace(/<[^>]+>/g, ' ').slice(0, 148) + '…' : m.replace(/<[^>]+>/g, ' '))))}</div>`).join('');
   const head = k => `<button type="button" class="wl tt" data-s="${esc(k)}">${esc(P.romanToThai(k))}</button> <span class="rom">${esc(k)}</span>`;
   const own = partEntries(p), hs = p.particle ? [] : thaiHeads(p), block = k => `<div class="thw">${head(k)}${list(thaiEntries(k))}</div>`;
   const fold = (ks, label) => ks.length ? `<details class="threl"><summary>${label}: ${ks.slice(0, 4).map(k => esc(P.romanToThai(k))).join(', ')}${ks.length > 4 ? ' …' : ''}</summary>${ks.map(block).join('')}</details>` : '';
@@ -1395,7 +1462,7 @@ function wsShow(n) {
 }
 function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); }
 $('#wsClose').onclick = wsHide;
-$('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
+$('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retClear(); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   const t = e.target.closest('.tk'); if (t) { wsShow(+t.dataset.tk); return; }
   if (e.target.id === 'rdGo') { readerRefresh(); return; }
@@ -1690,7 +1757,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]'
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
 function search(force) {
   qMark();   // code sets the field in many places, then searches
-  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
+  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   if (q === lastQ && !force) return; lastQ = q;
   const ins = P.inspect(q), qc = ins.clean;       // qc: what is searched, without punctuation, digits and zero-width characters
@@ -1774,7 +1841,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.24.1';
+$('#ver').textContent = 'เวอร์ชัน 1.25.0';
 }
 </script>
 </body>
