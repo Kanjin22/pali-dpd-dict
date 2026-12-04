@@ -35,7 +35,7 @@
   }
   // words of the list that the dictionary does not have (for the build to report)
   function check(list, dpd) {
-    const out = [], known = w => dpd.lookup(w).hits.some(h => h.how === 'exact' || h.how === 'inflect');
+    const out = [], known = w => dpd.lookup(w).hits.some(h => h.set || h.how === 'exact' || h.how === 'inflect');      // set: named by the teacher in this list
     const add = (form, w) => out.push({ line: list.lines.get(form), text: form, why: `ไม่พบ ${P.romanToThai(w)} (${w}) ในพจนานุกรม` });
     for (const form of Object.keys(list.splits)) for (const p of S.parse(list.splits[form])) if (!known(p)) add(form, p);
     for (const [form, e] of list.forms) { const w = e.to || form; if (e.to ? !dpd.lemma.has(w) : !known(w)) add(form, w); }

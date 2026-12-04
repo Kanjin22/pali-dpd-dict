@@ -1172,10 +1172,10 @@ function thaiPartHtml(p) {
   const own = partEntries(p), hs = p.particle ? [] : thaiHeads(p), block = k => `<div class="thw">${head(k)}${list(thaiEntries(k))}</div>`;
   const fold = (ks, label) => ks.length ? `<details class="threl"><summary>${label}: ${ks.slice(0, 4).map(k => esc(P.romanToThai(k))).join(', ')}${ks.length > 4 ? ' …' : ''}</summary>${ks.map(block).join('')}</details>` : '';
   const t = p.hits[0], of = h => dpd.headKeys([h], p.form).find(k => hs.includes(k));
-  // open: the headword of every choice; without a choice, the first one of a noun or an adjective, whose form entry is often short (ธมฺมํ)
+  // open: the headword of every choice; without a choice, the first one of a word that is declined (ธมฺมํ, อญฺญตโร, วุตฺโต), whose form entry is often short; not of finite verbs and indeclinables
   let first = [];
   if (p.open && p.open.length) first = [...new Set(p.open.map(of).filter(Boolean))];
-  else if (t && !p.particle && (p.picked || /^(masc|nt|fem|adj)$/.test(dpd.get(t.i, 'pos')))) first = [of(t)].filter(Boolean);
+  else if (t && !p.particle && (p.picked || /^(masc|nt|fem|adj|pron|card|ordin|pp|prp|ptp)$/.test(dpd.get(t.i, 'pos')))) first = [of(t)].filter(Boolean);
   const none = k => `<div class="thw">${head(k)} <span class="how">ไม่มีในพจนานุกรมไทย</span></div>`;
   if (p.picked && !first.length && hitLem(t) !== p.form) return (own.length ? `<div class="thw">${head(p.form)}${list(own)}</div>` : '') + none(hitLem(t)) + fold(hs, 'คำตั้งที่เกี่ยวข้อง');
   if (!own.length && !first.length) first = hs.slice(0, 3);
@@ -1628,7 +1628,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.18.0';
+$('#ver').textContent = 'เวอร์ชัน 1.19.0';
 }
 </script>
 </body>
