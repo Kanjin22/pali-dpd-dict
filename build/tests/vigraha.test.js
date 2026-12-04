@@ -50,3 +50,24 @@ test('รูปวิเคราะห์ that is not a compound: ปัจจ�
   assert.deepEqual(lab(t14.concat(t58), 'สามเณร', 'insan58'), ['เณร ปัจจัย · โคตตตัทธิต']);
   assert.equal(lab(data('general'), 'ทยาลุ ทยาลุก', 'general')[2], 'อาลุ ปัจจัย · พหุลตัทธิต');
 });
+test('รูปวิเคราะห์ of the Dhammapada dictionaries: a short meaning after it, or the กิตก์ meaning before it ("แปลว่า …"); "หรือ วิ." keeps the label', () => {
+  const g = vigs(t14.find(r => r[1] === 'สมาธิ')[2], 'insan14');
+  assert.deepEqual(g.map(x => [x.lab, x.pali, x.th]), [
+    ['อิ ปัจจัย · ภาวรูป · ภาวสาธนะ', 'สมาธานํ = สมาธิ', 'ความตั้งมั่น (ของจิต)'],
+    ['อิ ปัจจัย · ภาวรูป · ภาวสาธนะ', 'เอการมฺมเณ สุฏฺฐุ อาธานํ = สมาธิ', 'ความตั้งมั่นด้วยดีในอารมณ์เดียว (ของจิต)']]);
+  for (const rows of [t14, t58]) for (const r of rows) for (const x of vigs(r[2], 'insan14'))
+    assert.ok(!/^\S{1,4}$|[ฺํ]|ธาตุ|ปัจจัย/.test(x.th) || /ชื่อว่า/.test(x.th), r[1] + ': ' + x.th);
+});
+test('รูปวิเคราะห์ of the Dhammapada dictionaries: how the word is made, in a small line under it', () => {
+  const g = vigs(t14.find(r => r[1] === 'สมาธิ')[2], 'insan14');
+  assert.equal(g[0].note, 'สํ + อา บทหน้า + ธา ธาตุ ในความทรงไว้ + อิ ปัจจัย สระ อยู่หลัง, แปลงนิคคหิตเป็น ม, ลบ อา ที่ ธา ธาตุ');
+  assert.equal(g[1].note, '');      // written once, for the first
+  assert.ok(html.includes('.vig .vgn.open{-webkit-line-clamp:unset}'));
+});
+test('รูปวิเคราะห์: "… หรือ …" with no วิ. of its own is a second วิเคราะห์; the compound named where the entry begins labels it', () => {
+  const g = vigs(t14.concat(t58).find(r => r[1] === 'อเวจฺจปฺปสนฺน')[2], 'insan14');
+  assert.deepEqual(g.slice(0, 2).map(x => [x.lab, x.pali]), [
+    ['ฉัฏฐีตุลยาธิกรณพหุพพิหิสมาส', 'อเวจฺจํ ปสนฺนํ ยสฺส ตํ อเวจฺจปฺปสนฺนํ (กุลํ)'],
+    ['ฉัฏฐีตุลยาธิกรณพหุพพิหิสมาส', 'อจโล ปสาโท ยสฺส ตํ อเวจฺจปฺปสนฺนํ (กุลํ)']]);
+  assert.ok(g[1].th.startsWith('ความเลื่อมใส ของตระกูลใด'));
+});

@@ -213,7 +213,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vg-c{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--c,var(--leaf2));border-radius:10px;background:var(--card)}
 .vg-c .vgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:4px}.vg-c .vgh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}
 .vg-c .vig{margin:4px 0 0}
-.vig .vgt{display:block;padding-left:10px;font:400 15.5px/1.55 "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe)}.vig .vgn{display:block;font:400 13.5px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);padding-left:10px}.vg-c .vgm{font-size:15px;line-height:1.6;margin-bottom:2px}.th .sv .vig{margin-top:6px}
+.vig .vgt{display:block;padding-left:10px;font:400 15.5px/1.55 "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe)}.vig .vgn{display:block;font:400 13.5px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);padding-left:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.vig .vgn.open{-webkit-line-clamp:unset}.vg-c .vgm{font-size:15px;line-height:1.6;margin-bottom:2px}.th .sv .vig{margin-top:6px}
 .vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
@@ -410,6 +410,12 @@ const vgPali = t => { const c = vgCore(t); return !!c && VG_PALI.test(c) && !VG_
 const vgAbbr = t => /^[ก-๎]{1,6}\.$/.test(t);
 const VG_ITI = /(?:ี|า|ู|ํ|[เโ][ก-ฮ](?:ฺ[ก-ฮ])?)ติ$/;
 const VG_REL = /^(?:ยสฺส|ยสฺสา|ยสฺสํ|ยสฺมึ|ยสฺมา|เยสํ|ยาสํ|เยน|ยาย|เย|ยา|ยํ|โย|ยานิ|ยตฺถ|ยโต)$/, VG_DEM = /^(?:โส|สา|ตํ|เต|ตา|ตานิ|ตสฺส|ตสฺมึ|ตา)$/;
+/* how the word is made, as the Dhammapada dictionaries write it before วิ.: "มาจาก สํ + อา บทหน้า + ธา ธาตุ ในความทรงไว้ + อิ ปัจจัย … ได้รูปเป็น สมาธิ" */
+function vgParts(tk, i) {
+  let st = Math.max(0, i - 120); for (let k = i - 1; k >= st; k--) if (tk[k] === 'วิ.') { st = k + 1; break; }
+  let m = null; for (const x of tk.slice(st, i).join(' ').matchAll(/มาจาก\s+((?:(?!มาจาก).)+?)\s+ได้\s*รูป\s*เป็น/g)) m = x;
+  return m ? m[1].replace(/บท\s+หน้า/g, 'บทหน้า').replace(/(\S)\s+(?=[ฺ])/g, '$1').replace(/([^,+=\s])\s+(?=(?:แปลง|ลบ|ซ้อน|ทีฆะ|รัสสะ|วิการ|ลง)\S*\s)/g, '$1, ') : '';      // a comma before each step
+}
 /* a วิเคราะห์ that is not a compound: its ปัจจัย, รูป and สาธนะ (กิตก์) or its ปัจจัย and ตัทธิต, as the entry says them.
    The Dhammapada dictionaries write them before วิ. ("+ อ ปัจจัย … เป็นกัตตุรูป กัตตุสาธนะ", "ลง ตา ปัจจัย ในภาวตัทธิต");
    พจนานุกรมทั่วไป after it ("อาลุ ปัจ. พหุลตัท.") */
@@ -430,8 +436,9 @@ function vgKind(tk, i, j, src) {
 }
 function vigs(text, src) {
   const tk = String(text).replace(/<[^>]+>/g, ' ').replace(/([\u0e01-\u0e4e])-\s+(?=[\u0e01-\u0e4e])/g, '$1').split(/\s+/).filter(Boolean), out = [];
+  const alt = new Set();      // "… (กุลํ) หรือ อจโล ปสาโท ยสฺส ตํ …": a second วิเคราะห์ with no วิ. of its own
   for (let i = 0; i < tk.length; i++) {
-    if (tk[i] !== 'วิ.') continue;
+    if (tk[i] !== 'วิ.' && !alt.has(i)) continue;
     let j = i + 1; if (tk[j] === 'ว่า') j++;
     if (!tk[j] || vgAbbr(tk[j]) && (vgAbbr(tk[j + 1] || '') || !vgPali(tk[j + 1] || ''))) continue;      // วิ. บุพ. กัม. is a name of a compound, not วิเคราะห์
     const lab = []; for (let k = i - 1; k >= 0 && vgAbbr(tk[k]) && lab.length < 3; k--) lab.unshift(tk[k]);
@@ -459,13 +466,29 @@ function vigs(text, src) {
       const th = []; for (let k = i - lab.length - 1; k >= 0 && th.length <= 8 && !/[.)\]=]$/.test(tk[k]); k--) th.unshift(tk[k]);
       if (th.length <= 8 && th.some(x => VG_THAI.test(x))) thai = th.join(' ').replace(/^[(,;]+|[,;:]+$/g, '');
     } else {
-      const th = []; for (let k = j; k < tk.length && th.length < 40 && tk[k] !== 'วิ.' && !/^\[/.test(tk[k]) && !(vgAbbr(tk[k]) && tk[k + 1] === 'วิ.'); k++) { th.push(tk[k]); if (/\.$/.test(tk[k])) break; }
-      if (th[0] !== 'หรือ' && th.some(x => /ชื่อว่า/.test(x))) thai = th.join(' ').replace(/\s+(?:แจก\s*เหมือน|ในธรรมบท|ถ้า\s|คำว่า\s|เป็น\S*สมาส).*$/, '').replace(/[.,;]$/, '');      // not the notes after it
+      const th = []; for (let k = j; k < tk.length && th.length < 40 && tk[k] !== 'วิ.' && !/^\[/.test(tk[k]) && !(vgAbbr(tk[k]) && tk[k + 1] === 'วิ.'); k++) { th.push(tk[k]); if (/\.$/.test(tk[k]) && tk[k] !== 'ท.') break; }      // ท. is the plural mark inside the meaning
+      if (th.length > 1 && /^\S{1,4}\.$/.test(th[th.length - 1]) && th[th.length - 1] !== 'ท.') th.pop();      // the abbreviation that follows: ฉ. สัม. อิต.
+      const t = th.join(' ').replace(/\s+(?:แจก\s*เหมือน|ในธรรมบท|ถ้า\s|คำว่า\s|เป็น\S*สมาส|มาจาก\s|หรือ\s+วิ\.).*$/, '').replace(/[.,;]$/, '');      // not the notes after it
+      if (th[0] !== 'หรือ' && /ชื่อว่า/.test(t)) thai = t;
+      else if (t && !/[ฺํ]|ธาตุ|ปัจจัย|ลิงค์|วิภัตติ|บทหน้า/.test(t) && !vgPali(th[0]) && !/^(?:แจก|มาจาก|คำว่า|ลง\s|เป็น|หรือ|ได้รูป|แปลว่า|ถ้า|แต่|และ|ว่า$|เช่น|บางครั้ง|[(\[]|\S{1,4}\.)/.test(t) && !(th.length === 1 && /\.$/.test(th[0])) && t.split(' ').length <= 14) thai = t;      // a short meaning: "ความตั้งมั่นด้วยดีในอารมณ์เดียว (ของจิต)"
+      if (!thai) {      // the กิตก์ meaning written before: "… ได้รูปเป็น สมาธิ แปลว่า ความตั้งมั่น (ของจิต) เป็นภาวรูป ภาวสาธนะ วิ. ว่า"
+        let st = Math.max(0, i - 60); for (let k = i - 1; k >= st; k--) if (tk[k] === 'วิ.') { st = k + 1; break; }
+        let m = null; for (const x of tk.slice(st, i).join(' ').matchAll(/แปลว่า\s+((?:(?!แปลว่า).)+?)\s+เป็น\S*รูป/g)) m = x;
+        const mt = m && m[1].replace(/\s+(?:แจก\s*เหมือน|\[).*$/, '');
+        if (mt && mt.split(' ').length <= 14 && !/[ฺํ]|ธาตุ|ปัจจัย/.test(mt)) thai = mt;
+      }
     }
     let name = '';      // no label, but the name written out just before: "เป็น สหบุพพบทพหุพพิหิสมาส วิ. ว่า"
     if (lab.length < 2 && src !== 'general') { const m = tk.slice(Math.max(0, i - 4), i).join(' ').match(/เป็น\s*((?:(?!เป็น)\S)*(?:\s(?:(?!เป็น)\S)*?)?สมาส)$/); if (m) name = m[1].replace(/\s+/g, ''); }
     if (lab.length < 2 && !name) name = vgKind(tk, i, j, src);
-    if (p.filter(x => x !== '=').length >= 2) out.push({ lab: lab.length >= 2 ? lab.join(' ') : name, pali: p.join(' ').replace(/[.,;]$/, ''), th: thai });
+    if (lab.length < 2 && !name && (tk[i - 1] === 'หรือ' || alt.has(i)) && out.length) name = out[out.length - 1].lab;
+    if (lab.length < 2 && !name && src !== 'general') {      // the compound named further back, where the entry begins: "ว. … เป็นฉัฏฐีตุลยาธิกรณพหุพพิหิสมาส นปุ. แจก …"
+      let st = 0; for (let k = i - 1; k >= 0; k--) if (tk[k] === 'วิ.') { st = k + 1; break; }
+      const m = tk.slice(st, i).join(' ').match(/เป็น\s*((?:(?!เป็น|สมาส)\S){2,}(?:\s(?:(?!เป็น|สมาส)\S)+){0,2}\s?สมาส)(?=\s|$)/);
+      if (m && /ยสฺส|ยสฺสา|เยสํ|=|\sจ\s/.test(p.join(' '))) name = m[1].replace(/\s+/g, '');
+    }      // "… หรือ วิ. ว่า …": another วิเคราะห์ of the same kind
+    if (tk[j] === 'หรือ' && vgPali(tk[j + 1] || '') && !vgAbbr(tk[j + 1] || '') && tk[j + 1] !== 'วิ.') alt.add(j);
+    if (p.filter(x => x !== '=').length >= 2) out.push({ lab: lab.length >= 2 ? lab.join(' ') : name, pali: p.join(' ').replace(/[.,;]$/, ''), th: thai, note: src === 'general' ? '' : vgParts(tk, i) });
   }
   return out;
 }
@@ -1139,6 +1162,7 @@ function vigShow() {
     `<li><button type="button" class="wl" data-vgw="${esc(x.head)}">${esc(x.head)}</button>${vigLi(x.g).replace(/^<li>|<\/li>$/g, '')}</li>`).join('')}</ol>`;
   box.innerHTML = html || `<p class="empty">ไม่พบรูปวิเคราะห์ของ “${esc(raw)}”${hits.length ? ` <button type="button" class="lnk" data-s="${esc(P.cleanLemma(dpd.get(hits[0].i, 'lemma_1')))}">ดูความหมาย</button>` : ''}</p>`;
 }
+document.addEventListener('click', e => { const n = e.target.closest('.vgn'); if (n) n.classList.toggle('open'); });      // a long note: two lines, tap for all
 $('#out').addEventListener('click', e => {
   const w = e.target.closest('[data-vgw]'); if (!w) return;
   vgQ = w.dataset.vgw; const q = $('#vgq'); if (q) q.value = vgQ; vigShow(); window.scrollTo({ top: 0 });
@@ -1988,7 +2012,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.27.0';
+$('#ver').textContent = 'เวอร์ชัน 1.27.1';
 }
 </script>
 </body>
