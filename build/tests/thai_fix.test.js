@@ -20,3 +20,12 @@ test('the built file has them', () => {
   for (const h of ['รสตณฺหา ๒', 'มหานที ๑', 'กลิ ๒', 'วสฺสาวาสิก ๒', 'ลาภตณฺหา', 'มหากวี']) assert.ok(find(h), h);
   assert.ok(!th58.some(r => / [๑-๙] (น|ว|ก|นิ|อ|ส)\./.test(r[2])), 'no numbered entry left inside another');
 });
+test('font codes in the source become real Thai letters, so the word can be found', () => {
+  const { unfont } = require('../thai_fix.js');
+  assert.strictEqual(unfont('มหาเสฏฺฐ'), 'มหาเสฏฺฐี');
+  assert.strictEqual(unfont('ปติฏา'), 'ปติฏฺฐา');
+  const th14 = require('../../data/th-insan14.json');
+  assert.ok(th14.some(r => r[1] === 'มหาเสฏฺฐี' && r[0] === 'mahāseṭṭhī'));
+  for (const id of ['insan14', 'insan58', 'bhumibalo', 'jina', 'general', 'reverse'])
+    assert.ok(!/[-]/.test(JSON.stringify(require(`../../data/th-${id}.json`))), id);
+});

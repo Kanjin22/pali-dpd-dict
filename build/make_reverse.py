@@ -13,6 +13,7 @@ for x in d:
     if key in seen: continue
     seen.add(key); out.append([s,x['pali'],x.get('pos',''),g])
 s=json.dumps(out,ensure_ascii=False,separators=(',',':'))
+s=''.join('ฐิีึื่้๊๋์่้๊๋์ญั ํ็่้๊๋์ฺุู'.replace(' ','')[ord(c)-0xf700] if 0xf700<=ord(c)<=0xf71a else c for c in s)   # font codes to Thai letters, as in build/thai_fix.js
 open(__import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)),'..','data')+'/th-reverse.json','w').write(s)
 print(len(out), round(len(s)/1e6,1),'MB')
 for r in out[:3]: print(r)

@@ -8,15 +8,23 @@ const fixHead = k => { for (let was = ''; was !== k;) { was = k; k = joinOnce(k)
 const joinOnce = k => k.replace(/([^\s()=+\[\],]+) +([^\s()=+\[\],]+)/g, (m, a, b) =>
   /^[ะ-ฺๅ็-๎]/.test(b) || JOIN.has(a + ' ' + b) ? a + b : m);
 const FIX = new Set(['insan14', 'insan58']);
+// Thai letters that the source keeps as font codes (U+F700-F71A) instead of real letters: มหาเสฏฺฐ\uf702 is มหาเสฏฺฐี.
+// They show as blanks and make a word impossible to find. This is the standard map of those codes, for every dictionary.
+const PUA = ['ฐ', 'ิ', 'ี', 'ึ', 'ื', '่', '้', '๊', '๋', '์', '่', '้', '๊', '๋', '์', 'ญ', 'ั', 'ํ', '็', '่', '้', '๊', '๋', '์', 'ุ', 'ู', 'ฺ'];
+const unfont = s => String(s).replace(/[\uf700-\uf71a]/g, c => PUA[c.charCodeAt(0) - 0xf700]);
 const norm = k => k.replace(/\(.*?\)/g, ' ').split(/\s+และ\s+|,|\//).map(s => s.replace(/[\d๐-๙\-\*\s.]+$/, '').replace(/^[\-\*\s]+/, '').trim()).filter(Boolean);   // as in make_thai.js
 const keysOf = k => [...new Set(norm(k).map(x => P.thaiToRoman(x).toLowerCase()).filter(x => x && !/[฀-๿]/.test(x)))];
 // Numbered headwords that the source joined to the end of the entry before them: "... อ. รส รสตณฺหา ๑ น., อิต. รสตัณหา ..."
 // A Thai word, a Thai number and a word class (น. ว. ก. นิ. อ. ส.) start a new entry.
 const START = /\s([\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?: [\u0e30-\u0e3a\u0e45\u0e47-\u0e4e][\u0e01-\u0e4e]*)* [๑-๙]) (?=(?:น|ว|ก|นิ|อ|ส|สัพ)\.)/g;      // a word may itself hold a stray space before a vowel sign
 function fixRows(id, rows) {
-  if (!FIX.has(id)) return { rows, joined: 0, split: 0, spaced: 0 };
-  const out = []; let joined = 0, split = 0, spaced = 0;
+  const out = []; let joined = 0, split = 0, spaced = 0, fonts = 0;
   for (const r of rows) {
+    if (/[\uf700-\uf71a]/.test(r[1] + r[2])) {
+      fonts++; r[2] = unfont(r[2]);
+      if (r[1] !== unfont(r[1])) { r[1] = unfont(r[1]); const k = keysOf(r[1]); if (k.length) r[0] = k.join('|'); }
+    }
+    if (!FIX.has(id)) { out.push(r); continue; }
     const k = fixHead(r[1]);
     if (k !== r[1] && keysOf(k).length) { r[0] = keysOf(k).join('|'); r[1] = k; joined++; }
     const t = String(r[2]).replace(/([\u0e01-\u0e4e]) +(?=[\u0e30-\u0e3a\u0e45\u0e47-\u0e4e])/g, '$1');      // คว ามทะยาน: a space before a vowel sign is never right
@@ -29,14 +37,17 @@ function fixRows(id, rows) {
       if (keys.length) { out.push([keys.join('|'), head, text]); split++; } else out[out.length - 1][2] += ' ' + m[0].trim() + ' ' + text;
     });
   }
-  return { rows: out, joined, split, spaced };
+  return { rows: out, joined, split, spaced, fonts };
 }
-module.exports = { fixHead, fixRows, FIX };
+module.exports = { fixHead, fixRows, unfont, FIX };
 
 if (require.main === module) {
-  for (const id of FIX) {
-    const f = path.join(__dirname, '..', 'data', `th-${id}.json`), r = fixRows(id, JSON.parse(fs.readFileSync(f, 'utf8')));
+  const D = path.join(__dirname, '..', 'data');
+  for (const id of ['insan14', 'insan58', 'bhumibalo', 'jina', 'general']) {
+    const f = path.join(D, `th-${id}.json`), r = fixRows(id, JSON.parse(fs.readFileSync(f, 'utf8')));
     fs.writeFileSync(f, JSON.stringify(r.rows));
-    console.log(`${id}: ${r.rows.length} entries, ${r.joined} headwords joined, ${r.split} entries split off, ${r.spaced} meanings with stray spaces`);
+    console.log(`${id}: ${r.rows.length} entries, ${r.fonts} with font codes, ${r.joined} headwords joined, ${r.split} entries split off, ${r.spaced} meanings with stray spaces`);
   }
+  const rv = path.join(D, 'th-reverse.json'), t = fs.readFileSync(rv, 'utf8');      // Thai -> Pali search: the same letters
+  fs.writeFileSync(rv, unfont(t)); console.log('th-reverse:', (t.match(/[\uf700-\uf71a]/g) || []).length, 'font codes');
 }
