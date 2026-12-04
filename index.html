@@ -214,6 +214,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vg-c .vgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:4px}.vg-c .vgh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}
 .vg-c .vig{margin:4px 0 0}
 .vig .vgt{display:block;padding-left:10px;font:400 15.5px/1.55 "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe)}.vig .vgn{display:block;font:400 13.5px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);padding-left:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.vig .vgn.open{-webkit-line-clamp:unset}.vg-c .vgm{font-size:15px;line-height:1.6;margin-bottom:2px}.th .sv .vig{margin-top:6px}
+.th .ab{line-height:1.65}.th .ab .abl{margin-top:4px}.th .ab .abg{margin:4px 0 6px;padding:6px 10px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:0 8px 8px 0;font-size:15px}.ab .abv{font-weight:600;color:var(--robe)}.ab .abt{margin-top:4px}.ab .abf{margin-top:4px;font-size:13.5px;color:var(--mute)}
 .vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
@@ -388,6 +389,7 @@ const SOURCES = [
   { id: 'bhumibalo', label: 'พจนานุกรมฉบับภูมิพโลภิกขุ', short: 'ภูมิพโล', color: '#7d3c98', mb: 11.1 },
   { id: 'jina', label: 'ปทานุกรมชินกาลมาลินี', short: 'ชินกาลมาลินี', color: '#5b2c83', mb: 2.2 },
   { id: 'savi', label: 'ศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์ ทองดี สุรเตโช)', short: 'ศัพท์วิเคราะห์', color: '#1f6f78', mb: 2.9 },
+  { id: 'abh', label: 'อภิธานัปปทีปิกานิสสยะ (แปลยกศัพท์)', short: 'อภิธานัปปทีปิกา', color: '#8a6d1d', mb: 1.2 },
   { id: 'user', label: 'ไฟล์ที่นำเข้าเอง', short: 'นำเข้าเอง', color: '#5a2d0c', mb: 0 }
 ];
 const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
@@ -503,6 +505,23 @@ const svHtml = m => { const ls = String(m).split('\n'), gs = svVigs(m), rest = l
 /* the meaning lines; each ไวพจน์ that is in a dictionary is a button: data-w searches it, data-vgw opens its วิเคราะห์ */
 const svMean = (ls, at) => ls.map(l => !l.startsWith('ไวพจน์: ') ? rich(l) : '<span class="how">ไวพจน์</span> ' + l.slice(8).split(/\s+/).filter(Boolean).map(w =>
   w !== 'ฯเปฯ' && (thai.has(keyOf(w)) || dpd && dpd.lookup(keyOf(w)).hits.length) ? `<button type="button" class="see" data-${at}="${esc(w)}">${esc(w)}</button>` : esc(w)).join(' ')).join('<br>');
+/* อภิธานัปปทีปิกา: build/make_abh.js writes "<meaning> (คาถา N)[: gloss]", "ไวพจน์: …", the book's notes, "อเนกัตถ N อย่าง (คาถา N)" and its senses.
+   "คาถา N" is a button: it opens that gāthā (verse, แปลยกศัพท์, footnotes) under the line, from data/abh-gatha.json */
+const AB_G = /^(.*?) ?\(คาถา ([๐-๙]+)\)(.*)$/;
+const abHtml = m => String(m).split('\n').map(l => { const x = l.match(AB_G);
+  return x ? `<div class="abl"><b>${esc(x[1])}</b> <button type="button" class="see" data-abg="${esc(x[2])}">คาถา ${esc(x[2])}</button>${esc(x[3])}</div>` : `<div>${svMean([l], 'w')}</div>`; }).join('');
+let abGatha = null;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-abg]'); if (!b) return;
+  const line = b.closest('.abl'), open = line.nextElementSibling && line.nextElementSibling.classList.contains('abg');
+  if (open) { line.nextElementSibling.remove(); return; }
+  const n = +b.dataset.abg.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)), box = document.createElement('div');
+  box.className = 'abg'; box.textContent = 'กำลังโหลดคาถา…'; line.after(box);
+  try { abGatha = abGatha || await fetchJSON('data/abh-gatha.json'); } catch (err) { box.textContent = 'โหลดคาถาไม่สำเร็จ'; return; }
+  const g = abGatha[n - 1]; if (!g) { box.remove(); return; }
+  const lines = t => t ? t.split('\n').map(esc).join('<br>') : '';
+  box.innerHTML = `<div class="abv">${lines(g[1])}</div>${g[2] ? `<div class="abt">${lines(g[2])}</div>` : ''}${g[3] ? `<div class="abf">${lines(g[3])}</div>` : ''}<div class="abf">คาถาที่ ${b.dataset.abg} · หน้า ${String(g[0]).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])}</div>`;
+});
 const seeLinks = h => h.replace(SEE, (m, pre, d, list) => pre + d + list.replace(new RegExp(SEE_W, 'g'), w => {
   const c = w.replace(/-\s*/g, ''); return seeWord(c) ? `<button type="button" class="see" data-w="${esc(c)}">${w}</button>` : w; }));
 
@@ -865,9 +884,9 @@ function thaiBlock(keys) {
   const head = `<h2>พจนานุกรมบาลี–ไทย <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
   if (!items.length) return head + `<p class="empty">${loaded.size ? 'ไม่พบคำนี้ในพจนานุกรมไทย' : 'กำลังโหลดพจนานุกรมไทย…'}</p>`;
   return head + items.slice(0, 30).map(([src, w, m]) => {
-    const S = SRC[src], long = m.length > 420 && src !== 'savi';
+    const S = SRC[src], long = m.length > 420 && src !== 'savi' && src !== 'abh';
     return `<div class="th" style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
-      ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
+      ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : src === 'abh' ? `<div class="ab">${abHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
   }).join('');
 }
 
@@ -2012,7 +2031,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.27.1';
+$('#ver').textContent = 'เวอร์ชัน 1.28.0';
 }
 </script>
 </body>
