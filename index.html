@@ -1137,8 +1137,9 @@ function thaiParts(info, eff) {
   const look = f => ({ form: f, hits: dpd.lookup(f).hits });
   if (!info.hits.length) return info.split ? info.split.parts.map(look) : [look(eff)];
   const hs = pickedHits(info).filter(h => h.set || !info.hits[0].set), t = hs[0];
-  if (t.how !== 'sandhi') return [{ form: info.fix || eff, hits: hs }];
-  return [{ form: t.form, hits: hs.filter(h => h.how !== 'sandhi' || h.form === t.form) }, { ...look(t.part), particle: true }];
+  const open = altOpen(info), picked = altPick.has(info.form);
+  if (t.how !== 'sandhi') return [{ form: info.fix || eff, hits: hs, open, picked }];
+  return [{ form: t.form, hits: hs.filter(h => h.how !== 'sandhi' || h.form === t.form || open.includes(h)), open, picked }, { ...look(t.part), particle: true }];
 }
 function thaiEntries(key) {                   // the entries of one key, in the order of the dictionaries
   const order = SOURCES.map(s => s.id); return (thai.get(key) || []).filter(e => !off.has(e[0])).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]));
@@ -1153,12 +1154,17 @@ function thaiPartHtml(p) {
   const head = k => `<button type="button" class="wl tt" data-s="${esc(k)}">${esc(P.romanToThai(k))}</button> <span class="rom">${esc(k)}</span>`;
   const own = partEntries(p), hs = p.particle ? [] : thaiHeads(p), block = k => `<div class="thw">${head(k)}${list(thaiEntries(k))}</div>`;
   const fold = (ks, label) => ks.length ? `<details class="threl"><summary>${label}: ${ks.slice(0, 4).map(k => esc(P.romanToThai(k))).join(', ')}${ks.length > 4 ? ' …' : ''}</summary>${ks.map(block).join('')}</details>` : '';
-  if (own.length) {                           // a noun or an adjective keeps its headword open: the entry of one form is often short (ธมฺมํ)
-    const t = p.hits[0], n = t && /^(masc|nt|fem|adj)$/.test(dpd.get(t.i, 'pos')) && dpd.headKeys([t], p.form).includes(hs[0]) ? 1 : 0;
-    return `<div class="thw">${head(p.form)}${list(own)}</div>${hs.slice(0, n).map(block).join('')}${fold(hs.slice(n), n ? 'คำตั้งอื่น' : 'คำตั้งที่เกี่ยวข้อง')}`;
-  }
-  if (hs.length) return hs.slice(0, 3).map(block).join('') + fold(hs.slice(3), 'คำตั้งอื่น');
-  return `<div class="thw">${head(p.form)} <span class="how">ไม่มีในพจนานุกรมไทย</span></div>`;
+  const t = p.hits[0], of = h => dpd.headKeys([h], p.form).find(k => hs.includes(k));
+  // open: the headword of every choice; without a choice, the first one of a noun or an adjective, whose form entry is often short (ธมฺมํ)
+  let first = [];
+  if (p.open && p.open.length) first = [...new Set(p.open.map(of).filter(Boolean))];
+  else if (t && !p.particle && (p.picked || /^(masc|nt|fem|adj)$/.test(dpd.get(t.i, 'pos')))) first = [of(t)].filter(Boolean);
+  const none = k => `<div class="thw">${head(k)} <span class="how">ไม่มีในพจนานุกรมไทย</span></div>`;
+  if (p.picked && !first.length && hitLem(t) !== p.form) return (own.length ? `<div class="thw">${head(p.form)}${list(own)}</div>` : '') + none(hitLem(t)) + fold(hs, 'คำตั้งที่เกี่ยวข้อง');
+  if (!own.length && !first.length) first = hs.slice(0, 3);
+  if (!own.length && !first.length) return none(p.form);
+  const rest = hs.filter(k => !first.includes(k));
+  return (own.length ? `<div class="thw">${head(p.form)}${list(own)}</div>` : '') + first.map(block).join('') + fold(rest, first.length ? 'คำตั้งอื่น' : 'คำตั้งที่เกี่ยวข้อง');
 }
 const thaiSection = (info, eff) => `<section class="sec secth"><h4>พจนานุกรมบาลี–ไทย</h4>${thaiParts(info, eff).map(thaiPartHtml).join('')}</section>`;
 const dpdSection = html => `<section class="sec secdpd"><h4>DPD</h4>${html}</section>`;
@@ -1175,14 +1181,20 @@ function pickedHits(info) {
   const jp = joinPick.get(info.form), j = jp && joinsOf(info).find(x => x.form === jp);
   if (j) return [j.hit, ...info.hits.filter(h => h.i !== j.hit.i)];
   const p = altPick.get(info.form); if (!p) return info.hits;
-  const a = info.hits.filter(h => hitLem(h) === p); return a.length ? [...a, ...info.hits.filter(h => hitLem(h) !== p)] : info.hits;
+  const a = info.hits.filter(h => hitLem(h) === p); return a.length ? a : info.hits;      // a picked headword stands alone
 }
-function altHtml(info, eff) {
+// the headwords that a word may come from, one reading each ([] when there is no choice, or the teacher chose)
+function altHits(info) {
+  if (!info.hits.length || info.hits[0].set) return [];
   const by = new Map(); for (const h of info.hits) if (!by.has(hitLem(h)) && (h === info.hits[0] || !dpd.isFormEntry(h.i))) by.set(hitLem(h), h);
-  if (by.size < 2 || info.hits[0].set) return '';
-  const cur = hitLem(pickedHits(info)[0]);
-  return `<div class="alts"><span class="how">อาจมาจาก</span>${[...by].slice(0, 6).map(([l, h]) => {
-    const cell = h.how === 'inflect' || h.how === 'sandhi' ? analyse(h.i, h.form)[0] || '' : '';
+  return by.size < 2 ? [] : [...by.values()];
+}
+const altOpen = info => altPick.has(info.form) ? [] : altHits(info);      // shown side by side until one is picked
+function altHtml(info) {
+  const as = altHits(info); if (!as.length) return '';
+  const cur = altPick.get(info.form);
+  return `<div class="alts"><span class="how">อาจมาจาก</span>${as.map(h => {
+    const l = hitLem(h), cell = h.how === 'inflect' || h.how === 'sandhi' ? analyse(h.i, h.form)[0] || '' : '';
     return `<button type="button" class="spc alt${l === cur ? ' on' : ''}" aria-pressed="${l === cur}" data-alt="${esc(l)}" data-altf="${esc(info.form)}"><span class="tt">${esc(dpd.lemmaThai(h.i))}</span><span class="ro">${esc(cell || l)}</span></button>`;
   }).join('')}</div>`;
 }
@@ -1201,7 +1213,8 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-alt]'); if (!b) return;
-  altPick.set(b.dataset.altf, b.dataset.alt); joinPick.delete(b.dataset.altf);
+  if (altPick.get(b.dataset.altf) === b.dataset.alt) altPick.delete(b.dataset.altf);      // a second tap shows all again
+  else { altPick.set(b.dataset.altf, b.dataset.alt); joinPick.delete(b.dataset.altf); }
   if (view && view.k === 'book') bkRenderList();
   if (wsN !== null && !$('#wsheet').hidden) wsShow(wsN);
 });
@@ -1211,13 +1224,14 @@ function wsShow(n) {
   const typoLine = info.typo ? `<p class="how typo">เล่มพิมพ์ “${esc(P.romanToThai(form))}” (${esc(form)}) · <span class="bk-b ok">${typoTag(info.typo.src)}</span> เป็น “${esc(P.romanToThai(eff))}” (${esc(eff)})</p>` : '';
   if (info.hits.length) {
     const hs = pickedHits(info).filter(h => h.set || !info.hits[0].set);
-    html = joinHtml(info, hs[0]) + thaiSection(info, eff) + dpdSection(altHtml(info, eff) + hs.slice(0, 3).map(h => {
+    const open = altOpen(info), shown = open.length ? open : hs.slice(0, 3);
+    html = joinHtml(info, hs[0]) + altHtml(info) + thaiSection(info, eff) + dpdSection(shown.map(h => {
       const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : h.how === 'sandhi' ? analyse(h.i, h.form) : [];
       return `<div class="wc"><div class="hw"><span class="tt big">${esc(hitHead(h, eff))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
         ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c ? `<span class="how">${h.how === 'sandhi' ? `${esc(P.romanToThai(h.form))} (${esc(h.form)})` : `${esc(P.romanToThai(eff))} (${esc(eff)})`}${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
         <div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
-    }).join('') + (hs.length > 3 ? `<p class="how">ยังมีอีก ${hs.length - 3} รายการ</p>` : ''));
+    }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : ''));
   } else if (info.split) {
     html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
       ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`)}`;
@@ -1227,7 +1241,7 @@ function wsShow(n) {
       <button type="button" class="wl" data-w="${esc(eff)}">ลองค้นด้วยตนเอง →</button></div>`)}`;
   }
   wsN = n; wsForm = eff; wsPrinted = form;
-  $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); $('#wsheet').hidden = false;
+  $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); $('#wsheet').hidden = false; $('#wsheet').scrollTop = 0;      // the choices are at the top
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
   document.querySelectorAll(`.tk[data-tk="${n}"]`).forEach(b => b.classList.add('sel'));
 }
@@ -1423,6 +1437,7 @@ function bkApplyFit() {
 }
 let bkFitT; window.addEventListener('resize', () => { clearTimeout(bkFitT); bkFitT = setTimeout(bkApplyFit, 150); });
 const bkIsKnown = r => r.keys.length > 0 && r.keys.every(k => bkKnown.has(k));
+const short = m => m.length > 110 ? m.slice(0, 108) + '…' : m;
 const bkGloss = w => { const p = { form: w, hits: dpd.lookup(w).hits }, t = thaiFirst(p), h = p.hits[0]; return t ? (t.length > 45 ? t.slice(0, 43) + '…' : t) : h ? dpd.get(h.i, 'meaning').split(';')[0] : '–'; };
 const bkFold = (f, line, full) => `<details class="bk-d" data-f="${esc(f)}"${bkWide || bkOpenRows.has(f) ? ' open' : ''}><summary><span class="sm">${esc(line)}</span><em><span class="c">ดู</span><span class="o">ย่อ</span></em></summary>${full}</details>`;
 function bkRowHtml(r) {
@@ -1436,7 +1451,7 @@ function bkRowHtml(r) {
   const h = hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w">${joinHtml(info, h)}<div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
-    ${bkFold(f, thaiFirst(thaiParts(info, info.typo ? info.typo.to : f)[0]) || mean, thaiSection(info, info.typo ? info.typo.to : f) + dpdSection(`${altHtml(info, info.typo ? info.typo.to : f)}<div lang="en" class="bk-m">${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}${info.hits.length > 1 ? ` <span class="how">+${info.hits.length - 1} ความหมายอื่น</span>` : ''}</div>`))}</li>`;
+    ${bkFold(f, thaiFirst(thaiParts(info, info.typo ? info.typo.to : f)[0]) || mean, altHtml(info) + thaiSection(info, info.typo ? info.typo.to : f) + dpdSection(altOpen(info).length ? altOpen(info).map(x => `<div lang="en" class="bk-m"><b>${esc(dpd.lemmaThai(x.i))}</b> ${esc(short(dpd.get(x.i, 'meaning')))}</div>`).join('') : `<div lang="en" class="bk-m">${esc(short(mean))}${hits.length > 1 ? ` <span class="how">+${hits.length - 1} ความหมายอื่น</span>` : ''}</div>`))}</li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
@@ -1595,7 +1610,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.15.0';
+$('#ver').textContent = 'เวอร์ชัน 1.16.0';
 }
 </script>
 </body>
