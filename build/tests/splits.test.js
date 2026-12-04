@@ -12,6 +12,19 @@ test('parse rejects junk', () => {
   for (const bad of ['', '   ', '+', 'a', 'a +', 'a + w', 'a + <img onerror=x>', 'a + b1', 'a+'.repeat(16) + 'b', 'a'.repeat(500), null, undefined, 42])
     assert.strictEqual(S.parse(bad), null, JSON.stringify(bad));
 });
+test('marks: - joins words (sandhi), + joins compound members; none written gives null', () => {
+  assert.deepStrictEqual(S.parse('อุปตฺถมฺภน + อาทิ + มตฺตํ - เอว'), ['upatthambhana', 'ādi', 'mattaṃ', 'eva']);
+  assert.deepStrictEqual(S.marks('อุปตฺถมฺภน + อาทิ + มตฺตํ - เอว'), ['+', '+', '-']);
+  assert.deepStrictEqual(S.marks('kiṃ-nāma – etaṃ'), ['-', '-']);
+  assert.strictEqual(S.marks('a + b'), null);
+  assert.strictEqual(S.join(['a', 'b', 'c'], ['+', '-']), 'a + b - c');
+  const { st, saved } = mk({ 'abc': 'a + b - c' });
+  assert.deepStrictEqual(st.get('abc'), { parts: ['a', 'b', 'c'], seps: ['+', '-'], src: 'mine' });
+  st.setMine('deva', ['d', 'e'], ['-']);
+  assert.strictEqual(saved.at(-1).deva, 'd - e');
+  st.setMine('devo', ['d', 'e'], ['-', '+']);          // marks that do not fit the pieces are dropped
+  assert.strictEqual(st.get('devo').seps, null);
+});
 test('join and norm', () => {
   assert.strictEqual(S.join(['a', 'sambudhaṃ']), 'a + sambudhaṃ');
   assert.strictEqual(S.norm("Asambudhaṁ'"), 'asambudhaṃ');
@@ -22,7 +35,7 @@ const mk = (loaded, saveFn) => { const saved = []; const st = S.create({ load: (
 test('mine: set, get, save, clear', () => {
   const { st, saved } = mk({});
   st.setMine('asambudhaṃ', ['a', 'sambudhaṃ']);
-  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], src: 'mine' });
+  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], seps: null, src: 'mine' });
   assert.strictEqual(st.hasMine('asambudhaṃ'), true); assert.strictEqual(st.size(), 1);
   assert.deepStrictEqual(saved.at(-1), { 'asambudhaṃ': 'a + sambudhaṃ' });
   st.clearMine('asambudhaṃ');
@@ -36,7 +49,7 @@ test('keys are normalised', () => {
 test('teacher entries, mine wins', () => {
   const { st } = mk({});
   st.setTeacher({ 'asambudhaṃ': 'a + sambudhaṃ' });
-  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], src: 'teacher' });
+  assert.deepStrictEqual(st.get('asambudhaṃ'), { parts: ['a', 'sambudhaṃ'], seps: ['+'], src: 'teacher' });
   st.setMine('asambudhaṃ', ['asaṃ', 'budhaṃ']);
   assert.strictEqual(st.get('asambudhaṃ').src, 'mine');
   st.clearMine('asambudhaṃ'); assert.strictEqual(st.get('asambudhaṃ').src, 'teacher');

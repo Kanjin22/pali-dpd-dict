@@ -26,13 +26,25 @@
     const fixed = spells && spells.get(form), to = fixed && normForm(fixed.to);
     if (fixed && to !== form) return { ...analyse(dpd, decon, to, splits), form, typo: { to, src: fixed.src } };
     const mine = splits && splits.get(form);
-    if (mine) return { form, hits: [], split: { parts: mine.parts, src: mine.src, w: -2 }, fix: '' };
+    if (mine) return { form, hits: [], split: { parts: mine.parts, seps: mine.seps || null, src: mine.src, w: -2 }, fix: '' };
     let hits = dpd.lookup(form).hits, fix = '';
     if (!hits.length && decon && decon.spell[form]) { const h2 = dpd.lookup(decon.spell[form]).hits; if (h2.length) { hits = h2; fix = decon.spell[form]; } }
     const r = { form, hits, split: null, fix };
-    if (!hits.length && decon) { const s = decon.split(form); if (s.length) r.split = s[0]; }
+    if (!hits.length && decon) {
+      const s = decon.split(form);
+      if (s.length) {   // an automatic cut is read in two levels: words joined by sandhi (-), then compound members (+)
+        const t = s[0].src === 'auto' && decon.twoLevel ? decon.twoLevel(form, s[0].parts) : null;
+        r.split = t ? { ...s[0], parts: t.parts, seps: t.seps } : s[0];
+      }
+    }
     else if (hits.length && hits.every(h => h.how === 'fold') && decon && form.length > 5) { const s = decon.split(form); if (s.length && s[0].src === 'manual') r.split = s[0]; }
     return r;
+  }
+  // the marks between the pieces of a split: the ones written with it, else the splitter's guess ('-' sandhi, '+' compound)
+  function seps(decon, split) {
+    if (!split) return [];
+    if (split.seps && split.seps.length === split.parts.length - 1) return split.seps;
+    return decon && decon.marks ? decon.marks(split.parts) : split.parts.slice(1).map(() => '+');
   }
   function lemmaKeys(dpd, info) {
     const key = h => P.cleanLemma(dpd.get(h.i, 'lemma_1'));
@@ -143,6 +155,6 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // old iPhones lack Object.hasOwn
   const thaiNum = n => String(n).replace(/\d/g, d => TH_DIGITS[d]);
 
-  const api = { RD_TOKEN, toRoman, forms, analyse, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
+  const api = { RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);

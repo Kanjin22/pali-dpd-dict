@@ -48,10 +48,10 @@ test('data/words.txt has no bad line and every word in it is found', () => {
   assert.deepEqual(w.errors, []); assert.deepEqual(W.check(w, deps.dpd), []);
 });
 test('the book lists and the index follow the splits in words.txt', () => {
-  assert.deepEqual(deps.splits.get('asambudhaṃ').parts, ['a', 'sambudhaṃ']);
+  assert.deepEqual(deps.splits.get('asambudhaṃ').parts, ['na', 'sambudhaṃ']);
 });
 test('a part of a split may be a spelling the list itself names (สารีปุตฺต, DPD สาริปุตฺต)', () => {
   const { dpd, words } = require('../build_books.js').loadDeps(), h = dpd.lookup('สารีปุตฺต').hits[0];
   assert.equal(dpd.get(h.i, 'lemma_1'), 'sāriputta'); assert.ok(h.fixed);
-  assert.equal(words.splits['sārīputtattheropi'], 'sārīputta + thero + pi');
+  assert.equal(words.splits['sārīputtattheropi'], 'sārīputta + thero - pi');
 });

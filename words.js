@@ -1,6 +1,6 @@
 /* The teacher's own word list (data/words.txt): words for which the automatic reading is not used. Pure logic, no DOM.
    Shared by the app (browser global PaliWords), the book build and the tests (Node). One line per word, Thai or Roman:
-     form = a + b          split like this
+     form = a + b - c      split like this: '+' between the members of a compound, '-' between words joined by sandhi
      form = form           kept as printed; "form = form (head)" names the headword that gives the meaning
      form = head           shown and looked up as that headword */
 (function (root) {
@@ -18,9 +18,9 @@
       const m = t.match(/^([^=→]+)[=→]([^=→]+)$/), form = m && word(m[1]);
       if (!form) return bad('อ่านบรรทัดนี้ไม่ได้');
       let split = '', entry = null;
-      if (/[+＋]/.test(m[2])) {
+      if (/[+＋\-–]/.test(m[2])) {
         const parts = S.parse(m[2].trim()); if (!parts) return bad('ส่วนที่แยกใช้ไม่ได้');
-        split = S.join(parts);
+        split = S.join(parts, S.marks(m[2]));
       } else {
         const r = m[2].trim().match(/^([^()]+?)\s*(?:\(([^()]+)\))?$/), to = r && word(r[1]), head = r && r[2] ? word(r[2]) : '';
         if (!to || (r[2] && !head)) return bad('คำทางขวาใช้ไม่ได้');

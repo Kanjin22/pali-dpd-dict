@@ -164,6 +164,11 @@ table.inf .f.hl{background:color-mix(in srgb,var(--saff) 24%,transparent);border
 .dcc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dcp{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .dcp .tt{font:500 18px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.dcp .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
+.pada{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:100%;padding:3px 5px;border:2px solid var(--leaf2);border-radius:12px;background:var(--card)}
+.sep.d{color:var(--saff);font-weight:700;font-size:1.15em}
+.gram{font-size:14px;color:var(--robe);background:color-mix(in srgb,var(--leaf) 45%,transparent);padding:1px 8px;border-radius:8px}
+.spm{font:inherit;min-width:36px;min-height:36px;border-radius:8px;border:1px dashed var(--line);background:var(--bg);color:var(--mute);cursor:pointer;font-size:18px;line-height:1}.spm.d{color:var(--saff);font-weight:700}
+.spw{color:var(--saff);font-size:14.5px;margin:4px 0}
 ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}ul.gl li{padding:6px 0;border-top:1px solid var(--line)}ul.gl ul.gl{margin-left:10px}
 #rdIn{width:100%;font:500 19px/1.7 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
 .rdro{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}.rdro input{width:20px;height:20px;accent-color:var(--robe)}
@@ -1041,16 +1046,40 @@ function glossLi(form, k, parts, th) {   // used as a .map callback over the pie
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''} ${typeof th === 'string' && th ? th : ''}<span lang="en"${typeof th === 'string' && th ? ' class="small"' : ''}>${esc(mean.length > 110 ? mean.slice(0, 108) + '…' : mean)}</span>
     ${h.how === 'inflect' ? `<span class="how">· ${esc(cellsLine(h.i, form, k, parts))}</span>` : ''}</li>`;
 }
-function splitChips(parts) {
-  return parts.map(p => `<button type="button" class="dcp" data-w="${esc(p)}"><span class="tt">${esc(P.romanToThai(p))}</span><span class="ro">${esc(p)}</span></button>`).join('<span class="sep">+</span>');
+// a split as the reader sees it: '+' joins the members of a compound (one word, in a frame), '-' joins words (sandhi)
+const sepsOf = (parts, seps) => PaliBook.seps(decon, { parts, seps });
+const typedSeps = text => { const parts = PaliSplits.parse(text); return parts ? PaliSplits.marks(text) || parts.slice(1).map(() => '+') : null; };   // what a reader typed is taken as written
+function padas(parts, seps) {          // [[k, ...]]: the pieces of each word, by index
+  const out = [[0]]; seps = sepsOf(parts, seps);
+  for (let k = 1; k < parts.length; k++) seps[k - 1] === '-' ? out.push([k]) : out[out.length - 1].push(k);
+  return out;
+}
+function splitChips(parts, seps) {
+  const chip = p => `<button type="button" class="dcp" data-w="${esc(p)}"><span class="tt">${esc(P.romanToThai(p))}</span><span class="ro">${esc(p)}</span></button>`;
+  return padas(parts, seps).map(ks => ks.length > 1 ? `<span class="pada">${ks.map(k => chip(parts[k])).join('<span class="sep">+</span>')}</span>` : chip(parts[ks[0]])).join('<span class="sep d">-</span>');
+}
+// the meaning of each piece; the members of a compound under one line that says the case of the whole word (its last member's)
+function splitGloss(parts, seps) {
+  return padas(parts, seps).map(ks => {
+    if (ks.length === 1) return glossLi(parts[ks[0]]);
+    const ws = ks.map(k => parts[k]), last = ws[ws.length - 1], h = dpd.lookup(last).hits[0];
+    const gram = h && h.how === 'inflect' ? ' · ' + cellsLine(h.i, last) : '';
+    return `<li><span class="gram">บทสมาส${esc(gram)}</span><ul class="gl">${ws.map(glossLi).join('')}</ul></li>`;
+  }).join('');
+}
+// the marks a reader typed that do not fit the pieces: a '+' after a word that has its ending, a '-' after a bare stem
+function markWarn(parts, seps) {
+  if (!decon || !seps) return [];
+  const guess = decon.marks(parts), th = p => P.romanToThai(p);
+  return seps.map((m, k) => m === guess[k] ? '' : m === '+' ? `${th(parts[k])} มีวิภัตติแล้ว หรือเป็นนิบาต/อาขยาต น่าจะใช้ - (สนธิ)` : `${th(parts[k])} ยังเป็นศัพท์เดิม ไม่มีวิภัตติ น่าจะใช้ + (สมาส)`).filter(Boolean);
 }
 function deconHtml(roman) {
   if (!decon || roman.length < 4 || /[^a-zāīūṃṅñṭḍṇḷ'’]/i.test(roman)) return '';
   const sp = decon.split(roman); if (!sp.length) return '';
   const sel = SPL.get(roman), J = PaliSplits.join;
-  const card = (s, k) => { const same = sel && J(sel.parts) === J(s.parts), tag = same ? sel.src : s.src; return `<div class="dcs${k ? ' alt' : ''}"><div class="dcc">${splitChips(s.parts)}${tag === 'auto' ? '' : `<span class="pos" title="${tag === 'manual' ? 'ผู้รู้ตรวจแล้ว ใน DPD' : ''}">${splitTag(tag)}</span>`}</div>
-      ${k === 0 ? `<ul class="gl">${s.parts.map(glossLi).join('')}</ul>` : `<details><summary>ดูความหมายแต่ละส่วน</summary><ul class="gl">${s.parts.map(glossLi).join('')}</ul></details>`}
-      ${same ? '' : `<button type="button" class="spc" data-form="${esc(roman)}" data-parts="${esc(J(s.parts))}">ใช้การแยกนี้</button>`}</div>`; };
+  const card = (s, k) => { const same = sel && sel.parts.join() === s.parts.join(), tag = same ? sel.src : s.src; return `<div class="dcs${k ? ' alt' : ''}"><div class="dcc">${splitChips(s.parts)}${tag === 'auto' ? '' : `<span class="pos" title="${tag === 'manual' ? 'ผู้รู้ตรวจแล้ว ใน DPD' : ''}">${splitTag(tag)}</span>`}</div>
+      ${k === 0 ? `<ul class="gl">${splitGloss(s.parts)}</ul>` : `<details><summary>ดูความหมายแต่ละส่วน</summary><ul class="gl">${splitGloss(s.parts)}</ul></details>`}
+      ${same ? '' : `<button type="button" class="spc" data-form="${esc(roman)}" data-parts="${esc(J(s.parts, sepsOf(s.parts)))}">ใช้การแยกนี้</button>`}</div>`; };
   return `<h2>แยกสนธิ / สมาส <small>ไม่พบ “${esc(roman)}” ตรงตัวใน DPD จึงลองแยกเป็นศัพท์ที่รู้จัก</small></h2>${sp.slice(0, 4).map(card).join('')}
     <p class="how">แยกด้วยกฎสนธิและรายการศัพท์ของ DPD อาจมีหลายวิธี เรียงจากที่น่าจะถูกที่สุด · ลำดับแรกควรตรวจเทียบกับบริบทเสมอ</p>`;
 }
@@ -1120,7 +1149,7 @@ function readerRefresh() {
   out.innerHTML = `<div class="rdtext" translate="no">${lines}</div>${note}
     <p class="how">${nOk + nSplit + nNo} คำ · <span class="lg ok">พบใน DPD ${nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${nSplit}</span> · <span class="lg no">ไม่พบ ${nNo}</span></p>
     <details class="part"><summary>สรุปศัพท์ทั้งหมด (${gl.length} คำ)</summary><ul class="gl">${gl.map(info => info.hits.length ? glossLi(info.form)
-      : info.split ? `<li>${splitChips(info.split.parts)}<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul></li>` : glossLi(info.form)).join('')}</ul>
+      : info.split ? `<li>${splitChips(info.split.parts, info.split.seps)}<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul></li>` : glossLi(info.form)).join('')}</ul>
       <button type="button" class="btn" id="rdCopy">คัดลอกสรุปศัพท์</button></details>`;
 }
 function rdGlossText() {
@@ -1134,13 +1163,14 @@ function rdGlossText() {
 }
 // the editor under every word in the sheet: pick one of the splitter's candidates, or type a split
 function splitEditor(form, info) {
-  const J = PaliSplits.join, thaiJoin = parts => parts.map(p => P.romanToThai(p)).join(' + ');
-  const cur = info.split ? J(info.split.parts) : '', cands = decon ? decon.split(form).slice(0, 4) : [];
-  const chips = cands.map(c => `<button type="button" class="spc${J(c.parts) === cur ? ' on' : ''}" data-parts="${esc(J(c.parts))}"><span class="tt">${esc(thaiJoin(c.parts))}</span><span class="ro">${esc(J(c.parts))}</span></button>`).join('');
+  const J = PaliSplits.join, thaiJoin = (parts, seps) => J(parts.map(p => P.romanToThai(p)), sepsOf(parts, seps));
+  const cur = info.split ? info.split.parts.join() : '', cands = decon ? decon.split(form).slice(0, 4) : [];
+  const chips = cands.map(c => { const sp = sepsOf(c.parts); return `<button type="button" class="spc${c.parts.join() === cur ? ' on' : ''}" data-parts="${esc(J(c.parts, sp))}"><span class="tt">${esc(thaiJoin(c.parts, sp))}</span><span class="ro">${esc(J(c.parts, sp))}</span></button>`; }).join('');
   return `<details class="spl"${info.hits.length ? '' : ' open'}><summary>แก้การแยกคำ</summary>
     ${chips ? `<p class="how spn">${PaliSplits.note(info, cands.length)}</p><div class="spcs">${chips}</div>` : ''}
-    <input id="spIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ส่วนที่แยก คั่นด้วย +" placeholder="พิมพ์ส่วนที่แยก คั่นด้วย + เช่น อ + สมฺพุธํ" value="${esc(info.split ? thaiJoin(info.split.parts) : P.romanToThai(form))}">
-    <ul class="gl" id="spPrev"></ul>
+    <input id="spIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ส่วนที่แยก: + คั่นศัพท์ในสมาส, - คั่นบทที่ต่อสนธิ" placeholder="เช่น อาคมน + เวลา - อิติ" value="${esc(info.split ? thaiJoin(info.split.parts, info.split.seps) : P.romanToThai(form))}">
+    <p class="how">ใช้ <b>+</b> คั่นศัพท์ในสมาส (ศัพท์ข้างหน้ายังไม่มีวิภัตติ เช่น อาคมน + เวลา) และ <b>-</b> คั่นบทที่ต่อสนธิกัน (บทข้างหน้ามีวิภัตติแล้ว หรือเป็นนิบาต อาขยาต เช่น มตฺตํ - เอว) แตะเครื่องหมายด้านล่างเพื่อสลับ + กับ - ได้ ถ้าเครื่องหมายน่าจะผิด แอปจะเตือน</p>
+    <div id="spPrev"></div>
     <div class="row"><button type="button" class="btn pri" id="spSave">ใช้การแยกนี้</button>${SPL.hasMine(form) ? '<button type="button" class="btn" id="spReset">ล้างที่แยกเอง</button>' : ''}${SPL.size() ? '<button type="button" class="btn" id="spCopy">คัดลอกที่แยกไว้ทั้งหมด</button>' : ''}</div>
   </details>`;
 }
@@ -1251,15 +1281,15 @@ function wsShow(n) {
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : ''));
   } else if (info.split) {
-    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
-      ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`)}`;
+    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
+      ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}`;
   } else {
     html = `${thaiSection(info, eff)}${dpdSection(`<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
       <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
       <button type="button" class="wl" data-w="${esc(eff)}">ลองค้นด้วยตนเอง →</button></div>`)}`;
   }
   wsN = n; wsForm = eff; wsPrinted = form;
-  $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); $('#wsheet').hidden = false; $('#wsheet').scrollTop = 0;      // the choices are at the top
+  $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); spPreview(); $('#wsheet').hidden = false; $('#wsheet').scrollTop = 0;      // the choices are at the top
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
   document.querySelectorAll(`.tk[data-tk="${n}"]`).forEach(b => b.classList.add('sel'));
 }
@@ -1292,29 +1322,40 @@ function splitsChanged() {
   if (n !== null && !$('#wsheet').hidden) wsShow(n);
   window.scrollTo({ top: y });
 }
-function splitSave(form, parts) {
-  if (!SPL.setMine(form, parts)) { toast('บันทึกการแยกของคำนี้ไม่ได้'); return false; }
+function splitSave(form, text) {       // text: the split as typed, 'a + b - c'
+  const parts = PaliSplits.parse(text);
+  if (!parts || !SPL.setMine(form, parts, typedSeps(text))) { toast('บันทึกการแยกของคำนี้ไม่ได้'); return false; }
   return true;
 }
-const SPLIT_HINT = 'พิมพ์ส่วนที่แยกคั่นด้วย + อย่างน้อย ๒ ส่วน เช่น อ + สมฺพุธํ';
+const SPLIT_HINT = 'พิมพ์ส่วนที่แยกอย่างน้อย ๒ ส่วน คั่นด้วย + หรือ - เช่น อาคมน + เวลา - อิติ';
 $('#wsheet').addEventListener('click', e => {
   const c = e.target.closest('button.spc');
-  if (c && wsForm !== null) { const parts = PaliSplits.parse(c.dataset.parts); if (parts && splitSave(wsForm, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); } return; }
+  if (c && wsForm !== null) { if (splitSave(wsForm, c.dataset.parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); } return; }
+  const m = e.target.closest('button.spm');
+  if (m) {   // flip one mark in the typed split: + <-> -
+    const inp = $('#spIn'), parts = PaliSplits.parse(inp.value); if (!parts) return;
+    const seps = typedSeps(inp.value), k = +m.dataset.k; seps[k] = seps[k] === '-' ? '+' : '-';
+    inp.value = PaliSplits.join(parts.map(p => P.romanToThai(p)), seps); spPreview(); return;
+  }
   const id = e.target.id;
   if (id === 'spSave') spSubmit();
   else if (id === 'spReset') { SPL.clearMine(wsForm); splitsChanged(); toast('ล้างการแยกที่จดไว้แล้ว'); }
   else if (id === 'spCopy') copyText(SPL.exportText(), 'การแยกที่จดไว้');
 });
 function spSubmit() {
-  const parts = PaliSplits.parse($('#spIn').value);
-  if (!parts) { toast(SPLIT_HINT); return; }
-  if (splitSave(wsForm, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); }
+  const text = $('#spIn').value;
+  if (!PaliSplits.parse(text)) { toast(SPLIT_HINT); return; }
+  if (splitSave(wsForm, text)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); }
 }
-$('#wsheet').addEventListener('input', e => {
-  if (e.target.id !== 'spIn') return;
-  const parts = PaliSplits.parse(e.target.value);
-  $('#spPrev').innerHTML = parts ? parts.map(glossLi).join('') : '';
-});
+// under the box: the pieces with a mark between each to flip, a word on marks that look wrong, and the meanings
+function spPreview() {
+  const text = $('#spIn').value, parts = PaliSplits.parse(text), out = $('#spPrev'); if (!out) return;
+  if (!parts) { out.innerHTML = ''; return; }
+  const seps = typedSeps(text);
+  const row = parts.map((p, k) => (k ? `<button type="button" class="spm${seps[k - 1] === '-' ? ' d' : ''}" data-k="${k - 1}" aria-label="สลับเครื่องหมาย">${seps[k - 1]}</button>` : '') + `<span class="fx">${esc(P.romanToThai(p))}</span>`).join(' ');
+  out.innerHTML = `<div class="dcc">${row}</div>${markWarn(parts, seps).map(w => `<p class="spw">⚠ ${esc(w)}</p>`).join('')}<ul class="gl">${splitGloss(parts, seps)}</ul>`;
+}
+$('#wsheet').addEventListener('input', e => { if (e.target.id === 'spIn') spPreview(); });
 $('#wsheet').addEventListener('keydown', e => { if (e.target.id === 'spIn' && e.key === 'Enter') { e.preventDefault(); spSubmit(); } });
 // the editor for a printed typo: the word that was meant, its meaning as a preview, save / clear / copy
 const SPELL_HINT = 'พิมพ์คำบาลีคำเดียว ไม่มีช่องว่าง เช่น มหาการุณิกสฺส';
@@ -1352,8 +1393,7 @@ $('#wsheet').addEventListener('keydown', e => { if (e.target.id === 'scIn' && e.
 // the same choice from a candidate card on the search page
 $('#out').addEventListener('click', e => {
   const c = e.target.closest('button.spc[data-form]'); if (!c) return;
-  const parts = PaliSplits.parse(c.dataset.parts);
-  if (parts && splitSave(c.dataset.form, parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว ใช้ในตัวช่วยอ่านและหน้าหนังสือ'); }
+  if (splitSave(c.dataset.form, c.dataset.parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว ใช้ในตัวช่วยอ่านและหน้าหนังสือ'); }
 });
 
 /* ---------- set books (หนังสือ): the printed pages of the set books, with a word list for each page ---------- */
@@ -1464,8 +1504,8 @@ function bkRowHtml(r) {
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
   const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
-  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
-    ${bkFold(f, info.split.parts.map(bkGloss).join(' + '), thaiSection(info, f) + dpdSection(`<ul class="gl">${info.split.parts.map(glossLi).join('')}</ul>`))}</li>`;
+  if (r.kind === 'cp') return `<li class="bk-w"><div class="dcc">${splitChips(info.split.parts, info.split.seps)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span>${ty}${nw}${known}</div>
+    ${bkFold(f, info.split.parts.map((p, k) => (k ? ` ${sepsOf(info.split.parts, info.split.seps)[k - 1]} ` : '') + bkGloss(p)).join(''), thaiSection(info, f) + dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`))}</li>`;
   const h = hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w">${joinHtml(info, h)}<div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
@@ -1628,7 +1668,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.20.0';
+$('#ver').textContent = 'เวอร์ชัน 1.21.0';
 }
 </script>
 </body>
