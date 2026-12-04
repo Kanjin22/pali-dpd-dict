@@ -337,6 +337,22 @@
       for (const h of hits) for (const k of this.thaiKeys(h, form)) if (k !== form && k !== h.form) out.add(k);
       return [...out];
     }
+    // The headwords that a word may come from, one reading each. An entry that is only a form of another one among them (sabbe of sabba)
+    // gives way to it; indeclinables (kevalaṃ, tasmā) stay. -> { choices, forms: [{h, base}] } where forms are the entries that gave way
+    choices(hits) {
+      const lem = i => cleanLemma(this.rows[i][0]), by = new Map(), forms = [];
+      hits.forEach((h, k) => { const l = lem(h.i); if (!by.has(l) && (k === 0 || !this.isFormEntry(h.i))) by.set(l, h); });
+      const ind = l => hits.some(h => lem(h.i) === l && this.get(h.i, 'pos') === 'ind');
+      let order = [...by.keys()];
+      for (const [l, h] of by) {
+        if (!this.isFormEntry(h.i) || ind(l)) continue;
+        const m = this.get(h.i, 'grammar').match(/\bof ([^\s,;]+)/), base = m ? cleanLemma(m[1]) : '';
+        if (!base || base === l || !order.includes(base)) continue;
+        forms.push({ h, base });
+        order = order.filter(x => x !== base).map(x => x === l ? base : x);      // the headword takes the place of its form (satthā: satthar)
+      }
+      return { choices: order.map(l => by.get(l)), forms };
+    }
     // words.txt: put the headword that the teacher chose first (set); fixed = shown as printed
     applyForm(roman, hits) {
       const e = this.forms.get(roman); if (!e) return;

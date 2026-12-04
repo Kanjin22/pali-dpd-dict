@@ -1180,16 +1180,15 @@ const joinsOf = info => info.joins ||= (info.fix ? [] : dpd.lookup(info.typo ? i
 function pickedHits(info) {
   const jp = joinPick.get(info.form), j = jp && joinsOf(info).find(x => x.form === jp);
   if (j) return [j.hit, ...info.hits.filter(h => h.i !== j.hit.i)];
-  const p = altPick.get(info.form); if (!p) return info.hits;
-  const a = info.hits.filter(h => hitLem(h) === p); return a.length ? a : info.hits;      // a picked headword stands alone
+  const p = altPick.get(info.form), { choices, forms } = choicesOf(info);
+  if (!p) return forms.length ? [choices[0], ...altForms(info), ...info.hits.filter(h => h !== choices[0] && !altForms(info).includes(h))] : info.hits;
+  const a = [...info.hits.filter(h => hitLem(h) === p), ...forms.filter(x => x.base === p).map(x => x.h)]; return a.length ? a : info.hits;      // a picked headword stands alone
 }
 // the headwords that a word may come from, one reading each ([] when there is no choice, or the teacher chose)
-function altHits(info) {
-  if (!info.hits.length || info.hits[0].set) return [];
-  const by = new Map(); for (const h of info.hits) if (!by.has(hitLem(h)) && (h === info.hits[0] || !dpd.isFormEntry(h.i))) by.set(hitLem(h), h);
-  return by.size < 2 ? [] : [...by.values()];
-}
-const altOpen = info => altPick.has(info.form) ? [] : altHits(info);      // shown side by side until one is picked
+const choicesOf = info => info.choices ||= info.hits.length && !info.hits[0].set ? dpd.choices(info.hits) : { choices: [], forms: [] };
+const altHits = info => { const c = choicesOf(info).choices; return c.length < 2 ? [] : c; };
+const altForms = info => choicesOf(info).forms.map(x => x.h);             // sabbe, when sabba is there: not a choice, but its DPD entry is shown
+const altOpen = info => { if (altPick.has(info.form) || joinPick.has(info.form)) return []; const c = choicesOf(info); return c.choices.length > 1 || c.forms.length ? c.choices : []; };      // shown side by side until one is picked
 function altHtml(info) {
   const as = altHits(info); if (!as.length) return '';
   const cur = altPick.get(info.form);
@@ -1224,7 +1223,7 @@ function wsShow(n) {
   const typoLine = info.typo ? `<p class="how typo">เล่มพิมพ์ “${esc(P.romanToThai(form))}” (${esc(form)}) · <span class="bk-b ok">${typoTag(info.typo.src)}</span> เป็น “${esc(P.romanToThai(eff))}” (${esc(eff)})</p>` : '';
   if (info.hits.length) {
     const hs = pickedHits(info).filter(h => h.set || !info.hits[0].set);
-    const open = altOpen(info), shown = open.length ? open : hs.slice(0, 3);
+    const open = altOpen(info), shown = open.length ? [...open, ...altForms(info)] : hs.slice(0, 3);
     html = joinHtml(info, hs[0]) + altHtml(info) + thaiSection(info, eff) + dpdSection(shown.map(h => {
       const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : h.how === 'sandhi' ? analyse(h.i, h.form) : [];
       return `<div class="wc"><div class="hw"><span class="tt big">${esc(hitHead(h, eff))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
@@ -1442,7 +1441,7 @@ const bkGloss = w => { const p = { form: w, hits: dpd.lookup(w).hits }, t = thai
 const bkFold = (f, line, full) => `<details class="bk-d" data-f="${esc(f)}"${bkWide || bkOpenRows.has(f) ? ' open' : ''}><summary><span class="sm">${esc(line)}</span><em><span class="c">ดู</span><span class="o">ย่อ</span></em></summary>${full}</details>`;
 function bkRowHtml(r) {
   const { info } = r, f = info.form, hits = pickedHits(info);
-  if (r.kind === 'ok' && hits !== info.hits) r = { ...r, keys: [hitLem(hits[0])] };   // the picked headword is the one marked as known
+  if (r.kind === 'ok' && (altPick.has(f) || joinPick.has(f))) r = { ...r, keys: [hitLem(hits[0])] };   // the picked headword is the one marked as known
   if (r.kind === 'no') return `<li class="bk-w"><span class="fx">${esc(P.romanToThai(f))}</span> <span class="rom">${esc(f)}</span> <span class="bk-b no">ไม่พบ</span> <span class="how">ไม่พบใน DPD และแยกสนธิไม่ได้</span></li>`;
   const known = r.keys.length ? `<button type="button" class="bk-known" data-lem="${esc(r.keys.join('|'))}" aria-pressed="${bkIsKnown(r)}">รู้แล้ว</button>` : '', nw = r.isNew ? '<span class="bk-b new">ใหม่ในเล่ม</span>' : '';
   const ty = info.typo ? `<span class="bk-b ok">${typoTag(info.typo.src)}</span>` : '';
@@ -1451,7 +1450,7 @@ function bkRowHtml(r) {
   const h = hits[0], l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), mean = dpd.get(h.i, 'meaning');
   return `<li class="bk-w">${joinHtml(info, h)}<div class="hw"><button type="button" class="wl tt" data-s="${esc(c)}">${esc(hitHead(h, info.typo ? info.typo.to : f))}</button><span class="rom">${f !== c ? esc(f) + ' ← ' : ''}${esc(l)}</span>
     ${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}${ty}${nw}${known}</div>
-    ${bkFold(f, thaiFirst(thaiParts(info, info.typo ? info.typo.to : f)[0]) || mean, altHtml(info) + thaiSection(info, info.typo ? info.typo.to : f) + dpdSection(altOpen(info).length ? altOpen(info).map(x => `<div lang="en" class="bk-m"><b>${esc(dpd.lemmaThai(x.i))}</b> ${esc(short(dpd.get(x.i, 'meaning')))}</div>`).join('') : `<div lang="en" class="bk-m">${esc(short(mean))}${hits.length > 1 ? ` <span class="how">+${hits.length - 1} ความหมายอื่น</span>` : ''}</div>`))}</li>`;
+    ${bkFold(f, thaiFirst(thaiParts(info, info.typo ? info.typo.to : f)[0]) || mean, altHtml(info) + thaiSection(info, info.typo ? info.typo.to : f) + dpdSection(altOpen(info).length ? [...altOpen(info), ...altForms(info)].map(x => `<div lang="en" class="bk-m"><b>${esc(dpd.lemmaThai(x.i))}</b> ${esc(short(dpd.get(x.i, 'meaning')))}</div>`).join('') : `<div lang="en" class="bk-m">${esc(short(mean))}${hits.length > 1 ? ` <span class="how">+${hits.length - 1} ความหมายอื่น</span>` : ''}</div>`))}</li>`;
 }
 function bkRenderList() {
   const el = $('#bkList'); if (!el || !BK.cur) return;
@@ -1610,7 +1609,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.16.0';
+$('#ver').textContent = 'เวอร์ชัน 1.16.1';
 }
 </script>
 </body>
