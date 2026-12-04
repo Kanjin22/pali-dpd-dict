@@ -22,6 +22,8 @@ const keysOf = k => [...new Set(norm(k).map(x => P.thaiToRoman(x).toLowerCase())
 // Numbered headwords that the source joined to the end of the entry before them: "... อ. รส รสตณฺหา ๑ น., อิต. รสตัณหา ..."
 // A Thai word, a Thai number and a word class (น. ว. ก. นิ. อ. ส.) start a new entry.
 const START = /\s([\u0e01-\u0e2e\u0e40-\u0e44][\u0e01-\u0e4e]*(?: [\u0e30-\u0e3a\u0e45\u0e47-\u0e4e][\u0e01-\u0e4e]*)* [๑-๙]) (?=(?:น|ว|ก|นิ|อ|ส|สัพ)\.)/g;      // a word may itself hold a stray space before a vowel sign
+// Headwords misspelt in the source, checked against the entry's own explanation: "ศัพท์หลัง ก สกัด" makes ทยาลุ + ก = ทยาลุก
+const TYPO = { general: { 'ทยาลุ พยาลุก': 'ทยาลุ ทยาลุก' } };
 function fixRows(id, rows) {
   const out = []; let joined = 0, split = 0, spaced = 0, fonts = 0;
   for (const r of rows) {
@@ -30,6 +32,9 @@ function fixRows(id, rows) {
       fonts++; r[2] = unfont(r[2]);
       if (r[1] !== unfont(r[1])) { r[1] = unfont(r[1]); const k = keysOf(r[1]); if (k.length) r[0] = k.join('|'); }
     }
+    if (TYPO[id] && TYPO[id][r[1]]) { r[1] = TYPO[id][r[1]]; r[0] = keysOf(r[1]).join('|'); }
+    // พจนานุกรมทั่วไป writes spellings side by side, "อกฺโกธ อโกธ": each is a key of its own too (the pair stays, as before)
+    if (id === 'general' && /\S \S/.test(r[0])) { const ks = new Set(r[0].split('|')); for (const k of r[0].split('|')) for (const w of k.split(/\s+/)) if (w && !/[\u0e00-\u0e7f˚]/.test(w)) ks.add(w); r[0] = [...ks].join('|'); }
     if (!FIX.has(id)) { out.push(r); continue; }
     const k = fixHead(r[1]);
     if (k !== r[1] && keysOf(k).length) { r[0] = keysOf(k).join('|'); r[1] = k; joined++; }
@@ -55,5 +60,7 @@ if (require.main === module) {
     console.log(`${id}: ${r.rows.length} entries, ${r.fonts} with font codes, ${r.joined} headwords joined, ${r.split} entries split off, ${r.spaced} meanings with stray spaces`);
   }
   const rv = path.join(D, 'th-reverse.json'), t = fs.readFileSync(rv, 'utf8');      // Thai -> Pali search: the same letters
-  fs.writeFileSync(rv, unfont(t)); console.log('th-reverse:', (t.match(/[\uf700-\uf71a]/g) || []).length, 'font codes');
+  const rows = JSON.parse(unfont(t)); let typo = 0;
+  for (const r of rows) if (TYPO[r[0]] && TYPO[r[0]][r[1]]) { r[1] = TYPO[r[0]][r[1]]; typo++; }
+  fs.writeFileSync(rv, JSON.stringify(rows)); console.log('th-reverse:', (t.match(/[\uf700-\uf71a]/g) || []).length, 'font codes,', typo, 'headwords misspelt');
 }

@@ -30,3 +30,23 @@ test('ศัพท์วิเคราะห์ page: Dhammapada and general di
   for (const s of ['id="openVig"', 'function vigOpen()', "view.k === 'vig' ? vigShow()", 'พบในรูปวิเคราะห์ของคำอื่น']) assert.ok(html.includes(s), s);
   assert.ok(!html.includes('vigBox(') && !html.includes('inflVig('));
 });
+test('รูปวิเคราะห์: a stray period does not cut it short, and its Thai meaning comes along', () => {
+  const g = vigs(data('general').find(r => r[1].startsWith('ทยาลุ '))[2], 'general');
+  assert.deepEqual(g.map(x => x.pali), ['ทยา อสฺส ปกติ ทยาลุ', 'ทยา อสฺส พหุลา ทยาลุ', 'ทยา กรุณา ยสฺสตฺถิ โส ทยาลุ']);
+  assert.equal(g[0].th, 'ผู้มีความเอ็นดูเป็นปกติ');      // พจนานุกรมทั่วไป: written before วิ.
+  const s = vigs(t58.find(r => r[1] === 'สคฺค ๒')[2], 'insan58')[0];      // ธรรมบท: after it; the Thai before is a declined example (ในโลก…)
+  assert.equal(s.pali, 'สห อคฺเคน โย วตฺตตีติ สคฺโค (โลโก)');
+  assert.ok(s.th.startsWith('โลกใด ย่อมเป็นไป') && s.th.includes('ชื่อว่า'), s.th);
+  assert.equal(vigs(t58.find(r => r[1] === 'ปุริสปฺปมาณ')[2], 'insan58')[0].th, '');
+});
+test('รูปวิเคราะห์: the compound name written out before วิ. becomes its label; labels show the full name', () => {
+  assert.equal(vigs(t58.find(r => r[1] === 'สคฺค ๒')[2], 'insan58')[0].lab, 'สหบุพพบทพหุพพิหิสมาส');
+  assert.ok(html.includes('esc(VG_LAB[g.lab] || g.lab)'));
+});
+test('รูปวิเคราะห์ that is not a compound: ปัจจัย · รูป · สาธนะ (กิตก์) or ปัจจัย · ตัทธิต, as the entry says', () => {
+  const lab = (rows, h, src) => vigs(rows.find(r => r[1] === h)[2], src).map(g => g.lab);
+  assert.deepEqual(lab(t14.concat(t58), 'ทูรงฺคม', 'insan58'), ['อ ปัจจัย · กัตตุรูป · กัตตุสาธนะ']);
+  assert.deepEqual(lab(t14.concat(t58), 'อนฺตลิกฺข', 'insan58'), ['อ ปัจจัย · กัตตุรูป · อธิกรณสาธนะ']);
+  assert.deepEqual(lab(t14.concat(t58), 'สามเณร', 'insan58'), ['เณร ปัจจัย · โคตตตัทธิต']);
+  assert.equal(lab(data('general'), 'ทยาลุ ทยาลุก', 'general')[2], 'อาลุ ปัจจัย · พหุลตัทธิต');
+});

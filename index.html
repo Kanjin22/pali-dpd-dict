@@ -209,10 +209,11 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vig .vh{display:block;font:600 13px "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe);margin-bottom:2px}
 .vig ol{margin:0;padding:0;list-style:none}.vig li{padding:2px 0;line-height:1.55}.vig li+li{border-top:1px dashed color-mix(in srgb,var(--leaf2) 55%,transparent)}
 .vig .vp{font:500 16.5px/1.55 "Noto Serif Thai",serif;color:var(--ink)}
-.vig .vl{font-size:12.5px;color:var(--saff);border:1px solid color-mix(in srgb,var(--saff) 40%,transparent);border-radius:6px;padding:0 5px;margin-right:4px;white-space:nowrap;cursor:help}
+.vig .vl{display:inline-block;font-size:12.5px;line-height:1.5;color:var(--saff);border:1px solid color-mix(in srgb,var(--saff) 40%,transparent);border-radius:6px;padding:0 5px;margin-right:4px}
 .vg-c{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--c,var(--leaf2));border-radius:10px;background:var(--card)}
 .vg-c .vgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:4px}.vg-c .vgh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}
 .vg-c .vig{margin:4px 0 0}
+.vig .vgt{display:block;padding-left:10px;font:400 15.5px/1.55 "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe)}.vig .vgn{display:block;font:400 13.5px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);padding-left:10px}.vg-c .vgm{font-size:15px;line-height:1.6;margin-bottom:2px}.th .sv .vig{margin-top:6px}
 .vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
@@ -386,6 +387,7 @@ const SOURCES = [
   { id: 'general', label: 'พจนานุกรมทั่วไป (พระไตรปิฎก)', short: 'ทั่วไป', color: '#2f7d4a', mb: 5.0 },
   { id: 'bhumibalo', label: 'พจนานุกรมฉบับภูมิพโลภิกขุ', short: 'ภูมิพโล', color: '#7d3c98', mb: 11.1 },
   { id: 'jina', label: 'ปทานุกรมชินกาลมาลินี', short: 'ชินกาลมาลินี', color: '#5b2c83', mb: 2.2 },
+  { id: 'savi', label: 'ศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์ ทองดี สุรเตโช)', short: 'ศัพท์วิเคราะห์', color: '#1f6f78', mb: 2.9 },
   { id: 'user', label: 'ไฟล์ที่นำเข้าเอง', short: 'นำเข้าเอง', color: '#5a2d0c', mb: 0 }
 ];
 const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
@@ -408,7 +410,25 @@ const vgPali = t => { const c = vgCore(t); return !!c && VG_PALI.test(c) && !VG_
 const vgAbbr = t => /^[ก-๎]{1,6}\.$/.test(t);
 const VG_ITI = /(?:ี|า|ู|ํ|[เโ][ก-ฮ](?:ฺ[ก-ฮ])?)ติ$/;
 const VG_REL = /^(?:ยสฺส|ยสฺสา|ยสฺสํ|ยสฺมึ|ยสฺมา|เยสํ|ยาสํ|เยน|ยาย|เย|ยา|ยํ|โย|ยานิ|ยตฺถ|ยโต)$/, VG_DEM = /^(?:โส|สา|ตํ|เต|ตา|ตานิ|ตสฺส|ตสฺมึ|ตา)$/;
-function vigs(text) {
+/* a วิเคราะห์ that is not a compound: its ปัจจัย, รูป and สาธนะ (กิตก์) or its ปัจจัย and ตัทธิต, as the entry says them.
+   The Dhammapada dictionaries write them before วิ. ("+ อ ปัจจัย … เป็นกัตตุรูป กัตตุสาธนะ", "ลง ตา ปัจจัย ในภาวตัทธิต");
+   พจนานุกรมทั่วไป after it ("อาลุ ปัจ. พหุลตัท.") */
+function vgKind(tk, i, j, src) {
+  const last = (s, re) => { let m = null; for (const x of s.matchAll(re)) m = x; return m; };
+  if (src === 'general') {
+    const a = []; for (let k = j; k < tk.length && a.length < 14 && tk[k] !== 'วิ.'; k++) a.push(tk[k]);
+    const s = a.join(' '), pc = s.match(/(?:^|\s)(\S+)\s+ปัจ\./), td = s.match(/(\S+)ตัท\./);
+    return [pc && pc[1] + ' ปัจจัย', td && td[1] + 'ตัทธิต'].filter(Boolean).join(' · ');
+  }
+  let st = Math.max(0, i - 80); for (let k = i - 1; k >= st; k--) if (tk[k] === 'วิ.') { st = k + 1; break; }      // only since the วิเคราะห์ before
+  const s = tk.slice(st, i).join(' ');
+  const td = last(s, /ลง\s+(\S+)\s+ปัจจัย\s*ใน\s*(\S+ตัทธิต)/g), rs = last(s, /เป็น\s*(กัตตุรูป|กัมมรูป|ภาวรูป)\s*(\S+สาธนะ)/g);
+  if (td && (!rs || td.index > rs.index)) return td[1] + ' ปัจจัย · ' + td[2];
+  if (!rs) return '';
+  const pc = last(s.slice(0, rs.index), /(?:\+|ลง)\s*(\S+)\s+ปัจจัย/g);
+  return (pc ? pc[1] + ' ปัจจัย · ' : '') + rs[1] + ' · ' + rs[2];
+}
+function vigs(text, src) {
   const tk = String(text).replace(/<[^>]+>/g, ' ').replace(/([\u0e01-\u0e4e])-\s+(?=[\u0e01-\u0e4e])/g, '$1').split(/\s+/).filter(Boolean), out = [];
   for (let i = 0; i < tk.length; i++) {
     if (tk[i] !== 'วิ.') continue;
@@ -424,18 +444,42 @@ function vigs(text) {
       if (/\.$/.test(t) && (tk[j + 1] === 'วิ.' || vgAbbr(tk[j + 1] || '')) && vgAbbr(t) && c.length <= 4) break;      // the next label: ส. ตัป.
       p.push(t);
       if (/^\(/.test(t) && !/\)/.test(t)) { while (++j < tk.length && (p.push(tk[j]), !/\)/.test(tk[j]))); }
-      if (/\.$/.test(t)) { j++; break; }
+      if (/\.$/.test(t)) {      // the end, unless a stray period cuts a วิเคราะห์ short: "ทยา อสฺส. ปกติ ทยาลุ." (the next words up to a period are all Pali)
+        let k = j + 1; while (k < tk.length && k - j <= 6 && vgPali(tk[k]) && !/\.$/.test(tk[k])) k++;
+        if (!last && k > j + 1 && k < tk.length && /\.$/.test(tk[k]) && vgPali(tk[k])) { p[p.length - 1] = t.replace(/\.$/, ''); continue; }
+        j++; break; }
       if (last === 1) last = 2;
       else if (!last && (VG_ITI.test(c) && c.length >= 5 || rel && VG_DEM.test(c))) last = 1;
       if (VG_REL.test(c)) rel = true;
     }
-    if (p.filter(x => x !== '=').length >= 2) out.push({ lab: lab.length >= 2 ? lab.join(' ') : '', pali: p.join(' ').replace(/[.,;]$/, '') });
+    // its Thai meaning: พจนานุกรมทั่วไป writes it before วิ. ("ผู้มีความเอ็นดูเป็นปกติ วิ. …"). The Dhammapada dictionaries
+    // write there the meaning of a declined example ("สคฺเค (โลเก) ในโลก…"), not of this วิเคราะห์: theirs comes after it, "… ชื่อว่า …"
+    let thai = '';
+    if (src === 'general') {
+      const th = []; for (let k = i - lab.length - 1; k >= 0 && th.length <= 8 && !/[.)\]=]$/.test(tk[k]); k--) th.unshift(tk[k]);
+      if (th.length <= 8 && th.some(x => VG_THAI.test(x))) thai = th.join(' ').replace(/^[(,;]+|[,;:]+$/g, '');
+    } else {
+      const th = []; for (let k = j; k < tk.length && th.length < 40 && tk[k] !== 'วิ.' && !/^\[/.test(tk[k]) && !(vgAbbr(tk[k]) && tk[k + 1] === 'วิ.'); k++) { th.push(tk[k]); if (/\.$/.test(tk[k])) break; }
+      if (th[0] !== 'หรือ' && th.some(x => /ชื่อว่า/.test(x))) thai = th.join(' ').replace(/\s+(?:แจก\s*เหมือน|ในธรรมบท|ถ้า\s|คำว่า\s|เป็น\S*สมาส).*$/, '').replace(/[.,;]$/, '');      // not the notes after it
+    }
+    let name = '';      // no label, but the name written out just before: "เป็น สหบุพพบทพหุพพิหิสมาส วิ. ว่า"
+    if (lab.length < 2 && src !== 'general') { const m = tk.slice(Math.max(0, i - 4), i).join(' ').match(/เป็น\s*((?:(?!เป็น)\S)*(?:\s(?:(?!เป็น)\S)*?)?สมาส)$/); if (m) name = m[1].replace(/\s+/g, ''); }
+    if (lab.length < 2 && !name) name = vgKind(tk, i, j, src);
+    if (p.filter(x => x !== '=').length >= 2) out.push({ lab: lab.length >= 2 ? lab.join(' ') : name, pali: p.join(' ').replace(/[.,;]$/, ''), th: thai });
   }
   return out;
 }
 const VG_SRC = new Set(['insan14', 'insan58', 'general']);
 const VG_LAB = {'ฉ. ตัป.': 'ฉัฏฐีตัปปุริสสมาส', 'ต. ตัป.': 'ตติยาตัปปุริสสมาส', 'ส. ตัป.': 'สัตตมีตัปปุริสสมาส', 'ทุ. ตัป.': 'ทุติยาตัปปุริสสมาส', 'จตุ. ตัป.': 'จตุตถีตัปปุริสสมาส', 'ปัญจ. ตัป.': 'ปัญจมีตัปปุริสสมาส', 'วิ. บุพ. กัม.': 'วิเสสนบุพพบท กัมมธารยสมาส', 'วิ. นุต. กัม.': 'วิเสสนุตตรบท กัมมธารยสมาส', 'วิ. โนภย. กัม.': 'วิเสสโนภยบท กัมมธารยสมาส', 'อว. บุพ. กัม.': 'อวธารณบุพพบท กัมมธารยสมาส', 'สัม. บุพ. กัม.': 'สัมภาวนบุพพบท กัมมธารยสมาส', 'นบุพ. กัม.': 'นบุพพบท กัมมธารยสมาส', 'ส. ทวัน.': 'สมาหารทวันทวสมาส', 'อ. ทวัน.': 'อสมาหารทวันทวสมาส', 'ส. ทิคุ.': 'สมาหารทิคุสมาส', 'อ. ทิคุ.': 'อสมาหารทิคุสมาส', 'ฉ. ตุล.': 'ฉัฏฐีตุลยาธิกรณพหุพพีหิสมาส', 'ต. ตุล.': 'ตติยาตุลยาธิกรณพหุพพีหิสมาส', 'ปัญจ. ตุล.': 'ปัญจมีตุลยาธิกรณพหุพพีหิสมาส', 'ฉ. ภิน. พหุพ.': 'ฉัฏฐีภินนาธิกรณพหุพพีหิสมาส', 'นบุพ. พหุพ.': 'นบุพพบทพหุพพีหิสมาส', 'สห. พหุพ.': 'สหบุพพบทพหุพพีหิสมาส'};
-const vigLi = g => `<li>${g.lab ? `<span class="vl"${VG_LAB[g.lab] ? ` title="${esc(VG_LAB[g.lab])}"` : ''}>${esc(g.lab)}</span> ` : ''}<span class="vp">${esc(g.pali)}</span></li>`;
+const vigLi = g => `<li>${g.lab ? `<span class="vl">${esc(VG_LAB[g.lab] || g.lab)}</span> ` : ''}<span class="vp">${esc(g.pali)}</span>${g.th ? `<span class="vgt">${esc(g.th)}</span>` : ''}${g.note ? `<span class="vgn">${esc(g.note)}</span>` : ''}</li>`;
+/* ศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์): build/make_sv.js writes one line per วิเคราะห์, "• Pali — Thai (note)" */
+const svVigs = m => String(m).split('\n').filter(l => l.startsWith('• ')).map(l => {
+  const x = l.slice(2).match(/^(.*?)(?: — (.*?))?(?: \(((?:[^()]|\([^()]*\))*)\))?$/); return { lab: '', pali: x[1], th: x[2] || '', note: x[3] || '' }; });
+const svHtml = m => { const ls = String(m).split('\n'), gs = svVigs(m), rest = ls.filter(l => !l.startsWith('• '));
+  return svMean(rest, 'w') + (gs.length ? `<div class="vig"><ol>${gs.map(vigLi).join('')}</ol></div>` : ''); };
+/* the meaning lines; each ไวพจน์ that is in a dictionary is a button: data-w searches it, data-vgw opens its วิเคราะห์ */
+const svMean = (ls, at) => ls.map(l => !l.startsWith('ไวพจน์: ') ? rich(l) : '<span class="how">ไวพจน์</span> ' + l.slice(8).split(/\s+/).filter(Boolean).map(w =>
+  w !== 'ฯเปฯ' && (thai.has(keyOf(w)) || dpd && dpd.lookup(keyOf(w)).hits.length) ? `<button type="button" class="see" data-${at}="${esc(w)}">${esc(w)}</button>` : esc(w)).join(' ')).join('<br>');
 const seeLinks = h => h.replace(SEE, (m, pre, d, list) => pre + d + list.replace(new RegExp(SEE_W, 'g'), w => {
   const c = w.replace(/-\s*/g, ''); return seeWord(c) ? `<button type="button" class="see" data-w="${esc(c)}">${w}</button>` : w; }));
 
@@ -525,7 +569,7 @@ function updateStatus() {
   if (!dpd) return;
   const n = loaded.size - (loaded.has('user') ? 1 : 0);
   $('#status').textContent = `พร้อมใช้ · DPD ${dpd.rows.length.toLocaleString('th')} คำตั้ง · ` +
-    (thaiLeft ? `กำลังโหลดพจนานุกรมไทย… (${n}/5)` : `พจนานุกรมไทย ${n} เล่ม ${thai.size.toLocaleString('th')} คำ`) +
+    (thaiLeft ? `กำลังโหลดพจนานุกรมไทย… (${n}/${SOURCES.filter(s => s.mb).length})` : `พจนานุกรมไทย ${n} เล่ม ${thai.size.toLocaleString('th')} คำ`) +
     (failed.size ? ` · โหลดไม่สำเร็จ ${failed.size} เล่ม` : '');
 }
 // Load the Thai dictionaries one after another (less memory at once on phones), retry once, and remember failures
@@ -798,9 +842,9 @@ function thaiBlock(keys) {
   const head = `<h2>พจนานุกรมบาลี–ไทย <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
   if (!items.length) return head + `<p class="empty">${loaded.size ? 'ไม่พบคำนี้ในพจนานุกรมไทย' : 'กำลังโหลดพจนานุกรมไทย…'}</p>`;
   return head + items.slice(0, 30).map(([src, w, m]) => {
-    const S = SRC[src], long = m.length > 420;
+    const S = SRC[src], long = m.length > 420 && src !== 'savi';
     return `<div class="th" style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
-      ${long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
+      ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
   }).join('');
 }
 
@@ -1049,8 +1093,8 @@ let vgQ = '', vgIdx = null, vgN = 0;
 function vgIndex() {      // every วิเคราะห์ once, built when the page is first used
   if (vgIdx && vgN === loaded.size) return vgIdx; vgIdx = []; vgN = loaded.size; const seen = new Set();
   for (const es of thai.values()) for (const e of es) {
-    if (!VG_SRC.has(e[0])) continue; const id = e[0] + '|' + e[1]; if (seen.has(id)) continue; seen.add(id);
-    for (const g of vigs(e[2])) vgIdx.push({ src: e[0], head: e[1], g, toks: new Set(g.pali.split(/\s+/).map(vgCore)) });
+    if (!VG_SRC.has(e[0]) && e[0] !== 'savi') continue; const id = e[0] + '|' + e[1]; if (seen.has(id)) continue; seen.add(id);
+    for (const g of e[0] === 'savi' ? svVigs(e[2]) : vigs(e[2], e[0])) vgIdx.push({ src: e[0], head: e[1], g, toks: new Set(g.pali.split(/\s+/).map(vgCore)) });
   }
   return vgIdx;
 }
@@ -1058,7 +1102,7 @@ function vigOpen() {
   wsHide(); view = { k: 'vig' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ศัพท์วิเคราะห์</span>${TSRCH}</h2>
     <div class="rt-tools"><input id="vgq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ภิกฺขุ, กุสคฺค, ธมฺมจกฺก" value="${esc(vgQ)}"></div>
-    <p class="empty" style="margin:2px 0">รูปวิเคราะห์จากพจนานุกรมธรรมบท ๑-๔, ๕-๘ และพจนานุกรมทั่วไป กับการแยกสมาสของ DPD · ชี้ที่ป้ายชื่อสมาสเพื่อดูชื่อเต็ม</p>
+    <p class="empty" style="margin:2px 0">รูปวิเคราะห์จากหนังสือศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์) พจนานุกรมธรรมบท ๑-๔, ๕-๘ และพจนานุกรมทั่วไป กับการแยกสมาสของ DPD</p>
     <div id="vgOut"></div>`;
   const q = $('#vgq'); let tm;
   q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { vgQ = q.value; vigShow(); }, 200); });
@@ -1075,10 +1119,14 @@ function vigShow() {
   const hits = dpd ? dpd.lookup(r).hits.filter(h => h.how === 'exact' || h.how === 'inflect' && !inComp(h)) : [];
   const keys = [...new Set([r, ...hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))])];
   let html = '', shown = new Set();
-  for (const k of keys) for (const e of thaiEntries(k)) {
-    if (!VG_SRC.has(e[0])) continue; const gs = vigs(e[2]); if (!gs.length) continue;
+  const ents = [], eSeen = new Set();
+  for (const k of keys) for (const e of thaiEntries(k)) { const id = e.join('\u0000'); if (!eSeen.has(id)) { eSeen.add(id); ents.push(e); } }
+  ents.sort((a, b) => (b[0] === 'savi') - (a[0] === 'savi'));      // the book of วิเคราะห์ first
+  for (const e of ents) {
+    const sv = e[0] === 'savi', gs = sv ? svVigs(e[2]) : VG_SRC.has(e[0]) ? vigs(e[2], e[0]) : []; if (!gs.length) continue;
     gs.forEach(g => shown.add(g.pali));
-    html += `<div class="vg-c" style="--c:${SRC[e[0]].color}"><div class="vgh"><b>${esc(e[1])}</b><span class="tag">${esc(SRC[e[0]].short)}</span></div><div class="vig"><ol>${gs.map(vigLi).join('')}</ol></div></div>`;
+    const mean = sv ? String(e[2]).split('\n').filter(l => !l.startsWith('• ')) : [];
+    html += `<div class="vg-c" style="--c:${SRC[e[0]].color}"><div class="vgh"><b>${esc(e[1])}</b><span class="tag">${esc(SRC[e[0]].short)}</span></div>${mean.length ? `<div class="vgm">${svMean(mean, 'vgw')}</div>` : ''}<div class="vig"><ol>${gs.map(vigLi).join('')}</ol></div></div>`;
   }
   const dl = new Set();
   for (const h of hits) {
@@ -1940,7 +1988,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.26.0';
+$('#ver').textContent = 'เวอร์ชัน 1.27.0';
 }
 </script>
 </body>

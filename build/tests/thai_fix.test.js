@@ -43,3 +43,13 @@ test('no doubled พินทุ left in the Thai dictionaries', () => {
   for (const id of ['general', 'bhumibalo', 'jina', 'insan14', 'insan58', 'reverse'])
     assert.ok(!fs.readFileSync(path.join(__dirname, `../../data/th-${id}.json`), 'utf8').includes('ฺฺ'), id);
 });
+test('พจนานุกรมทั่วไป: spellings written side by side ("ทยาลุ พยาลุก") are each a key', () => {
+  const g = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../data/th-general.json'), 'utf8'));
+  assert.deepEqual(g.find(r => r[1] === 'อกฺโกธ อโกธ')[0].split('|'), ['akkodha akodha', 'akkodha', 'akodha']);
+});
+test('พจนานุกรมทั่วไป: พยาลุก is ทยาลุก (ทยาลุ + ก สกัด, as the entry says)', () => {
+  const g = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../data/th-general.json'), 'utf8'));
+  const r = g.find(r => r[1].startsWith('ทยาลุ '));
+  assert.equal(r[1], 'ทยาลุ ทยาลุก');
+  assert.deepEqual(r[0].split('|'), ['dayālu dayāluka', 'dayālu', 'dayāluka']);
+});
