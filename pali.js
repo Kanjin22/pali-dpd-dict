@@ -150,6 +150,7 @@
       this.thaiVerb = new Set(th.verb || []);       // keys that the Thai dictionaries give only as a verb
       this.thaiNoNoun = new Set(th.nonoun || []);   // headwords that they have, but not as a noun or an adjective
       this.realEnds = new Map();           // pattern -> Set of endings that stand in a cell other than the vocative, "in comps" and the reflexive verb forms
+      this.tables = opt.tables || {};
       for (const [pat, t] of Object.entries(opt.tables || {})) {
         const s = new Set(); this.realEnds.set(pat, s);
         for (const [label, cells] of t.r) if (!/\bvoc\b|^in comps$/.test(label)) cells.forEach((c, k) => { if (!/^reflexive/.test(t.c[k] || '')) for (const e of (c || '').split(',')) if (e.trim()) s.add(e.trim()); });
@@ -197,6 +198,19 @@
       if (/\b(nom|acc|instr|dat|abl|gen|loc|voc)\b.*\bof \S/.test(g) || /\b(1st|2nd|3rd)\b.*\bof \S/.test(g)) return true;
       if (this.get(i, 'pos') === 'letter') return true;              // the name of a letter (da) is hardly ever meant
       return pat.includes('pr') && this.get(i, 'pos') !== 'pr';      // kareyya: an optative kept under the table of karoti
+    }
+    // the cells of a verb's table that hold a form, in table order; [] for a noun or a form the table does not have
+    verbCells(i, form) {
+      const t = this.tables[this.get(i, 'pattern')], st = this.get(i, 'stem'), out = [];
+      if (!t || st === '-') return out;
+      for (const [label, cells] of t.r) {
+        const m = /^(pr|imp|opt|aor|fut|imperf|perf|cond)\s+(1st|2nd|3rd)$/.exec(label); if (!m) continue;
+        t.c.forEach((col, k) => {
+          if (!(cells[k] || '').split(/,\s*/).some(e => e.trim() && st + e.trim() === form)) return;
+          out.push({ tense: m[1], person: m[2], num: col.trim().split(/\s+/).pop(), refl: /reflexive/.test(col) });
+        });
+      }
+      return out;
     }
     // how likely an inflected reading is, smaller first: headword, then a real case ending, then a word the Thai dictionaries have
     readingRank(i, form) {
