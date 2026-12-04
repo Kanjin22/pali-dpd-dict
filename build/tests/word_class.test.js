@@ -17,3 +17,7 @@ test('a noun that Thai books have only as a verb gives way to the verb or partic
 test('real nouns stay', () => {
   for (const [w, l] of [['พีชโต', 'bīja'], ['ผลโต', 'phala'], ['ธมฺมโต', 'dhamma'], ['กปฺเปตา', 'kappetar'], ['ธมฺเม', 'dhamma']]) assert.equal(top(w), l, w);
 });
+test('a finite verb form is looked up before its headword, a noun form is not', () => {
+  const vf = w => { const h = dpd.lookup(w).hits[0], l = P.cleanLemma(dpd.get(h.i, 'lemma_1')); return P.verbForm(dpd.get(h.i, 'pos'), h, l); };
+  for (const [w, f] of [['อาหราติ', 'āhara'], ['อาหร', 'āhara'], ['เทหีติ', 'dehi'], ['กริสฺสามีติ', 'karissāmi'], ['กโรติ', ''], ['กโรตีติ', ''], ['เทวาติ', ''], ['ธมฺมํ', ''], ['วุตฺตํ', '']]) assert.equal(vf(w), f, w);
+});

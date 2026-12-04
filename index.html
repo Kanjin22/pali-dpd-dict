@@ -1141,10 +1141,13 @@ const altPick = new Map();                    // form -> headword picked
 // Thai meanings of a reading: the headword and the form together; when there are none, the other keys one at a time.
 // Only entries of the same word class as the DPD word (gaṇha the noun does not take คณฺห ก. จงถือเอา)
 function thaiOf(h, form, max) {
-  const ok = fitsOf(h), [a, b, ...rest] = dpd.thaiKeys(h, form); let t = thaiLine([a, b].filter(Boolean), max, ok);
+  const ok = fitsOf(h), vf = verbFormOf(h), keys = dpd.thaiKeys(h, form).filter(k => k !== vf);
+  if (vf) { const v = thaiLine([vf], 1, isVerb); if (v) return v + (max === 1 ? '' : thaiLine(keys.slice(0, 1), 1, ok)); keys.push(vf); }   // the form, then its headword
+  const [a, b, ...rest] = keys; let t = thaiLine([a, b].filter(Boolean), max, ok);
   for (const k of rest) { if (t) break; t = thaiLine([k], max, ok); }
   return t;
 }
+const isVerb = e => P.thaiClass(e[2]) === 'V', verbFormOf = h => P.verbForm(dpd.get(h.i, 'pos'), h, hitLem(h));
 const fitsOf = h => { const pos = dpd.get(h.i, 'pos'); return e => P.thaiFits(pos, P.thaiClass(e[2])); };
 // the entries of another word class, with a label: shown last, and only when no entry of the same class was found
 function thaiOther(h, form, max = 1) {
@@ -1152,7 +1155,7 @@ function thaiOther(h, form, max = 1) {
   const ok = fitsOf(h), t = thaiLine(dpd.thaiKeys(h, form), max, e => ok(e) ? 0 : 1);
   return t && `<div class="tother"><span class="how">รูปเหมือนกัน แต่ชนิดคำต่างกัน</span>${t}</div>`;
 }
-function thaiFirstOf(h, form) { const ok = fitsOf(h); for (const k of dpd.thaiKeys(h, form)) { const t = bkThaiFirst([k], ok); if (t) return t; } return ''; }
+function thaiFirstOf(h, form) { const ok = fitsOf(h), vf = verbFormOf(h), v = vf && bkThaiFirst([vf], isVerb); if (v) return v; for (const k of dpd.thaiKeys(h, form)) { const t = bkThaiFirst([k], ok); if (t) return t; } return ''; }
 const joinedHtml = h => h.how === 'sandhi' && h.part ? `<div class="joined"><span class="tt">${esc(P.romanToThai(h.form))} + ${esc(P.romanToThai(h.part))}</span> <span class="ro">${esc(h.form)} + ${esc(h.part)}</span></div>` : '';
 // the particle of a joined word (ปิ in สพฺเพปิ) in one line, below the meanings of the word before it
 function partHtml(h) {
@@ -1597,7 +1600,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.14.0';
+$('#ver').textContent = 'เวอร์ชัน 1.14.1';
 }
 </script>
 </body>

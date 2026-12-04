@@ -145,6 +145,10 @@
   // Only a clear clash is 0: Thai books label participles ก. (วุตฺต) and infinitives น. (กาตุํ), and some entries have no label.
   const thaiFits = (pos, cls) => POS_NOUN.test(pos) ? (cls === 'V' ? 0 : cls === 'K' ? 1 : 2) : POS_FINITE.test(pos) ? (cls === 'N' || cls === 'A' ? 0 : 2) : 2;
 
+  // The meaning of a finite verb stands under its form in the Thai books (อาหร จงนำมา), so that comes before the headword (อาหรติ ย่อมนำมา).
+  // -> the form to look up first, '' for other words. Nouns keep the headword first: their forms often belong to other words.
+  const verbForm = (pos, h, lemma) => POS_FINITE.test(pos) && /^(inflect|sandhi)$/.test(h.how) && h.form !== lemma ? h.form : '';
+
   class DPD {
     // opt (used only to order the readings of an inflected word): tables = dpd-tables.json, thai = th-lemmas.json
     constructor(core, opt = {}) {
@@ -458,6 +462,6 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, thaiFits, DPD };
+  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, thaiFits, verbForm, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);
