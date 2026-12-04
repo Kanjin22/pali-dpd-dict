@@ -141,14 +141,6 @@
     return '';
   }
   const POS_NOUN = /^(masc|nt|fem|adj)$/, POS_FINITE = /^(pr|aor|fut|opt|imp|cond|imperf|perf)$/;
-  // How well a Thai entry of this class fits a DPD word of this part of speech: 2 fits, 1 only when nothing better, 0 clashes.
-  // Only a clear clash is 0: Thai books label participles ก. (วุตฺต) and infinitives น. (กาตุํ), and some entries have no label.
-  const thaiFits = (pos, cls) => POS_NOUN.test(pos) ? (cls === 'V' ? 0 : cls === 'K' ? 1 : 2) : POS_FINITE.test(pos) ? (cls === 'N' || cls === 'A' ? 0 : 2) : 2;
-
-  // The meaning of a finite verb stands under its form in the Thai books (อาหร จงนำมา), so that comes before the headword (อาหรติ ย่อมนำมา).
-  // -> the form to look up first, '' for other words. Nouns keep the headword first: their forms often belong to other words.
-  const verbForm = (pos, h, lemma) => POS_FINITE.test(pos) && /^(inflect|sandhi)$/.test(h.how) && h.form !== lemma ? h.form : '';
-
   class DPD {
     // opt (used only to order the readings of an inflected word): tables = dpd-tables.json, thai = th-lemmas.json
     constructor(core, opt = {}) {
@@ -339,6 +331,12 @@
       }
       return [...new Set(out.filter(Boolean))];
     }
+    // The headwords to look up in the Thai dictionaries for a word, next to the form itself: every reading, in order, each once.
+    headKeys(hits, form) {
+      const out = new Set();
+      for (const h of hits) for (const k of this.thaiKeys(h, form)) if (k !== form && k !== h.form) out.add(k);
+      return [...out];
+    }
     // words.txt: put the headword that the teacher chose first (set); fixed = shown as printed
     applyForm(roman, hits) {
       const e = this.forms.get(roman); if (!e) return;
@@ -462,6 +460,6 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, thaiFits, verbForm, DPD };
+  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);
