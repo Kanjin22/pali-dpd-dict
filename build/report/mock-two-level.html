@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตัวอย่างหน้าจอ: แยกสนธิและสมาส</title>
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#7a6450,#a8957f);
+ --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#9a4a06,#f0a04b);
+ --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Sarabun","Noto Sans Thai",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:19px;margin:28px 0 6px;color:var(--robe)}
+.note{color:var(--mute);font-size:15px;margin:0 0 10px}
+.sheet{border-top:3px solid var(--saff);box-shadow:0 -6px 20px -12px rgba(40,20,0,.45);padding:12px 14px;margin:10px 0 18px;border-radius:6px}
+.word{font:600 22px "Noto Serif Thai",serif;margin:0 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dcp{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.dcp .tt{font:500 18px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.dcp .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
+.sep{color:var(--mute);font-size:18px;padding:0 2px}.sep.d{color:var(--saff);font-weight:700;font-size:20px}
+.pada{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px 6px;border:2px solid var(--leaf2);border-radius:12px;background:var(--card)}
+.sub{margin:6px 0 0 18px;padding-left:10px;border-left:2px solid var(--leaf2)}
+.sub .dcp{min-height:40px;padding:1px 9px}.sub .dcp .tt{font-size:16px}
+ul.gl{list-style:none;margin:10px 0 0;padding:0;font-size:15.5px}ul.gl li{padding:6px 0;border-top:1px solid var(--line)}
+ul.gl ul.gl{margin:4px 0 0 18px}ul.gl ul.gl li{border-top:1px dashed var(--line)}
+.wl{color:var(--saff);text-decoration:underline;text-underline-offset:3px}
+.rom{color:var(--mute);font-size:.9em;font-style:italic}.how{font-size:14px;color:var(--mute)}
+.pos{font-size:13px;padding:1px 8px;border-radius:20px;background:color-mix(in srgb,var(--saff) 16%,transparent);color:var(--saff)}
+.gram{font-size:14px;color:var(--robe);background:color-mix(in srgb,var(--leaf) 45%,transparent);padding:1px 8px;border-radius:8px}
+.key{font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+</style></head><body><main>
+<h1>ตัวอย่างหน้าจอ: แยกสนธิ (-) และสมาส (+)</h1>
+<p class="note">ภาพนี้แสดงกล่องที่ขึ้นมาเมื่อแตะคำในหน้าอ่าน ยังไม่ใช่แอปจริง มีสองแบบให้เลือก</p>
+<p class="key"><b class="sep d">-</b> แยกบทที่ต่อสนธิกัน &nbsp;·&nbsp; <b class="sep">+</b> แยกศัพท์ในสมาส &nbsp;·&nbsp; กรอบสีทอง = หนึ่งบท</p>
+
+<h2>แบบ ก: บรรทัดเดียว ใส่กรอบให้บทสมาส</h2>
+<div class="sheet">
+ <div class="word">อุปตฺถมฺภนสนฺธารณาทิมตฺตเมว</div>
+ <div class="row">
+  <span class="pada"><span class="dcp"><span class="tt">อุปตฺถมฺภน</span><span class="ro">upatthambhana</span></span><span class="sep">+</span><span class="dcp"><span class="tt">สนฺธารณ</span><span class="ro">sandhāraṇa</span></span><span class="sep">+</span><span class="dcp"><span class="tt">อาทิ</span><span class="ro">ādi</span></span><span class="sep">+</span><span class="dcp"><span class="tt">มตฺตํ</span><span class="ro">mattaṃ</span></span></span>
+  <span class="sep d">-</span>
+  <span class="dcp"><span class="tt">เอว</span><span class="ro">eva</span></span>
+ </div>
+ <ul class="gl">
+  <li><b>อุปตฺถมฺภนสนฺธารณาทิมตฺตํ</b> <span class="gram">บทสมาส · นปุ. ปฐมา/ทุติยา เอก. (ตามศัพท์ท้าย มตฺตํ)</span>
+   <ul class="gl">
+    <li><span class="wl">อุปตฺถมฺภน</span> <span class="rom">upatthambhana</span> <span class="pos">นปุ.</span> supporting; upholding</li>
+    <li><span class="wl">สนฺธารณ</span> <span class="rom">sandhāraṇa</span> <span class="pos">นปุ.</span> checking, bearing</li>
+    <li><span class="wl">อาทิ</span> <span class="rom">ādi</span> <span class="pos">คุณ.</span> first; initial; starting with</li>
+    <li><span class="wl">มตฺต</span> <span class="rom">mattaṃ ← matta</span> <span class="pos">กิต.</span> amount of; measure of <span class="how">· นปุ. ปฐมา/ทุติยา เอก.</span></li>
+   </ul></li>
+  <li><span class="wl">เอว</span> <span class="rom">eva</span> <span class="pos">นิบาต</span> only; just; merely</li>
+ </ul>
+</div>
+
+<h2>แบบ ข: สองบรรทัด บนเป็นสนธิ ล่างเป็นสมาส</h2>
+<div class="sheet">
+ <div class="word">อุปตฺถมฺภนสนฺธารณาทิมตฺตเมว</div>
+ <div class="row">
+  <span class="dcp"><span class="tt">อุปตฺถมฺภนสนฺธารณาทิมตฺตํ</span><span class="ro">upatthambhanasandhāraṇādimattaṃ</span></span>
+  <span class="sep d">-</span>
+  <span class="dcp"><span class="tt">เอว</span><span class="ro">eva</span></span>
+ </div>
+ <div class="sub"><span class="how">แยกสมาส:</span>
+  <div class="row"><span class="dcp"><span class="tt">อุปตฺถมฺภน</span><span class="ro">upatthambhana</span></span><span class="sep">+</span><span class="dcp"><span class="tt">สนฺธารณ</span><span class="ro">sandhāraṇa</span></span><span class="sep">+</span><span class="dcp"><span class="tt">อาทิ</span><span class="ro">ādi</span></span><span class="sep">+</span><span class="dcp"><span class="tt">มตฺตํ</span><span class="ro">mattaṃ</span></span></div>
+ </div>
+ <ul class="gl">
+  <li><b>อุปตฺถมฺภนสนฺธารณาทิมตฺตํ</b> <span class="gram">บทสมาส · นปุ. ปฐมา/ทุติยา เอก. (ตามศัพท์ท้าย มตฺตํ)</span>
+   <ul class="gl">
+    <li><span class="wl">อุปตฺถมฺภน</span> <span class="rom">upatthambhana</span> <span class="pos">นปุ.</span> supporting; upholding</li>
+    <li><span class="wl">สนฺธารณ</span> <span class="rom">sandhāraṇa</span> <span class="pos">นปุ.</span> checking, bearing</li>
+    <li><span class="wl">อาทิ</span> <span class="rom">ādi</span> <span class="pos">คุณ.</span> first; initial; starting with</li>
+    <li><span class="wl">มตฺต</span> <span class="rom">mattaṃ ← matta</span> <span class="pos">กิต.</span> amount of; measure of <span class="how">· นปุ. ปฐมา/ทุติยา เอก.</span></li>
+   </ul></li>
+  <li><span class="wl">เอว</span> <span class="rom">eva</span> <span class="pos">นิบาต</span> only; just; merely</li>
+ </ul>
+</div>
+
+<h2>คำที่มีหลายบท ไม่มีสมาส (เหมือนกันทั้งสองแบบ)</h2>
+<div class="sheet">
+ <div class="word">กินฺนาเมตนฺติ</div>
+ <div class="row">
+  <span class="dcp"><span class="tt">กึ</span><span class="ro">kiṃ</span></span><span class="sep d">-</span>
+  <span class="dcp"><span class="tt">นาม</span><span class="ro">nāma</span></span><span class="sep d">-</span>
+  <span class="dcp"><span class="tt">เอตํ</span><span class="ro">etaṃ</span></span><span class="sep d">-</span>
+  <span class="dcp"><span class="tt">อิติ</span><span class="ro">iti</span></span>
+ </div>
+ <ul class="gl">
+  <li><span class="wl">กึ</span> <span class="rom">kiṃ</span> <span class="pos">สัพพนาม</span> who?; what?; which?</li>
+  <li><span class="wl">นาม</span> <span class="rom">nāma</span> <span class="pos">นิบาต</span> certainly; truly</li>
+  <li><span class="wl">เอตํ</span> <span class="rom">etaṃ</span> <span class="pos">สัพพนาม</span> this; this thing</li>
+  <li><span class="wl">อิติ</span> <span class="rom">iti</span> <span class="pos">นิบาต</span> thus; like this</li>
+ </ul>
+</div>
+</main></body></html>
