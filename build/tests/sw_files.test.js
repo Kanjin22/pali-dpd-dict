@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.21.0', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.21\.0';/);
+test('service worker version is 1.22.0', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.22\.0';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
@@ -16,6 +16,7 @@ test('no file is listed twice', () => {
 });
 // books that are kept only when a reader opens them, so that the first visit stays small
 const ON_OPEN = ['abhi', 'dhp1', 'dhp2', 'dhp3', 'dhp4', 'dhp5', 'dhp6', 'dhp7', 'dhp8', 'mg1', 'mg2'].map(id => `data/book-${id}.json`);
+ON_OPEN.push('data/pts.json');      // the PTS dictionary too: loaded when it is first opened
 test('the books kept on opening are on disk and not in FILES', () => {
   for (const f of ON_OPEN) { assert.ok(fs.existsSync(path.join(root, f)), f); assert.ok(!files.includes(f), f); }
 });

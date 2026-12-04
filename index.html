@@ -234,7 +234,7 @@ details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:f
 .spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .mean.small,.gl .small{font-size:13px;color:var(--mute)}
-.sec{margin-top:8px}.sec h4{margin:0 0 4px;font:600 13px/1.4 inherit;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}.thw{margin:4px 0 8px}.threl{margin:2px 0 8px}.threl summary{font-size:14px;color:var(--saff);min-height:36px;display:flex;align-items:center;cursor:pointer}.joined{margin:2px 0 4px}.joined .tt{font:500 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.joined .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
+.sec{margin-top:8px}details.pts summary{font-size:14.5px;min-height:40px;display:flex;align-items:center}.ptse{font-size:15px;line-height:1.65;overflow-wrap:anywhere}.ptse p{margin:4px 0}.ptse hr{border:0;border-top:1px dashed var(--line);margin:10px 0}.sec h4{margin:0 0 4px;font:600 13px/1.4 inherit;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}.thw{margin:4px 0 8px}.threl{margin:2px 0 8px}.threl summary{font-size:14px;color:var(--saff);min-height:36px;display:flex;align-items:center;cursor:pointer}.joined{margin:2px 0 4px}.joined .tt{font:500 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.joined .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
 .joins .spc[aria-pressed=true]{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
@@ -280,7 +280,10 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
     ข้อมูลบาลี–อังกฤษจาก <a href="https://www.dpdict.net" target="_blank" rel="noopener">Digital Pāḷi Dictionary</a> โดย Bodhirasa
     เผยแพร่ภายใต้สัญญาอนุญาต <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a> ·
     ใช้เพื่อการศึกษา ไม่ใช้เชิงพาณิชย์ ·
-    พจนานุกรมบาลี–ไทยจากฐานข้อมูลของ Pali Dhatu App · <span id="ver"></span>
+    พจนานุกรมบาลี–ไทยจากฐานข้อมูลของ Pali Dhatu App ·
+    <a href="https://palitextsociety.org" target="_blank" rel="noopener">PTS</a> Pāli–English Dictionary (Rhys Davids &amp; Stede) Corrected reprint © The Pali Text Society, Commercial Rights Reserved,
+    <a href="https://creativecommons.org/licenses/by-nc/3.0/" target="_blank" rel="noopener">CC BY-NC 3.0</a>, ฉบับดิจิทัลตรวจทานโดย Buddhadust.net (2021) ·
+    <span id="ver"></span>
   </footer>
 </div>
 
@@ -1215,6 +1218,38 @@ function thaiPartHtml(p) {
 }
 const thaiSection = (info, eff) => `<section class="sec secth"><h4>พจนานุกรมบาลี–ไทย</h4>${thaiParts(info, eff).map(thaiPartHtml).join('')}</section>`;
 const dpdSection = html => `<section class="sec secdpd"><h4>DPD</h4>${html}</section>`;
+/* ---------- PTS Pāli–English Dictionary: loaded the first time it is opened; the service worker keeps it for offline use ---------- */
+let pts = null, ptsWait = null;
+const ptsLoad = () => ptsWait ||= fetch('data/pts.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j => (pts = j.e)).catch(err => { ptsWait = null; throw err; });
+// For each DPD headword: its own PTS entry; else the word it comes from (katvā → karoti); else, for a compound, its first member
+const ptsKeys = ids => [...new Set(ids)].map(i => {
+  const lem = P.cleanLemma(dpd.get(i, 'lemma_1')), from = (dpd.get(i, 'derived_from') || '').split(/[,;]\s*/).map(s => P.cleanLemma(s.trim())).filter(Boolean);
+  const con = (dpd.get(i, 'construction') || '').split('\n')[0], first = dpd.get(i, 'compound_type') && con.includes('+') && !con.includes('√') ? P.cleanLemma(con.split('+')[0].trim()) : '';
+  return [lem, ...from.map(f => [f, 'from']), ...(first ? [[first, 'first']] : [])].map(x => typeof x === 'string' ? [x, ''] : x).map(([k, why]) => [k, why, lem]);
+});
+const ptsSection = ids => ids.length ? `<section class="sec secpts"><details class="pts" data-pts="${esc(JSON.stringify(ptsKeys(ids)))}"><summary>PTS Pāli–English Dictionary</summary><div class="ptsb"></div></details></section>` : '';
+const PTS_TAG = /<(\/?)(b|i|br|p|sup|sub|hr)>/g, PTS_ENT = { amp: '&', gt: '>', lt: '<', nbsp: ' ' };
+const ptsHtml = s => esc(s.replace(PTS_TAG, '\u0001$1$2\u0002')).replace(/\u0001(\/?)(b|i|br|p|sup|sub|hr)\u0002/g, '<$1$2>');    // only these tags, nothing else
+const ptsBody = lists => {
+  const seen = new Set(), out = [];
+  for (const list of lists) {
+    const hit = list.find(([k]) => Object.prototype.hasOwnProperty.call(pts, k)); if (!hit || seen.has(hit[0])) continue;
+    const [k, why, lem] = hit; seen.add(k);
+    const note = why === 'from' ? `${esc(P.romanToThai(lem))} (${esc(lem)}) ไม่มีใน PTS · แสดงศัพท์ที่มาจาก ${esc(P.romanToThai(k))} (${esc(k)})`
+      : why === 'first' ? `${esc(P.romanToThai(lem))} (${esc(lem)}) ไม่มีใน PTS · ดูใต้ศัพท์ต้นของสมาส ${esc(P.romanToThai(k))} (${esc(k)})` : '';
+    out.push(`${note ? `<p class="how">${note}</p>` : ''}<div class="ptse" lang="en">${ptsHtml(pts[k].replace(/&(amp|gt|lt|nbsp|#(\d+));/g, (m, n, d) => d ? String.fromCharCode(+d) : PTS_ENT[n]))}</div>`);
+  }
+  return out.length ? out.join('') : '<p class="empty">ไม่พบคำนี้ใน PTS</p>';
+};
+document.addEventListener('toggle', e => {
+  const d = e.target; if (!d.matches || !d.matches('details.pts') || !d.open) return;
+  const body = d.querySelector('.ptsb'); if (body.dataset.done) return;
+  const fill = () => { body.innerHTML = ptsBody(JSON.parse(d.dataset.pts)); body.dataset.done = '1'; };
+  if (pts) return fill();
+  body.innerHTML = '<p class="how">กำลังโหลด PTS (ครั้งแรกเท่านั้น)…</p>';
+  ptsLoad().then(fill, () => { body.innerHTML = '<p class="empty">โหลด PTS ไม่ได้ ต้องต่ออินเทอร์เน็ตครั้งแรก</p>'; });
+}, true);
 // one line of Thai for a folded row: the first entry of the form, else of its likeliest headword ('' when there is none)
 function thaiFirst(p) {
   const e = partEntries(p)[0] || thaiEntries(thaiHeads(p)[0] || '')[0]; return e ? e[2].replace(/<[^>]+>/g, ' ').slice(0, 120) : '';
@@ -1279,10 +1314,10 @@ function wsShow(n) {
         ${v && verbMean(h)}<div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>
         ${v && tableBox(h)}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
-    }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : ''));
+    }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : '')) + ptsSection(shown.map(h => h.i));
   } else if (info.split) {
     html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
-      ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}`;
+      ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}${ptsSection(info.split.parts.map(p => (dpd.lookup(p).hits[0] || {}).i).filter(i => i !== undefined))}`;
   } else {
     html = `${thaiSection(info, eff)}${dpdSection(`<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
       <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
@@ -1623,6 +1658,7 @@ function search(force) {
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
   const dc = r.hits.length ? '' : deconHtml(r.roman), bkSeen = new Set();   // bkSeen: each lemma shows its book pages once (homonyms share the list)
   html += r.hits.length ? r.hits.slice(0, 40).map(h => entry(h, bkSeen)).join('') : dc ? `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD ตามรูปนี้</p>` : `<p class="empty">ไม่พบ “${esc(r.roman)}” ใน DPD</p>`;
+  if (r.hits.length) html += ptsSection(r.hits.slice(0, 5).map(h => h.i));
   html += dc;
   const sug = r.suggest.filter(s => s !== r.roman);
   if (sug.length) html += `<h2>คำที่ขึ้นต้นใกล้เคียง</h2><div class="sug">${sug.map(s => `<button type="button" data-s="${esc(s)}">${esc(s)}<span>${esc(P.romanToThai(s))}</span></button>`).join('')}</div>`;
@@ -1668,7 +1704,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.21.0';
+$('#ver').textContent = 'เวอร์ชัน 1.22.0';
 }
 </script>
 </body>
