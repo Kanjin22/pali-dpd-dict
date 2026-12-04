@@ -39,7 +39,7 @@ function fixRows(id, rows) {
   }
   return { rows: out, joined, split, spaced, fonts };
 }
-module.exports = { fixHead, fixRows, unfont, FIX };
+module.exports = { fixHead, fixRows, unfont, keysOf, FIX };
 
 if (require.main === module) {
   const D = path.join(__dirname, '..', 'data');
