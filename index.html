@@ -393,6 +393,7 @@ const SOURCES = [
   { id: 'savi', label: 'ศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์ ทองดี สุรเตโช)', short: 'ศัพท์วิเคราะห์', color: '#1f6f78', mb: 2.9 },
   { id: 'abh', label: 'อภิธานัปปทีปิกานิสสยะ (แปลยกศัพท์)', short: 'อภิธานัปปทีปิกา', color: '#8a6d1d', mb: 1.2 },
   { id: 'tp', label: 'พจนานุกรมไทย-บาลี (พระมหาโพธิวงศาจารย์)', short: 'ไทย-บาลี', color: '#2b4f81', mb: 4.5 },
+  { id: 'sd', label: 'พจนานุกรมไทย-บาลี (วัดสวนดอก)', short: 'ไทย-บาลี สวนดอก', color: '#3d6b8f', mb: 1.0 },
   { id: 'user', label: 'ไฟล์ที่นำเข้าเอง', short: 'นำเข้าเอง', color: '#5a2d0c', mb: 0 }
 ];
 const SRC = Object.fromEntries(SOURCES.map(s => [s.id, s]));
@@ -553,19 +554,34 @@ const tpCard = ([h, pg, b]) => `<div class="th tp" style="--c:${SRC.tp.color}"><
 /* the Pali side (data/th-tp.json): "<Thai word> (หน้า N) · …", each Thai word a button that opens its entry */
 const tpPHtml = m => String(m).split(' · ').map(x => { const y = x.match(/^(.*) \(หน้า ([๐-๙]+)\)$/);
   return y ? `<button type="button" class="see" data-tw="${esc(y[1])}">${esc(y[1])}</button><span class="tpn">หน้า ${esc(y[2])}</span>` : esc(x); }).join(' · ');
-let tpBook = null, tpLoading = null;
-function loadTp() { return tpLoading ||= fetchJSON('data/tp-thai.json').then(x => { tpBook = x; search(true); }).catch(() => { tpLoading = null; }); }
+/* วัดสวนดอก (build/make_sd.js): data/sd-thai.json rows [Thai word, page, "Pali(tag) Pali(tag) …"]; the tag after a word is its gender or class */
+const sdBody = p => String(p).split(/((?:\([^()]*\))+)/).map((x, i) => i % 2 ? `<sub class="tpg">${esc(x.replace(/[()]+/g, ' ').trim().replace(/ +/g, ' '))}</sub>` :
+  x.split(/(\s+)/).map(w => w && !/\s/.test(w) && /^[ก-๎]+$/.test(w) && !/[ศษซฝฟฮฦฤะัื็่้๊๋์แใไๆ]/.test(w) ? `<button type="button" class="see" data-w="${esc(w)}">${esc(w)}</button>` : esc(w)).join('')).join('');
+const sdCard = ([h, pg, p]) => `<div class="th tp" style="--c:${SRC.sd.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.sd.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span></div><div class="tpb">${sdBody(p)}</div></div>`;
+let tpBook = null, tpLoading = null, sdBook = null, sdLoading = null;
+function loadTp() {
+  sdLoading ||= fetchJSON('data/sd-thai.json').then(x => { sdBook = x; search(true); }).catch(() => { sdLoading = null; });
+  return tpLoading ||= fetchJSON('data/tp-thai.json').then(x => { tpBook = x; search(true); }).catch(() => { tpLoading = null; });
+}
+/* both Thai–Pali books on top of a Thai search: the entries of the word itself (or the nearest that start with it), then the other words as buttons */
 function tpSection(q) {
-  if (off.has('tp')) return '';
-  const head = `<h2>พจนานุกรมไทย-บาลี <small>พระมหาโพธิวงศาจารย์</small></h2>`;
-  if (!tpBook) return head + `<p class="empty">กำลังโหลดพจนานุกรมไทย-บาลี…</p>`;
-  const same = [], pre = [], part = [];
-  for (const r of tpBook) { const h = r[0]; if (h === q || h.split(' ').includes(q)) same.push(r); else if (h.startsWith(q)) pre.push(r); else if (h.includes(q)) part.push(r); }
-  pre.sort((a, b) => a[0].length - b[0].length);
-  const cards = same.concat(pre.slice(0, Math.max(0, 3 - same.length)));
-  const more = pre.slice(cards.length - same.length), btn = r => `<button type="button" data-tw="${esc(r[0])}">${esc(r[0])}</button>`;
-  if (!cards.length && !part.length) return '';
-  return head + cards.map(tpCard).join('') +
+  const books = [['tp', tpBook, tpCard], ['sd', sdBook, sdCard]].filter(([id]) => !off.has(id));
+  if (!books.length) return '';
+  const head = `<h2>พจนานุกรมไทย-บาลี</h2>`;
+  if (books.some(([, bk]) => !bk)) return head + `<p class="empty">กำลังโหลดพจนานุกรมไทย-บาลี…</p>`;
+  let cards = '', more = [], part = [];
+  for (const [, bk, card] of books) {
+    const same = [], pre = [];
+    for (const r of bk) { const h = r[0]; if (h === q || h.split(' ').includes(q)) same.push(r); else if (h.startsWith(q)) pre.push(r); else if (h.includes(q)) part.push(r[0]); }
+    pre.sort((a, b) => a[0].length - b[0].length);
+    const n = Math.max(0, 3 - same.length);
+    cards += same.concat(pre.slice(0, n)).map(card).join(''); more.push(...pre.slice(n).map(r => r[0]));
+  }
+  const shown = new Set([...cards.matchAll(/data-copy="([^"]*)"/g)].map(m => m[1]));
+  more = [...new Set(more)].filter(h => !shown.has(h)).sort((a, b) => a.length - b.length || a.localeCompare(b, 'th')); part = [...new Set(part)];
+  const btn = h => `<button type="button" data-tw="${esc(h)}">${esc(h)}</button>`;
+  if (!cards && !part.length) return '';
+  return head + cards +
     (more.length ? `<div class="tpm"><span class="how">คำที่ขึ้นต้นด้วย “${esc(q)}”</span> ${more.slice(0, 40).map(btn).join('')}${more.length > 40 ? ` … อีก ${(more.length - 40).toLocaleString('th')} คำ` : ''}</div>` : '') +
     (part.length ? `<details class="part"><summary>มี “${esc(q)}” อยู่ในคำอื่นอีก ${part.length.toLocaleString('th')} คำ</summary><div class="tpm">${part.slice(0, 60).map(btn).join('')}</div></details>` : '');
 }
@@ -937,9 +953,9 @@ function thaiBlock(keys) {
   const head = `<h2>พจนานุกรมบาลี–ไทย <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
   if (!items.length) return head + `<p class="empty">${loaded.size ? 'ไม่พบคำนี้ในพจนานุกรมไทย' : 'กำลังโหลดพจนานุกรมไทย…'}</p>`;
   return head + items.slice(0, 30).map(([src, w, m]) => {
-    const S = SRC[src], long = m.length > 420 && src !== 'savi' && src !== 'abh' && src !== 'tp';
+    const S = SRC[src], long = m.length > 420 && src !== 'savi' && src !== 'abh' && src !== 'tp' && src !== 'sd';
     return `<div class="th" style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
-      ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : src === 'abh' ? `<div class="ab">${abHtml(m)}</div>` : src === 'tp' ? `<div class="tpp">${tpPHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
+      ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : src === 'abh' ? `<div class="ab">${abHtml(m)}</div>` : src === 'tp' || src === 'sd' ? `<div class="tpp">${tpPHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
   }).join('');
 }
 
@@ -2050,8 +2066,13 @@ function search(force) {
 function qMark() { $('.qbox').classList.toggle('has', !!$('#q').value); }
 ['input', 'change', 'focus', 'blur'].forEach(ev => $('#q').addEventListener(ev, qMark));
 $('#qClear').onclick = () => { $('#q').value = ''; $('#q').dispatchEvent(new Event('input', { bubbles: true })); $('#q').focus(); };
-let t, ht; $('#q').addEventListener('input', () => { retLeave(); view = null; clearTimeout(t); t = setTimeout(search, 120); clearTimeout(ht); ht = setTimeout(() => addHistory($('#q').value), 1800); });
-$('#q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(ht); addHistory($('#q').value); $('#q').blur(); } });
+// search once typing stops (0.6 s), not on every letter: "หว" on the way to "หวัง" is not searched; Enter searches at once.
+// While a keyboard is still composing a letter (isComposing) nothing is searched
+const TYPE_WAIT = 600;
+let t, ht; $('#q').addEventListener('input', e => { retLeave(); view = null; clearTimeout(t); clearTimeout(ht); if (e.isComposing) return;
+  t = setTimeout(search, TYPE_WAIT); ht = setTimeout(() => addHistory($('#q').value), 2500); });
+$('#q').addEventListener('compositionend', () => { clearTimeout(t); t = setTimeout(search, TYPE_WAIT); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { clearTimeout(t); clearTimeout(ht); search(); addHistory($('#q').value); $('#q').blur(); } });
 $('#out').addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-root],[data-h]')) setTimeout(() => addHistory($('#q').value), 0); });
 $('#out').addEventListener('click', e => {
   const r = e.target.closest('[data-w]'); if (r) { setMode('fwd'); autoMode = true; $('#q').value = r.dataset.w; search(true); window.scrollTo({ top: 0 }); return; }
@@ -2084,7 +2105,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.29.0';
+$('#ver').textContent = 'เวอร์ชัน 1.30.0';
 }
 </script>
 </body>

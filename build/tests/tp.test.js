@@ -41,3 +41,26 @@ test('ไทย-บาลี: one line per sense, the gender only of a noun, the
   assert.ok(tpCard(ent('ช้างทรง')).includes('หน้า ๑๙๓'));
   assert.ok(tpPHtml('ช้าง (หน้า ๑๙๓)').includes('data-tw="ช้าง"'));
 });
+
+// พจนานุกรม ไทย-บาลี (วัดสวนดอก): data/sd-thai.json and data/th-sd.json from build/sd_extract.py + build/make_sd.js
+test('ไทย-บาลี วัดสวนดอก: Thai words with their Pali and its tag; the Pali found from its stem too', () => {
+  const sd = read('sd-thai.json'), rows = read('th-sd.json');
+  assert.ok(sd.length > 5400 && sd.length < 5800, sd.length);
+  const e = sd.find(r => r[0] === 'ช้างตัวผู้');
+  assert.equal(e[1], 114);
+  assert.ok(e[2].startsWith('หตฺถี(ปุํ.) มาตงฺโค(ปุํ.)'), e[2]);
+  assert.ok(!sd.some(r => /ํา/.test(r[0] + r[2])), 'สระอำ written ํา is mended');
+  assert.equal(rows.find(r => r[1] === 'ปญฺโห')[0], 'pañho|pañha');
+  assert.equal(rows.find(r => r[1] === 'ทานํ')[0], 'dānaṃ|dāna');
+  assert.ok(html.includes("{ id: 'sd', label: 'พจนานุกรมไทย-บาลี (วัดสวนดอก)'"));
+  const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
+  assert.ok(sw.includes("'data/th-sd.json'") && sw.includes("'data/sd-thai.json'"));
+  const a = html.indexOf('const sdBody'), b = html.indexOf('const sdCard');
+  const sdBody = new Function('esc', html.slice(a, b) + '\nreturn sdBody;')(s => String(s));
+  assert.equal(sdBody('อหํ(ปุํ.)(นปุํ.) อตฺตโน สุขํ จชติ (สำนวน)'),
+    '<button type="button" class="see" data-w="อหํ">อหํ</button><sub class="tpg">ปุํ. นปุํ.</sub> <button type="button" class="see" data-w="อตฺตโน">อตฺตโน</button> <button type="button" class="see" data-w="สุขํ">สุขํ</button> <button type="button" class="see" data-w="จชติ">จชติ</button> <sub class="tpg">สำนวน</sub>');
+});
+test('the search box waits until typing stops, so "หว" on the way to "หวัง" is not searched', () => {
+  assert.ok(/const TYPE_WAIT = (\d+)/.test(html) && +html.match(/const TYPE_WAIT = (\d+)/)[1] >= 400);
+  assert.ok(html.includes('setTimeout(search, TYPE_WAIT)') && !html.includes('setTimeout(search, 120)'));
+});
