@@ -138,9 +138,17 @@
     const n = parseInt(input.trim().replace(/[๐-๙]/g, d => TH_DIGITS.indexOf(d)), 10);
     return Math.min(book.pages[book.pages.length - 1].n, Math.max(book.pages[0].n, n));
   }
+  // pages are in order; a book may skip numbers (the blank pages of a printed book are left out)
   function pageOf(book, n) {
     const p = book.pages.length ? book.pages[n - book.pages[0].n] : null;
-    return p && p.n === n ? p : null;
+    return p && p.n === n ? p : book.pages.find(x => x.n === n) || null;
+  }
+  // the page to show for number n: n itself, else the next page after it (the one before it when going back), else the last
+  function nearPage(book, n, back) {
+    const ps = book.pages; if (!ps.length) return null;
+    const p = pageOf(book, n); if (p) return p;
+    if (back) { for (let i = ps.length - 1; i >= 0; i--) if (ps[i].n < n) return ps[i]; return ps[0]; }
+    return ps.find(x => x.n > n) || ps[ps.length - 1];
   }
   function firstPages(book) {
     const m = new Map();
@@ -154,7 +162,53 @@
   }
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);   // old iPhones lack Object.hasOwn
   const thaiNum = n => String(n).replace(/\d/g, d => TH_DIGITS[d]);
-
-  const api = { RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, firstPages, pagesFor, thaiNum };
+  // a footnote of a Thai textbook -> pieces of text; a piece that names a sutta has ref:
+  //   { book, sutta } for "page/sutta" after รู. or กจฺ. (and "kaṇḍa/sutta" after โมค.), with ed, the printed edition;
+  //   { book, page, ed } for a page alone ("รู. ๑๒", "กจฺ. หน้า ๓") of that edition, found later through thaiPageSutta.
+  // An abbreviation (letters with dots, or one of these without its dot: "กจฺ ๑") sets the book for the numbers after it;
+  // "๒." in the middle of a line starts the next footnote.
+  const REF_ED = { 'รู': 'rupa', 'กจ': 'kacc', 'กัจ': 'kacc', 'กจสุต': 'kaccsut', 'กจสต': 'kaccsut', 'โมค': 'mogg' };
+  const ED_BOOK = { rupa: 'rupa', kacc: 'kacc', kaccsut: 'kacc', mogg: 'mogg' };
+  const thInt = s => parseInt(s.replace(/[๐-๙]/g, d => TH_DIGITS.indexOf(d)), 10);
+  function noteRefs(line) {
+    const re = /([ก-ฺเ-๎]+(?:\.[ก-ฺเ-๎]+)*)(\.?)|([๐-๙]+(?:\s*-\s*[๐-๙]+)?)\s*\/\s*([๐-๙]+)|([๐-๙]+)(\s*-\s*[๐-๙]+)?(\.(?![๐-๙]))?/g;
+    const out = []; let at = 0, ed = null, m;
+    const text = t => { if (!t) return; if (out.length && !out[out.length - 1].ref) out[out.length - 1].t += t; else out.push({ t }); };
+    while ((m = re.exec(line))) {
+      text(line.slice(at, m.index)); at = re.lastIndex;
+      if (m[1]) {
+        const k = m[1].replace(/[ฺ.]/g, '');
+        if (m[2] || has(REF_ED, k)) ed = has(REF_ED, k) ? REF_ED[k] : null;   // a word without a dot (หน้า) leaves the book as it is
+        text(m[0]);
+      } else if (m[4]) {
+        if (!ed) { text(m[0]); continue; }
+        out.push({ t: m[0], ref: { book: ED_BOOK[ed], ed, sutta: ed === 'mogg' ? `${thInt(m[3])}.${thInt(m[4])}` : String(thInt(m[4])) } });
+      } else if (m[7] || !ed || ed === 'mogg') { if (m[7]) ed = null; text(m[0]); }   // a footnote's number, or a page with no edition to look in
+      else out.push({ t: m[0], ref: { book: ED_BOOK[ed], ed, page: thInt(m[5]) } });
+    }
+    text(line.slice(at));
+    return out;
+  }
+  // the pairs page/sutta of every footnote -> for each edition [[page, first sutta, last sutta], ...] by page
+  function thaiPageMap(notes) {
+    const by = {};
+    for (const line of notes) for (const x of noteRefs(line)) {
+      if (!x.ref || !x.ref.sutta || x.ref.ed === 'mogg') continue;
+      const page = thInt(x.t.split('/')[0].split('-')[0]), s = +x.ref.sutta, m = (by[x.ref.ed] ||= new Map()), e = m.get(page);
+      m.set(page, e ? [page, Math.min(e[1], s), Math.max(e[2], s)] : [page, s, s]);
+    }
+    const out = {};
+    for (const ed of Object.keys(by)) out[ed] = [...by[ed].values()].sort((a, b) => a[0] - b[0]);
+    return out;
+  }
+  // a printed page of an edition -> the first sutta on it, or, for a page with none known, the last sutta before it
+  // (sutta 1 before the first page known)
+  function thaiPageSutta(map, page) {
+    if (!map || !map.length) return null;
+    let prev = null;
+    for (const e of map) { if (e[0] === page) return e[1]; if (e[0] > page) break; prev = e; }
+    return prev ? prev[2] : 1;
+  }
+  const api = { RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);

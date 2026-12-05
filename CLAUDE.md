@@ -1,4 +1,4 @@
 - หลังแก้ไฟล์หน้าเว็บ ให้เปลี่ยนค่า `VERSION` ใน `sw.js` ก่อน push
-- หลังแก้ `data/spells-extra.json` ให้รัน `node build/build_books.js` กับไฟล์ .txt ทั้ง 4 เล่ม
+- หลังแก้ `data/spells-extra.json` ให้รัน `node build/build_books.js` กับไฟล์ .txt ทั้ง 15 เล่ม `build/cst-books/*.txt` และ `build/thai-books/*.pages.json`
 - ไฟล์พจนานุกรมไทยสร้างด้วยมือจาก `../pali-dhatu-app` ด้วยสามคำสั่งใน README
 - ห้ามใช้ `Object.hasOwn` หรือ `structuredClone` ให้ใช้ `Map` หรือ `Object.prototype.hasOwnProperty.call` แทน

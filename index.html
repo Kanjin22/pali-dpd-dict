@@ -286,6 +286,11 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 #bkFit{display:none;font:inherit;font-weight:400;font-size:15px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:600px),(max-height:500px) and (pointer:coarse){#bkFit{display:inline-block}}.bk-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0 6px}.bk-head #bkTitle{margin:0}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
+.bk-zone{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--leaf2);color:var(--robe)}#bkPick>.bk-zone:first-child{margin-top:12px}#bkPick h3{margin:14px 0 6px;font-size:16px}
+.bk-tx{margin:0 0 .45em;font:400 18px/1.85 "Noto Serif Thai",serif;overflow-wrap:anywhere}.bk-tx.ind{text-indent:1.6em}.bk-tx.g{margin-left:1.6em;color:var(--robe)}.bk-gap{height:.5em}
+.bk-h{font:700 19px/1.6 "Noto Serif Thai",serif;color:var(--robe);margin:.9em 0 .4em}.bk-h.lv1{text-align:center;font-size:21px}.bk-tx.hit,.bk-h.hit{background:var(--leaf);border-radius:6px;box-shadow:0 0 0 4px var(--leaf)}
+.bk-ref{font:inherit;color:var(--saff);background:none;border:0;padding:0 1px;text-decoration:underline;cursor:pointer}.bk-ret{margin:0 0 8px}
+.bk-toc{list-style:none;margin:0;padding:0}.bk-toc li{margin:0}.bk-toc button{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;font:inherit;background:none;border:0;border-bottom:1px dotted var(--line);padding:7px 2px;color:inherit;cursor:pointer}.bk-toc button span{flex:1}.bk-toc button em{font-style:normal;color:var(--mute);font-size:14px}.bk-toc .lv1 button{font-weight:700;color:var(--robe);margin-top:6px}.bk-toc .lv2 button{padding-left:1.2em}.bk-toc .lv3 button{padding-left:2.4em;font-size:15px}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
@@ -2061,11 +2066,17 @@ let bkClass = BK_CLASSES.includes(store.get('pali-book-class', 0)) ? store.get('
 const bkClassName = c => c === 2 ? 'ประโยค ๑-๒' : 'ป.ธ.' + bkNum(c);
 function bkPickHtml(books) {
   const list = bs => `<div class="bk-books">${bs.map(b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`).join('')}</div>`;
-  const of = k => books.filter(b => b.use && b.use[k].includes(bkClass)), tr = of('tr'), rev = of('rev');
+  // two zones: the set books of the classes (with the class chips) and the grammar books (group "gram", read as text)
+  const gram = books.filter(b => b.group === 'gram'), study = books.filter(b => b.group !== 'gram');
+  const of = k => study.filter(b => b.use && b.use[k].includes(bkClass)), tr = of('tr'), rev = of('rev');
   const chips = `<div class="bkf" role="group" aria-label="ชั้นเรียน">${[0, ...BK_CLASSES].map(c => `<button type="button" data-bkcls="${c}" aria-pressed="${c === bkClass}">${c ? bkClassName(c) : 'ทั้งหมด'}</button>`).join('')}</div>`;
-  if (!bkClass) return chips + list(books);
-  return chips + `<h2>แปลมคธเป็นไทย</h2>${tr.length ? list(tr) : ''}${bkClass === 6 ? '<p class="how">สมนฺตปาสาทิกา ภาค ๓ ยังไม่มีในแอป</p>' : ''}`
-    + (rev.length ? `<h2>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h2>${list(rev)}` : '');
+  const head = `<h2 class="bk-zone">หนังสือเรียน <small>ศัพท์ประจำหน้า ประโยค ๑-๒ ถึง ป.ธ.๙</small></h2>
+    <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย พร้อมรายการศัพท์ของหน้านั้น</p>`;
+  const gramHtml = gram.length ? `<h2 class="bk-zone">บาลีไวยากรณ์ <small>อ่านเป็นตัวหนังสือ มีสารบัญ</small></h2>
+    <p class="how" style="margin:0 0 8px">ตำราภาษาไทยของ อ.เวทย์ (แตะเชิงอรรถ รู. กจฺ. โมค. เพื่อเปิดสูตรนั้น) และต้นฉบับบาลีฉบับฉัฏฐสังคายนา</p>${list(gram)}` : '';
+  if (!bkClass) return head + chips + list(study) + gramHtml;
+  return head + chips + `<h3>แปลมคธเป็นไทย</h3>${tr.length ? list(tr) : ''}${bkClass === 6 ? '<p class="how">สมนฺตปาสาทิกา ภาค ๓ ยังไม่มีในแอป</p>' : ''}`
+    + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml;
 }
 function bookOpen() {
   view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide(); BK.cur = null;
@@ -2073,29 +2084,83 @@ function bookOpen() {
   bkLoadIndex().then(ix => {
     if (!view || view.k !== 'book' || view.id) return;
     const pos = store.get('pali-book-pos', null), cur = pos && typeof pos === 'object' && ix.books.find(b => b.id === pos.id), n = cur && Number.isInteger(pos.n) && pos.n > 0 ? pos.n : 0;
-    out.innerHTML = `<h2>หนังสือ <small>ศัพท์ประจำหน้า ประโยค ๑-๒ ถึง ป.ธ.๙</small></h2>
-      <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย พร้อมรายการศัพท์ของหน้านั้น</p>
-      ${n ? `<button type="button" class="btn pri bk-resume" id="bkResume" data-rid="${esc(cur.id)}" data-rn="${n}">ต่อจากหน้า ${bkNum(n)} · ${esc(cur.title)}</button>` : ''}
+    out.innerHTML = `${n ? `<button type="button" class="btn pri bk-resume" id="bkResume" data-rid="${esc(cur.id)}" data-rn="${n}">ต่อจากหน้า ${bkNum(n)} · ${esc(cur.title)}</button>` : ''}
       <div id="bkPick">${bkPickHtml(ix.books)}</div>`;
   }).catch(() => { if (view && view.k === 'book' && !view.id) out.innerHTML = bkFail('โหลดรายชื่อหนังสือไม่สำเร็จ', false); });
 }
-async function bookShow(id, n, jump) {   // jump: the person turned to this page, so bring the page controls to the top of the screen
+async function bookShow(id, n, jump, mark, back) {   // back: going to earlier pages, so a missing number gives the page before it   // jump: the person turned to this page, so bring the page controls to the top of the screen; mark: { sutta } or { head } to show on the page
   if (jump) document.body.classList.remove('sopen');
-  view = { k: 'book', id, n }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
+  view = { k: 'book', id, n, back: !!back }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   const out = $('#out'); let book = BK.books.get(id);
   if (!book) {
     out.innerHTML = '<h2>หนังสือ</h2><p class="empty">กำลังโหลดหนังสือ… (ครั้งแรกใช้ข้อมูลราว 1–3 MB)</p>';
     try { book = await bkLoad(id); } catch (e) { if (bkHere(id)) out.innerHTML = bkFail('โหลดหนังสือไม่สำเร็จ', true); return; }
     if (!bkHere(id)) return;   // the person went elsewhere while it loaded
   }
-  bookRender(book, PaliBook.pageOf(book, n) ? n : book.pages[0].n);
-  if (jump) { const nav = $('.bk-nav'); if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 8 }); }
+  if (!n && book.toc && book.toc.length) { bkTocRender(book, 0); if (jump) window.scrollTo({ top: 0 }); return; }   // a book with contents opens at its contents
+  bookRender(book, (n ? PaliBook.nearPage(book, n, view.back) : book.pages[0]).n);
+  const hit = mark && bkMark(mark);
+  if (hit) window.scrollTo({ top: hit.getBoundingClientRect().top + window.scrollY - 90 });
+  else if (jump) { const nav = $('.bk-nav'); if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 8 }); }
+}
+/* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
+   and in the footnotes the references รู. กจฺ. โมค. page/sutta open that sutta in the CST book (book.sutta: sutta -> page) */
+const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–]/g, '');
+// a sutta: data-ref "book|sutta"; a printed page alone: data-tp "book|edition|page", its sutta found from book.pmap
+const bkNoteHtml = line => PaliBook.noteRefs(line).map(x => !x.ref ? esc(x.t)
+  : `<button type="button" class="bk-ref" ${x.ref.sutta ? `data-ref="${x.ref.book}|${x.ref.sutta}"` : `data-tp="${x.ref.book}|${x.ref.ed}|${x.ref.page}"`}>${esc(x.t)}</button>`).join('');
+function bkHeads(book, n) { return (book.toc || []).filter(e => e.n === n).map(e => ({ ...e, k: bkNorm(e.t) })).filter(e => e.k); }
+function bkHeadOf(heads, t) {
+  const k = bkNorm(t); if (!k || k.length > 90) return null;
+  return heads.find(h => k === h.k || (k.startsWith(h.k) && k.length <= h.k.length + 3) || (h.k.startsWith(k) && h.k.length <= k.length + 3)) || null;
+}
+function bkPlainBody(book, pg) {
+  const heads = bkHeads(book, pg.n);
+  return pg.t.split('\n').map(l => {
+    if (!l.trim()) return '<div class="bk-gap"></div>';
+    const h = bkHeadOf(heads, l), ind = l.match(/^\s*/)[0].length;
+    if (h) return `<h3 class="bk-h lv${h.lv}">${esc(l.trim())}</h3>`;
+    const cls = book.thai ? (ind ? ' ind' : '') : ind >= 8 ? ' g' : ind >= 4 ? ' ind' : '';   // CST: verses 8 spaces in, indented paragraphs 4
+    return `<p class="bk-tx${cls}">${esc(l.trim())}</p>`;
+  }).join('');
+}
+// show the sutta (its number at the start of a paragraph: "535, 593." or "118.") or the heading on the page
+function bkMark(mark) {
+  const el = $('#bkText'); if (!el) return null;
+  let hit = null;
+  if (mark.sutta) { const num = mark.sutta.split('.').pop(), re = new RegExp(`^\\s*${num}\\s*[,.]`); hit = [...el.querySelectorAll('.bk-tx,.bk-h')].find(p => re.test(p.textContent)); }
+  else if (mark.head) { const k = bkNorm(mark.head); hit = [...el.querySelectorAll('.bk-h')].find(h => bkNorm(h.textContent).startsWith(k) || k.startsWith(bkNorm(h.textContent))); }
+  if (hit) hit.classList.add('hit');
+  return hit;
+}
+function bkTocRender(book, from) {
+  view = { k: 'book', id: book.id, n: from, toc: 1 };
+  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>${from ? `<button type="button" class="btn" data-tocn="${from}">‹ กลับไปหน้า ${bkNum(from)}</button>` : `<button type="button" class="btn" data-tocn="${book.pages[0].n}">เริ่มอ่านหน้าแรก ›</button>`}</div>
+    <h2>สารบัญ <small>${esc(book.title)}</small></h2>
+    <ol class="bk-toc">${book.toc.map(e => `<li class="lv${e.lv}"><button type="button" data-tocn="${e.n}" data-toch="${esc(e.t)}"><span>${esc(e.t)}</span><em>${bkNum(e.n)}</em></button></li>`).join('')}</ol>`;
+}
+function bookRenderPlain(book, n) {
+  const pg = PaliBook.pageOf(book, n), last = book.pages[book.pages.length - 1].n, firstN = book.pages[0].n;
+  view = { k: 'book', id: book.id, n }; store.set('pali-book-pos', { id: book.id, n });
+  rdToks = []; BK.cur = { rows: [] };
+  const back = BK.back && BK.back.id !== book.id ? BK.back : null, backBook = back && BK.books.get(back.id);
+  $('#out').innerHTML = `${back ? `<button type="button" class="btn bk-ret" id="bkRet">‹ กลับไป ${esc(backBook ? backBook.short : back.id)} หน้า ${bkNum(back.n)}</button>` : ''}
+    <div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
+      <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
+      <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
+      <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
+      ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2></div>
+    <div id="bkText">${bkPlainBody(book, pg)}</div>
+    ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
+    <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>`;
 }
 function bkRowOf(info, n, first) {
   const k = PaliBook.lemmaKeys(dpd, info), keys = k.direct.length ? k.direct : k.viaSplit;
   return { info, keys, kind: info.hits.length ? 'ok' : info.split ? 'cp' : 'no', isNew: keys.some(x => first.get(x) === n) };
 }
 function bookRender(book, n) {
+  if (book.plain) return bookRenderPlain(book, n);
   const pg = PaliBook.pageOf(book, n), last = book.pages[book.pages.length - 1].n, firstN = book.pages[0].n;
   view = { k: 'book', id: book.id, n }; store.set('pali-book-pos', { id: book.id, n });
   rdToks = []; const acc = rdAcc();
@@ -2172,17 +2237,34 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known'); if (!b) return;
+  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known,#bkToc,[data-tocn],[data-ref],#bkRet,[data-tp]'); if (!b) return;
+  if (b.id === 'bkToc') { const bk = BK.books.get(view.id); if (bk) { bkTocRender(bk, view.n); window.scrollTo({ top: 0 }); } return; }
+  if (b.dataset.tocn) { bookShow(view.id, +b.dataset.tocn, true, b.dataset.toch ? { head: b.dataset.toch } : null); return; }
+  if (b.id === 'bkRet') { const r = BK.back; BK.back = null; if (r) bookShow(r.id, r.n, true); return; }
+  if (b.dataset.tp) {   // a page of the printed edition: the first sutta on it
+    const [id, ed, pg] = b.dataset.tp.split('|'), cur = BK.books.get(view.id), su = PaliBook.thaiPageSutta(cur && cur.pmap && cur.pmap[ed], +pg);
+    if (!su) return toast('ยังไม่รู้ว่าหน้านี้ตรงกับสูตรไหน');
+    b.dataset.ref = `${id}|${su}`;
+  }
+  if (b.dataset.ref) {
+    const [id, key] = b.dataset.ref.split('|'), from = { id: view.id, n: view.n };
+    bkLoad(id).then(bk => {
+      const n = bk.sutta && bk.sutta[key];
+      if (!n) return toast('ไม่พบสูตรนี้ในเล่ม ' + bk.short);
+      BK.back = from; bookShow(id, n, true, { sutta: key });
+    }).catch(() => toast('โหลดหนังสือไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'));
+    return;
+  }
   if (b.dataset.bkcls !== undefined) { bkClass = +b.dataset.bkcls; store.set('pali-book-class', bkClass); if (BK.index) $('#bkPick').innerHTML = bkPickHtml(BK.index.books); const on = $(`[data-bkcls="${bkClass}"]`); if (on) on.focus({ preventScroll: true }); return; }
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
-  else if (b.id === 'bkBack') { bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkBack') { BK.back = null; bookOpen(); window.scrollTo({ top: 0 }); return; }
   else if (b.id === 'bkFit') { bkFit = !bkFit; store.set('pali-book-fit', bkFit); b.textContent = bkFit ? 'ตัวใหญ่' : 'พอดีจอ'; bkApplyFit(); return; }
   else if (b.id === 'bkWide') { bkWide = !bkWide; store.set('pali-book-wide', bkWide); bkOpenRows.clear(); bkRenderList(); return; }
   else if (b.id === 'bkSearch') { document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); return; }
-  else if (b.dataset.bkstep) { bookShow(view.id, view.n + +b.dataset.bkstep, true); return; }
-  else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true); return; }
+  else if (b.dataset.bkstep) { bookShow(view.id, view.n + +b.dataset.bkstep, true, null, +b.dataset.bkstep < 0); return; }
+  else if (b.id === 'bkPrev' || b.id === 'bkNext') { bookShow(view.id, view.n + (b.id === 'bkNext' ? 1 : -1), true, null, b.id === 'bkPrev'); return; }
   else if (b.dataset.bkf) { bkFilter = b.dataset.bkf; bkRenderList(); return; }
   else if (b.classList.contains('bk-known')) {
     if (!b.dataset.lem) return;
@@ -2342,7 +2424,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.32.0';
+$('#ver').textContent = 'เวอร์ชัน 1.33.0';
 }
 </script>
 </body>

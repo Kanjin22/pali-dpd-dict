@@ -28,7 +28,7 @@ else src="$(cd "$src" && pwd)"; fi
 echo "2/6 สร้างข้อมูลคำศัพท์";      python3 build/build_dpd.py "$src"
 echo "3/6 สร้างตารางแจกและกฎสนธิ";  python3 build/build_tables.py "$src"
 echo "4/6 สร้างรายชื่อคำไทย";        node build/make_thlemmas.js
-echo "5/6 สร้างข้อมูลหนังสือ";       node build/build_books.js "${files[@]}"
+echo "5/6 สร้างข้อมูลหนังสือ";       node build/build_books.js "${files[@]}" build/cst-books/*.txt build/thai-books/*.pages.json
 echo "6/6 รันเทสต์";                 node --test build/tests/*.js > "$tmp/test.log" 2>&1 || { grep -E '^ *not ok|error:|expected:|actual:' "$tmp/test.log" | head -30; exit 1; }
 node build/compare_words.js "$tmp/data" data > build/report/dpd-changes.tsv
 head -2 build/report/dpd-changes.tsv
