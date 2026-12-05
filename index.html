@@ -291,6 +291,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bk-h{font:700 19px/1.6 "Noto Serif Thai",serif;color:var(--robe);margin:.9em 0 .4em}.bk-h.lv1{text-align:center;font-size:21px}.bk-tx.hit,.bk-h.hit{background:var(--leaf);border-radius:6px;box-shadow:0 0 0 4px var(--leaf)}
 .bk-ref{font:inherit;color:var(--saff);background:none;border:0;padding:0 1px;text-decoration:underline;cursor:pointer}.bk-ret{margin:0 0 8px}
 .bk-toc{list-style:none;margin:0;padding:0}.bk-toc li{margin:0}.bk-toc button{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;font:inherit;background:none;border:0;border-bottom:1px dotted var(--line);padding:7px 2px;color:inherit;cursor:pointer}.bk-toc button span{flex:1}.bk-toc button em{font-style:normal;color:var(--mute);font-size:14px}.bk-toc .lv1 button{font-weight:700;color:var(--robe);margin-top:6px}.bk-toc .lv2 button{padding-left:1.2em}.bk-toc .lv3 button{padding-left:2.4em;font-size:15px}
+.bk-fn{font:inherit;font-size:.75em;font-weight:700;vertical-align:super;line-height:0;color:var(--saff);background:none;border:0;padding:4px 3px;margin-left:1px;cursor:pointer}#bkNotes .hit{background:var(--leaf);border-radius:4px}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
 .bkf button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);cursor:pointer}
@@ -2105,7 +2106,9 @@ async function bookShow(id, n, jump, mark, back) {   // back: going to earlier p
 }
 /* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
    and in the footnotes the references รู. กจฺ. โมค. page/sutta open that sutta in the CST book (book.sutta: sutta -> page) */
-const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–]/g, '');
+const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–⁽⁾]/g, '');
+// a footnote mark in the text (⁽๑⁾, build/thaibook.js): a small raised number; a tap shows that footnote
+const bkFn = h => h.replace(/⁽([๐-๙]+)⁾/g, '<button type="button" class="bk-fn" data-fn="$1" aria-label="เชิงอรรถ $1">$1</button>');
 // a sutta: data-ref "book|sutta"; a printed page alone: data-tp "book|edition|page", its sutta found from book.pmap
 const bkNoteHtml = line => PaliBook.noteRefs(line).map(x => !x.ref ? esc(x.t)
   : `<button type="button" class="bk-ref" ${x.ref.sutta ? `data-ref="${x.ref.book}|${x.ref.sutta}"` : `data-tp="${x.ref.book}|${x.ref.ed}|${x.ref.page}"`}>${esc(x.t)}</button>`).join('');
@@ -2119,9 +2122,9 @@ function bkPlainBody(book, pg) {
   return pg.t.split('\n').map(l => {
     if (!l.trim()) return '<div class="bk-gap"></div>';
     const h = bkHeadOf(heads, l), ind = l.match(/^\s*/)[0].length;
-    if (h) return `<h3 class="bk-h lv${h.lv}">${esc(l.trim())}</h3>`;
+    if (h) return `<h3 class="bk-h lv${h.lv}">${bkFn(esc(l.trim()))}</h3>`;
     const cls = book.thai ? (ind ? ' ind' : '') : ind >= 8 ? ' g' : ind >= 4 ? ' ind' : '';   // CST: verses 8 spaces in, indented paragraphs 4
-    return `<p class="bk-tx${cls}">${esc(l.trim())}</p>`;
+    return `<p class="bk-tx${cls}">${bkFn(esc(l.trim()))}</p>`;
   }).join('');
 }
 // show the sutta (its number at the start of a paragraph: "535, 593." or "118.") or the heading on the page
@@ -2152,7 +2155,7 @@ function bookRenderPlain(book, n) {
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}</div>
     <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2></div>
     <div id="bkText">${bkPlainBody(book, pg)}</div>
-    ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
+    ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div${(l.match(/^([๐-๙]+)\./) || [])[1] ? ` data-fnl="${l.match(/^([๐-๙]+)\./)[1]}"` : ''}>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>`;
 }
 function bkRowOf(info, n, first) {
@@ -2237,7 +2240,8 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); retClear(); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known,#bkToc,[data-tocn],[data-ref],#bkRet,[data-tp]'); if (!b) return;
+  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkWide,#bkFit,[data-bkstep],[data-bkf],.bk-known,#bkToc,[data-tocn],[data-ref],#bkRet,[data-tp],[data-fn]'); if (!b) return;
+  if (b.dataset.fn) { const f = $(`#bkNotes [data-fnl="${b.dataset.fn}"]`); if (f) { document.querySelectorAll('#bkNotes .hit').forEach(x => x.classList.remove('hit')); f.classList.add('hit'); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
   if (b.id === 'bkToc') { const bk = BK.books.get(view.id); if (bk) { bkTocRender(bk, view.n); window.scrollTo({ top: 0 }); } return; }
   if (b.dataset.tocn) { bookShow(view.id, +b.dataset.tocn, true, b.dataset.toch ? { head: b.dataset.toch } : null); return; }
   if (b.id === 'bkRet') { const r = BK.back; BK.back = null; if (r) bookShow(r.id, r.n, true); return; }

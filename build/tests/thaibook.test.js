@@ -79,3 +79,9 @@ test('a book that skips page numbers: a page is found by its number, a missing o
   assert.strictEqual(B.nearPage(book, 6, true).n, 4);
   assert.strictEqual(B.nearPage(book, 9).n, 7);
 });
+
+test('a footnote mark in the text, after a word with or without a space, is written ⁽๑⁾; list numbers and counts are not marks', () => {
+  const t = '  ๑. อักขระ ออกเสียงได้ ๑\n  ๒. สระ ๘ ตัวนี้ พยัญชนะ ๒ บรรดา\n  ๓. สระ ๓ ตัว คือ สั้น๓ เหมือน\n แบ่งเป็น ๒ ชนิด คือ ๑. สทิส ๒. อสทิส ไม่ได้ ๔.';
+  assert.strictEqual(T.footMarks(t, ['๑. รู. หน้า ๔', '๒. นีติ. หน้า ๒๘', '๓. รู. ๕/๔ ๔. รู. ๕/๕']),
+    '  ๑. อักขระ ออกเสียงได้⁽๑⁾\n  ๒. สระ ๘ ตัวนี้ พยัญชนะ⁽๒⁾ บรรดา\n  ๓. สระ ๓ ตัว คือ สั้น⁽๓⁾ เหมือน\n แบ่งเป็น ๒ ชนิด คือ ๑. สทิส ๒. อสทิส ไม่ได้⁽๔⁾.');
+});

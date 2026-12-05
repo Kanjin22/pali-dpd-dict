@@ -66,6 +66,45 @@ function parseToc(pagesText) {
   return out;
 }
 
+// the numbers of a page's footnotes, in order: each line's own, and "๒." further on in a line when it is the next one
+function noteNums(foot) {
+  const out = [];
+  for (const l of foot) {
+    const m = l.match(/^([๐-๙]+)\./); if (m) out.push(thNum(m[1]));
+    const re = /\s([๐-๙]+)\.\s/g; let x;
+    while ((x = re.exec(l))) { const v = thNum(x[1]); if (out.length && v === out[out.length - 1] + 1) out.push(v); }
+  }
+  return out;
+}
+
+// After a word a footnote mark is a number in the same size as the text ("ได้ ๑", "สั้น๓"). Each footnote number
+// is looked for after the one before it; a number is not a mark when it starts a line ("๑. ", "๑) "), is a list in the
+// line ("คือ ๑. ..."), a page/sutta ("๕/๔"), or counts something ("๓ ตัว", "มี ๒", "ข้อ ๒"); right after a letter it
+// always is one. The marks found are written ⁽๑⁾ (the space before it dropped).
+const COUNTED = /^ *(ตัว|อย่าง|ประการ|กรณี|ชนิด|ประเภท|บท|ศัพท์|คำ|ข้อ|ลักษณะ|วิธี|ชื่อ|อัน|พวก|หมวด|แบบ|ส่วน|ครั้ง|ฝ่าย|รูป|วิภัตติ|อักษร|อักขระ|เสียง|ฐาน|กาล|สูตร|นัย|คัมภีร์|เล่ม|ชั้น|ปี|เท่า|ชุด|นิ้ว|องค์|คน|ภาค|ตอน|พยางค์|ลิงค์|วจนะ|บุรุษ|อุปสัค|ธาตุ|หมู่|ระดับ|ขั้น|วรรค|แห่ง|สถาน|จำพวก|คู่|อุปสรรค|นิบาต)/;
+const COUNTS = /(ที่|ข้อ|หน้า|มาตรา|เป็น|มี|จำนวน|ทั้ง)\s*$/;
+function footMarks(text, foot) {
+  const found = []; let pos = 0;
+  for (const n of noteNums(foot)) {
+    const d = String(n).replace(/\d/g, c => '๐๑๒๓๔๕๖๗๘๙'[c]), re = new RegExp(`(^|[^๐-๙/])${d}(?![๐-๙])`, 'g');
+    re.lastIndex = pos; let m;
+    while ((m = re.exec(text))) {
+      const i = m.index + m[1].length, j = i + d.length, after = text.slice(j, j + 14), line = text.slice(text.lastIndexOf('\n', i - 1) + 1, i);
+      const glued = /[ก-๏]$/.test(line) && !/[๐-๙]$/.test(line);
+      if (/^\s*$/.test(line) || /^\s*\//.test(after)) continue;
+      if (/^\./.test(after) && !/^\.\s*(\n|$)/.test(after)) continue;
+      if (/^\)/.test(after) && !/\([^)]*$/.test(line)) continue;
+      if (!glued && (COUNTED.test(after) || (COUNTS.test(line) && !/^\s*(\n|$)/.test(after)))) continue;
+      found.push([i, j, d]); pos = j; break;
+    }
+  }
+  for (const [i, j, d] of found.reverse()) {
+    const k = text[i - 1] === ' ' ? i - 1 : i;
+    text = text.slice(0, k) + `⁽${d}⁾` + text.slice(j);
+  }
+  return text;
+}
+
 function buildThai(pagesText, cfg) {
   const head = new RegExp(cfg.head), pages = [];
   pagesText.forEach((text, k) => {
@@ -73,7 +112,7 @@ function buildThai(pagesText, cfg) {
     const { body, foot } = splitPage(text, head);
     const t = paragraphs(body);
     if (!t.some(l => l.trim()) && !foot.length) return;
-    pages.push({ n, t: t.join('\n'), f: foot, l: [], s: [] });
+    pages.push({ n, t: footMarks(t.join('\n'), foot), f: foot, l: [], s: [] });
   });
   const toc = cfg.toc ? parseToc(pagesText.slice(cfg.toc[0] - 1, cfg.toc[1])) : [];
   // where each printed page of รู. and กจฺ. is, from the footnotes that give page/sutta: a page given alone opens its sutta
@@ -84,4 +123,4 @@ function buildThai(pagesText, cfg) {
   };
 }
 
-module.exports = { buildThai, splitPage, paragraphs, parseToc, thNum };
+module.exports = { buildThai, splitPage, paragraphs, parseToc, footMarks, noteNums, thNum };
