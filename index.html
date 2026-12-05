@@ -52,7 +52,7 @@ h1{font:700 22px/1.2 "Noto Serif Thai",serif;margin:0;color:var(--robe)}
 .rv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:12px 2px;border-top:1px solid var(--line);cursor:pointer;width:100%;text-align:start;background:none;border-left:0;border-right:0;border-bottom:0;color:inherit;font:inherit}
 details.part{margin-top:14px}details.part summary{font-size:15px;color:var(--saff);min-height:44px;display:flex;align-items:center}
 .rv:hover{background:var(--card)}.rv b{font:700 19px "Noto Serif Thai",serif;color:var(--robe)}.rv .ro{font:italic 15px "Noto Serif",serif;color:var(--mute);margin-left:8px}
-.rv .g{grid-column:1/-1;font-size:16px}.rv .tag,.rv .pos{align-self:start;line-height:1.6}.rv mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}
+.rv .g{grid-column:1/-1;font-size:16px}.rvw .tags{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:3px}.rvw .tags .tag{font-size:12px;line-height:1.5;padding:0 7px}.rvw>span:first-child{grid-column:1/-1}.rvw .g{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rv .tag,.rv .pos{align-self:start;line-height:1.6}.rv mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}
 .qbox{position:relative;display:flex;align-items:center;background:color-mix(in srgb,var(--bg) 82%,transparent);border:1.5px solid color-mix(in srgb,var(--robe) 25%,transparent);border-radius:14px;box-shadow:inset 0 1px 3px rgba(60,30,0,.12);transition:border-color .15s,box-shadow .15s}
 .qbox:focus-within{border-color:var(--saff);box-shadow:inset 0 1px 3px rgba(60,30,0,.12),0 0 0 3px color-mix(in srgb,var(--saff) 22%,transparent)}
 .qbox>svg{flex:none;width:22px;height:22px;margin-left:12px;color:color-mix(in srgb,var(--robe) 60%,transparent)}
@@ -77,6 +77,11 @@ h2 small{font-weight:400}
 .th{border-left:4px solid var(--c,var(--robe))}
 .thh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .th b{font:700 20px "Noto Serif Thai",serif;color:var(--robe)}
+.rvv{display:flex;gap:6px;margin:-2px 0 8px}.rvv button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:3px 12px;cursor:pointer}.rvv button[aria-pressed="true"]{background:var(--robe);border-color:var(--robe);color:#fff}
+.rvb{margin:14px 0 6px;border-left:4px solid var(--c);padding-left:12px}.rvb h3{margin:0 0 4px;font-size:15px;font-weight:600}.rvb h3 .tag{font-size:14px;padding:2px 10px}.rvb h3 small{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:4px}
+.rve{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 0}.rve:first-of-type{border-top:0}button.rve{cursor:pointer}button.rve:hover{background:var(--card)}
+.rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
+.rvx .g{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;margin-top:1px}.rve mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}.rvb details{margin-top:4px}.rvb details summary{font-size:14.5px;color:var(--saff);cursor:pointer;min-height:36px;display:flex;align-items:center}
 .tag{font-size:12.5px;padding:1px 8px;border-radius:20px;color:#fff;background:var(--c);white-space:nowrap}
 .th details summary{list-style:none;color:var(--ink);cursor:pointer}.th details summary::-webkit-details-marker{display:none}
 .th details[open] summary{display:none}.th summary em{color:var(--saff);font-style:normal;white-space:nowrap}
@@ -564,25 +569,30 @@ function loadTp() {
   return tpLoading ||= fetchJSON('data/tp-thai.json').then(x => { tpBook = x; search(true); }).catch(() => { tpLoading = null; });
 }
 /* both Thai–Pali books on top of a Thai search: the entries of the word itself (or the nearest that start with it), then the other words as buttons */
-function tpSection(q) {
-  const books = [['tp', tpBook, tpCard], ['sd', sdBook, sdCard]].filter(([id]) => !off.has(id));
+/* asBooks (the view "แยกตามเล่ม"): each book its own section, its entries as rows (head, page, the Pali), as the other books below */
+const TP_NAME = { tp: 'ไทย-บาลี (พระมหาโพธิวงศาจารย์)', sd: 'ไทย-บาลี (วัดสวนดอก)' };
+const tpRow = id => ([h, pg, b]) => `<div class="rve"><div class="rveh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tpn">หน้า ${thNum(pg)}</span></div><div class="tpb">${id === 'tp' ? tpBody(b) : sdBody(b)}</div></div>`;
+const bookSec = (id, name, n, body) => `<section class="rvb" style="--c:${SRC[id].color}"><h3><span class="tag">${esc(name)}</span>${n ? ` <small>${n}</small>` : ''}</h3>${body}</section>`;
+function tpSection(q, asBooks) {
+  const books = [['tp', tpBook, asBooks ? tpRow('tp') : tpCard], ['sd', sdBook, asBooks ? tpRow('sd') : sdCard]].filter(([id]) => !off.has(id));
   if (!books.length) return '';
   const head = `<h2>พจนานุกรมไทย-บาลี</h2>`;
   if (books.some(([, bk]) => !bk)) return head + `<p class="empty">กำลังโหลดพจนานุกรมไทย-บาลี…</p>`;
   let cards = '', more = [], part = [];
-  for (const [, bk, card] of books) {
+  for (const [id, bk, card] of books) {
     const same = [], pre = [];
     for (const r of bk) { const h = r[0]; if (h === q || h.split(' ').includes(q)) same.push(r); else if (h.startsWith(q)) pre.push(r); else if (h.includes(q)) part.push(r[0]); }
     pre.sort((a, b) => a[0].length - b[0].length);
-    const n = Math.max(0, 3 - same.length);
-    cards += same.concat(pre.slice(0, n)).map(card).join(''); more.push(...pre.slice(n).map(r => r[0]));
+    const n = Math.max(0, 3 - same.length), rows = same.concat(pre.slice(0, n)).map(card).join('');
+    cards += asBooks ? (rows ? bookSec(id, TP_NAME[id], '', rows) : '') : rows; more.push(...pre.slice(n).map(r => r[0]));
   }
   const shown = new Set([...cards.matchAll(/data-copy="([^"]*)"/g)].map(m => m[1]));
   more = [...new Set(more)].filter(h => !shown.has(h)).sort((a, b) => a.length - b.length || a.localeCompare(b, 'th')); part = [...new Set(part)];
   const btn = h => `<button type="button" data-tw="${esc(h)}">${esc(h)}</button>`;
   if (!cards && !part.length) return '';
-  return head + cards +
-    (more.length ? `<div class="tpm"><span class="how">คำที่ขึ้นต้นด้วย “${esc(q)}”</span> ${more.slice(0, 40).map(btn).join('')}${more.length > 40 ? ` … อีก ${(more.length - 40).toLocaleString('th')} คำ` : ''}</div>` : '') +
+  return (asBooks ? '' : head) + cards +
+    (more.length ? asBooks ? `<details class="part"><summary>คำไทยที่ขึ้นต้นด้วย “${esc(q)}” อีก ${more.length.toLocaleString('th')} คำ</summary><div class="tpm">${more.slice(0, 80).map(btn).join('')}</div></details>`
+      : `<div class="tpm"><span class="how">คำที่ขึ้นต้นด้วย “${esc(q)}”</span> ${more.slice(0, 40).map(btn).join('')}${more.length > 40 ? ` … อีก ${(more.length - 40).toLocaleString('th')} คำ` : ''}</div>` : '') +
     (part.length ? `<details class="part"><summary>มี “${esc(q)}” อยู่ในคำอื่นอีก ${part.length.toLocaleString('th')} คำ</summary><div class="tpm">${part.slice(0, 60).map(btn).join('')}</div></details>` : '');
 }
 document.addEventListener('click', e => {
@@ -778,26 +788,73 @@ const REV_TIP = `<details class="tip"><summary>ค้นไม่เจอ ห�
   <li>ผลที่เป็นคำอธิบายยาว ๆ อาจมีคำที่ค้นเป็นแค่คำประกอบ ควรเปิดอ่านเต็มก่อนใช้</li></ul></details>`;
 const REV_TIP_EN = `<details class="tip"><summary>ค้นไม่เจอ หรือผลไม่ตรง? <em>วิธีค้นให้ได้ผล</em></summary>
   <p>DPD บางศัพท์ให้ความหมายเป็นวลีหรือประโยค ลองคำสั้นลง ลองคำพ้องความหมาย (เช่น king, ruler) หรือค้นด้วยคำไทยที่ใช้ในตำราบาลีแทน</p></details>`;
+/* does the meaning g give q itself as a meaning: q opens the meaning or an item of it (after , ; or after the grammar marks, a number or [origin] only,
+   "น. ปุ. ช้าง แจกเหมือน …"), not in brackets, not in an example ("(เช่น หตฺถี อ. ช้าง) ย่อมโยนไป" is not a word for ช้าง) */
+function meansQ(g, q) {
+  for (let i = g.indexOf(q); i >= 0; i = g.indexOf(q, i + 1)) {
+    const before = g.slice(0, i), after = g[i + q.length];
+    if ((before.match(/\(/g) || []).length > (before.match(/\)/g) || []).length) continue;
+    if (after && !/[\s,;.)(]/.test(after)) continue;
+    const b = before.replace(/\[[^\]]*\]/g, ' ').replace(/[–-]\s*$/, '').trim();          // ภูมิพโล opens with the word's origin in [ ]
+    if (!b || /[,;:]$/.test(b) || /^(?:[^\s.]{1,4}\.\s*)+$/.test(b)) return true;
+  }
+  return false;
+}
+/* a Thai search shows its Pali words either one card per book (แยกตามเล่ม) or one row per word with its books as tags (รวมตามศัพท์); kept on this device */
+let revView = (() => { try { return localStorage.getItem('pali-revview') || 'book'; } catch (e) { return 'book'; } })();
+document.addEventListener('click', e => { const b = e.target.closest('[data-rvv]'); if (!b) return;
+  revView = b.dataset.rvv; try { localStorage.setItem('pali-revview', revView); } catch (err) {} search(true); });
 function reverseHtml(q) {
   q = q.trim(); if (!q) return '';
   const thaiQ = P.isThai(q), res = [];
   if (thaiQ) {
-    const tps = tpSection(q);
+    const tps = tpSection(q, revView === 'book');
     if (!rev) return tps + `<p class="empty">กำลังโหลดดัชนีคำไทย…</p>`;
-    const part = [];
+    /* one row per Pali word, not per entry: the books that give it are tags on the row, its best entry the meaning shown.
+       คช and คโช, ทาน and ทานํ are one word. Words that mean q itself (q stands alone in the meaning) come first, the words that
+       many books give for it before the rest; words where q is part of a longer meaning (ช้างพลาย) are folded below */
+    const part = [], groups = new Map(), books = new Map();     // books: per book, its words (the view "แยกตามเล่ม")
     for (const r of rev) {
       if (off.has(r[0]) || r[3].indexOf(q) < 0) continue;
-      const h = wordHit(r[3], q); h ? res.push([h.sc, r, h.i, h.alone]) : part.push(r);
+      const h = wordHit(r[3], q); if (!h) { part.push(r); continue; }
+      const w = r[1].split(/[,(\s]/)[0].trim(), k = w.replace(/\u0e4d$/, '').replace(/\u0e42([\u0e01-\u0e2e])$/, '$1');
+      let g = groups.get(k); if (!g) groups.set(k, g = { w: k, srcs: new Set(), best: null, alone: false });
+      const mq = h.alone && meansQ(r[3], q);
+      g.srcs.add(r[0]); g.alone = g.alone || mq;
+      if (!g.best || h.sc > g.best.sc) g.best = { sc: h.sc, r, i: h.i };
+      let bk = books.get(r[0]); if (!bk) books.set(r[0], bk = new Map());
+      const bw = bk.get(k); if (!bw) bk.set(k, { w: k, sc: h.sc, alone: mq, r }); else { bw.alone = bw.alone || mq; if (h.sc > bw.sc) Object.assign(bw, { sc: h.sc, r }); }
     }
-    res.sort((a, b) => b[0] - a[0]);
-    const seen = new Set(), top = [];
-    for (const [, r, i, alone] of res) { const k = r[0] + r[1]; if (!seen.has(k)) { seen.add(k); top.push([r, i, alone]); } if (top.length >= 60) break; }
-    const row = (r, i, alone) => { const [src, pali, pos, g] = r, S = SRC[src], w = pali.split(/[,(\s]/)[0].trim();
-      return `<button type="button" class="rv" data-w="${esc(w)}" style="--c:${S.color}"><span><b>${esc(pali)}</b><span class="ro">${esc(P.thaiToRoman(w))}</span></span>
-        <span class="tag">${esc(S.short)}</span><span class="g">${pos ? `<span class="how">${esc(pos)}</span> ` : ''}${i >= 0 ? markAt(g, i, q.length) : mark(g, q)}</span></button>`; };
-    return tps + `<h2>ศัพท์บาลีที่แปลว่า “${esc(q)}” <small>${res.length.toLocaleString('th')} รายการ${res.length > 60 ? ' · แสดง 60 อันดับแรก' : ''}</small></h2>` +
-      REV_TIP + (top.length ? top.map(([r, i, a]) => row(r, i, a)).join('') : `<p class="empty">ไม่พบ “${esc(q)}” เป็นคำเดี่ยวในคำแปลภาษาไทย</p>`) +
-      (part.length ? `<details class="part"><summary>มี “${esc(q)}” เป็นส่วนหนึ่งของคำอื่นอีก ${part.length.toLocaleString('th')} รายการ</summary>${part.slice(0, 40).map(r => row(r, -1)).join('')}</details>` : '');
+    const order = Object.fromEntries(SOURCES.map((s, i) => [s.id, i]));
+    const rank = (a, b) => b.srcs.size - a.srcs.size || b.best.sc - a.best.sc;
+    const all = [...groups.values()], same = all.filter(g => g.alone).sort(rank), near = all.filter(g => !g.alone).sort((a, b) => b.best.sc - a.best.sc);
+    const tags = g => [...g.srcs].sort((a, b) => order[a] - order[b]).map(id => `<span class="tag" style="--c:${SRC[id].color}">${esc(SRC[id].short)}</span>`).join('');
+    const row = g => { const { r, i } = g.best, gl = r[3];
+      return `<button type="button" class="rv rvw" data-w="${esc(g.w)}"><span><b>${esc(g.w)}</b><span class="ro">${esc(P.thaiToRoman(g.w))}</span></span>
+        <span class="tags">${tags(g)}</span><span class="g">${r[2] ? `<span class="how">${esc(r[2])}</span> ` : ''}${i >= 0 ? markAt(gl, i, q.length) : mark(gl, q)}</span></button>`; };
+    const partRow = r => { const w = r[1].split(/[,(\s]/)[0].trim();
+      return `<button type="button" class="rv rvw" data-w="${esc(w)}"><span><b>${esc(r[1])}</b><span class="ro">${esc(P.thaiToRoman(w))}</span></span>
+        <span class="tags"><span class="tag" style="--c:${SRC[r[0]].color}">${esc(SRC[r[0]].short)}</span></span><span class="g">${mark(r[3], q)}</span></button>`; };
+    const SHOW = 15, fold = (n, label, body) => n ? `<details class="part"><summary>${label}</summary>${body}</details>` : '';
+    const head = `<h2>ศัพท์บาลีที่แปลว่า “${esc(q)}” <small>${same.length.toLocaleString('th')} ศัพท์ จาก ${[...new Set(same.flatMap(g => [...g.srcs]))].length} เล่ม</small></h2>
+      <div class="rvv" role="group" aria-label="การแสดงผล"><button type="button" data-rvv="book" aria-pressed="${revView === 'book'}">แยกตามเล่ม</button><button type="button" data-rvv="word" aria-pressed="${revView === 'word'}">รวมตามศัพท์</button></div>`;
+    const partFold = fold(part.length, `มี “${esc(q)}” เป็นส่วนหนึ่งของคำอื่นอีก ${part.length.toLocaleString('th')} รายการ`, part.slice(0, 40).map(partRow).join(''));
+    if (revView === 'book') {
+      /* one section per book, the Thai–Pali books first: each word that means q itself a row with its meaning, the words where q is part of a longer meaning folded */
+      const line = x => { const g = x.r[3], j = g.indexOf(q);
+        return `<button type="button" class="rve rvx" data-w="${esc(x.w)}"><span class="rveh"><b>${esc(x.w)}</b><span class="ro">${esc(P.thaiToRoman(x.w))}</span></span><span class="g">${x.r[2] ? `<span class="how">${esc(x.r[2])}</span> ` : ''}${j >= 0 ? markAt(g, j, q.length) : esc(g)}</span></button>`; };
+      const cards = [...books].map(([id, bk]) => { const ws = [...bk.values()];
+        return { id, same: ws.filter(x => x.alone).sort((a, b) => b.sc - a.sc), near: ws.filter(x => !x.alone).sort((a, b) => b.sc - a.sc) }; })
+        .sort((a, b) => b.same.length - a.same.length || order[a.id] - order[b.id]);
+      return head + REV_TIP + tps + cards.map(c => bookSec(c.id, SRC[c.id].short, c.same.length ? `แปลว่า “${esc(q)}” ${c.same.length} ศัพท์` : '',
+          c.same.map(line).join('') + (c.near.length ? `<details><summary>มี “${esc(q)}” ร่วมกับคำอื่น ${c.near.length} ศัพท์</summary>${c.near.slice(0, 80).map(line).join('')}</details>` : ''))).join('') +
+        (cards.length || tps ? '' : `<p class="empty">ไม่พบ “${esc(q)}” เป็นคำเดี่ยวในคำแปลภาษาไทย</p>`) + partFold;
+    }
+    return tps + head + REV_TIP +
+      (same.length ? same.slice(0, SHOW).map(row).join('') : `<p class="empty">ไม่พบ “${esc(q)}” เป็นคำแปลตรงตัวในพจนานุกรมไทย</p>`) +
+      fold(same.length - SHOW, `ดูอีก ${(same.length - SHOW).toLocaleString('th')} ศัพท์ที่แปลว่า “${esc(q)}”`, same.slice(SHOW, 200).map(row).join('')) +
+      fold(near.length, `ศัพท์ที่คำแปลมี “${esc(q)}” ร่วมกับคำอื่น เช่น ${esc([...new Set(near.map(g => { const t = g.best.r[3], j = g.best.i; return t.slice(j, j + 18).split(/[,;.(\s]/)[0].trim(); }))].slice(0, 3).join(', '))} · ${near.length.toLocaleString('th')} ศัพท์`, near.slice(0, 150).map(row).join('')) +
+      partFold;
   }
   if (!dpd) return `<p class="empty">กำลังโหลด DPD…</p>`;
   const ql = q.toLowerCase(), mi = dpd.fi.meaning;
@@ -2105,7 +2162,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.30.0';
+$('#ver').textContent = 'เวอร์ชัน 1.30.1';
 }
 </script>
 </body>

@@ -64,3 +64,20 @@ test('the search box waits until typing stops, so "หว" on the way to "หว
   assert.ok(/const TYPE_WAIT = (\d+)/.test(html) && +html.match(/const TYPE_WAIT = (\d+)/)[1] >= 400);
   assert.ok(html.includes('setTimeout(search, TYPE_WAIT)') && !html.includes('setTimeout(search, 120)'));
 });
+test('a Thai search: one row per Pali word with the books as tags, not one row per entry', () => {
+  const a = html.indexOf('function reverseHtml'), b = html.indexOf('/* ---------- bookmarks');
+  const src = html.slice(a, b);
+  assert.ok(src.includes("groups.set(k, g = { w: k, srcs: new Set()"), 'rows grouped by the Pali word');
+  assert.ok(src.includes(".replace(/\\u0e4d$/, '').replace(/\\u0e42([\\u0e01-\\u0e2e])$/, '$1')"), 'คโช and คช, ทานํ and ทาน are one word');
+  assert.ok(src.includes('b.srcs.size - a.srcs.size'), 'the words most books give come first');
+});
+test('a Thai search, one card per book: only the words that mean the Thai word itself are its buttons', () => {
+  const a = html.indexOf('function meansQ'), b = html.indexOf('/* a Thai search shows its Pali words either');
+  const meansQ = new Function(html.slice(a, b) + '\nreturn meansQ;')();
+  assert.ok(meansQ('ช้าง, ช้างพลาย แจกเหมือน เสฏฺฐี', 'ช้าง'));
+  assert.ok(meansQ('น. ปุ. ช้าง แจกเหมือน ปุริส', 'ช้าง'), 'after the grammar marks');
+  assert.ok(meansQ('[จาก กร] “ผู้มีมือ”, ช้าง (เทียบ หตฺถินฺ)', 'ช้าง'), 'after ภูมิพโล\'s origin in [ ]');
+  assert.ok(!meansQ('(เช่น หตฺถี อ. ช้าง) ย่อมโยนไป ขิป ธาตุ', 'ช้าง'), 'an example in brackets');
+  assert.ok(!meansQ('มาตังคะ (ชื่อของช้าง) แจกเหมือน ปุริส', 'ช้าง'));
+  assert.ok(html.includes('data-rvv="book"') && html.includes('data-rvv="word"'), 'both views, chosen by the reader');
+});
