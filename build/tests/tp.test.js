@@ -93,3 +93,9 @@ test('results on a phone: a "ค้นคำใหม่" button once the search
   assert.ok(html.includes("body.ready.hasq #status{display:none}") && html.includes('.leaf.nokeys .keys{display:none}'));
   assert.ok(!/<div class="th tp"/.test(html), 'the Thai–Pali cards must not take the class .tp, which folds the search leaf away on tool pages');
 });
+test('a Pali search: a bar of the books found that jumps to each, very tall cards folded, the icons kept top right', () => {
+  assert.ok(html.includes('<nav class="jump"') && html.includes('id="j-dpd"') && html.includes('data-jump="j-${src}"'));
+  assert.ok(html.includes('function foldTall') && html.includes('foldTall(out);'));
+  assert.ok(html.includes('.thh>.acts,.tpk .thh>.ib{position:absolute'));
+  assert.ok(html.includes('--mute:light-dark(#5e4935,#c2b09a)'), 'the secondary text a shade darker');
+});

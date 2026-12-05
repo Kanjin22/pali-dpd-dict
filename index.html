@@ -31,7 +31,7 @@
 @font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-thai-latin-ext.woff2) format("woff2");unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:"Noto Serif Thai";font-style:normal;font-weight:500 700;font-display:swap;src:url(fonts/noto-serif-thai-latin.woff2) format("woff2");unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 :root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#7a6450,#a8957f);
+ --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#5e4935,#c2b09a);
  --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#9a4a06,#f0a04b);
  --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -134,6 +134,20 @@ header{flex-wrap:wrap}h1{white-space:nowrap}
 .hbtns{margin-left:auto}header .ib{width:44px;height:44px}
 @media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:14px;padding:0 4px;min-height:44px;white-space:nowrap}}
 .acts{margin-left:auto;display:flex;gap:2px}
+.th,.entry{position:relative}
+.thh:has(>.acts){padding-right:126px}.hw:has(>.acts){padding-right:84px}.tpk .thh{padding-right:44px}
+.thh>.acts,.tpk .thh>.ib{position:absolute;top:6px;right:6px}.hw>.acts{position:absolute;top:8px;right:0}
+.jump{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.jump button{font:inherit;font-size:14px;min-height:36px;padding:2px 12px;border-radius:18px;border:1px solid var(--line);border-left:4px solid var(--c);background:var(--card);color:var(--ink);cursor:pointer}
+.jump small{color:var(--mute);font-size:12.5px}
+[id^=j-]{scroll-margin-top:10px}
+.th.fold{max-height:380px;overflow:hidden;padding-bottom:52px}
+.th.fold::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,var(--card) 50%);pointer-events:none}
+.th .more{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:1;font:inherit;font-size:15px;min-height:40px;padding:0 18px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--saff);cursor:pointer}
+@media(max-width:600px){.hbtns{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.hbtns::-webkit-scrollbar{display:none}.hbtns .btn{flex:1 0 auto}}
+@media(max-width:600px){.jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.jump::-webkit-scrollbar{display:none}.jump button{flex:none;white-space:nowrap}}
+@media(max-width:400px){.hbtns .btn{font-size:13.5px;padding:0 4px}}
+@media(max-width:350px){.mode button{font-size:12.5px;padding:0 8px}.hbtns{gap:4px}.hbtns .btn{font-size:12px;padding:0 2px}}
 .ib{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mute);cursor:pointer}
 .ib:hover{background:var(--card)}.ib svg{width:21px;height:21px}.ib[aria-pressed=true]{color:var(--saff)}
 .ib:focus-visible{outline:3px solid var(--saff);outline-offset:1px}
@@ -1012,7 +1026,7 @@ $('#out').addEventListener('click', e => {
 $('#out').addEventListener('click', e => { const h = e.target.closest('[data-h]'); if (!h) return; $('#q').value = h.dataset.h; search(true); });
 
 /* ---------- rendering ---------- */
-function thaiBlock(keys) {
+function thaiBlock(keys, dpdN) {
   const seen = new Set(), items = [];
   for (const k of keys) for (const e of thai.get(k) || []) {
     if (off.has(e[0])) continue;
@@ -1022,9 +1036,17 @@ function thaiBlock(keys) {
   items.sort((a, b) => order[a[0]] - order[b[0]]);
   const head = `<h2>พจนานุกรมบาลี–ไทย <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
   if (!items.length) return head + `<p class="empty">${loaded.size ? 'ไม่พบคำนี้ในพจนานุกรมไทย' : 'กำลังโหลดพจนานุกรมไทย…'}</p>`;
-  return head + items.slice(0, 30).map(([src, w, m]) => {
+  // a bar of the books found (and DPD below them): a tap scrolls to that book's first card, so a long result needn't be scrolled through
+  const shown = items.slice(0, 30), cnt = new Map();
+  for (const [src] of shown) cnt.set(src, (cnt.get(src) || 0) + 1);
+  const chips = [...cnt].map(([src, n]) => `<button type="button" data-jump="j-${src}" style="--c:${SRC[src].color}">${esc(SRC[src].short)} <small>${n}</small></button>`);
+  if (dpdN) chips.push(`<button type="button" data-jump="j-dpd" style="--c:var(--robe)">DPD <small>${dpdN}</small></button>`);
+  const bar = chips.length >= 3 ? `<nav class="jump" aria-label="ไปที่เล่ม">${chips.join('')}</nav>` : '';
+  const first = new Set();
+  return head + bar + shown.map(([src, w, m]) => {
+    const id = first.has(src) ? '' : (first.add(src), ` id="j-${src}"`);
     const S = SRC[src], long = m.length > 420 && src !== 'savi' && src !== 'abh' && src !== 'tp' && src !== 'sd';
-    return `<div class="th" style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
+    return `<div class="th"${id} style="--c:${S.color}"><div class="thh"><b data-copy="${esc(w)}">${esc(w)}</b><span class="tag">${esc(S.short)}</span>${actBtns('t:' + src + '|' + w, 't:' + src + '|' + w, 'T:' + src + '|' + w)}</div>
       ${src === 'savi' ? `<div class="sv">${svHtml(m)}</div>` : src === 'abh' ? `<div class="ab">${abHtml(m)}</div>` : src === 'tp' || src === 'sd' ? `<div class="tpp">${tpPHtml(m)}</div>` : long ? `<details><summary><span class="clip">${rich(m.slice(0, 260), false)}…</span> <em>อ่านต่อ</em></summary><p>${rich(m)}</p></details>` : `<p>${rich(m)}</p>`}</div>`;
   }).join('');
 }
@@ -2126,8 +2148,8 @@ function search(force) {
   convLine(conv, ins, !!style);
   const keys = [r.roman, ...r.hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))];
   let html = style ? `<p class="empty">อ่าน “${esc(qc)}” ตามการสะกดแบบไทยเป็น <b>${esc(P.romanToThai(style))}</b> (${esc(style)}) · ไม่ใช่คำนี้? <button type="button" class="lnk" data-go="rev">ค้นเป็นคำไทย</button></p>` : '';
-  html += thaiBlock([...new Set(keys)]);
-  html += `<h2>Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
+  html += thaiBlock([...new Set(keys)], r.hits.length);
+  html += `<h2 id="j-dpd">Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
   if (typo) html += `<p class="empty">“${esc(typo.from)}” เป็นคำพิมพ์ผิดในหนังสือ <span class="bk-b ok">${typoTag(typo.src)}</span> เป็น “${esc(r.roman)}” จึงแสดงผลของคำนี้แทน</p>`;
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
   const dc = r.hits.length ? '' : deconHtml(r.roman), bkSeen = new Set();   // bkSeen: each lemma shows its book pages once (homonyms share the list)
@@ -2142,7 +2164,18 @@ function search(force) {
     html = `<p class="empty">ไม่พบ “${esc(qc)}” เป็นศัพท์บาลี จึงค้นเป็นคำไทยให้แทน</p>` + reverseHtml(qc) + (sug.length ? html.slice(html.indexOf('<h2>คำที่ขึ้นต้นใกล้เคียง')) : '');
   }
   out.innerHTML = html;
+  foldTall(out);
 }
+/* a card much taller than a screenful (ศัพท์วิเคราะห์, อภิธานัปปทีปิกา) is folded, with อ่านต่อ to open it */
+function foldTall(box) {
+  for (const c of box.querySelectorAll('.th')) if (c.offsetHeight > 460 && !c.querySelector('details')) {
+    c.classList.add('fold'); c.insertAdjacentHTML('beforeend', '<button type="button" class="more" data-more>อ่านต่อ ▾</button>'); }
+}
+$('#out').addEventListener('click', e => {
+  const j = e.target.closest('[data-jump]'), m = e.target.closest('[data-more]');
+  if (j) { const t = document.getElementById(j.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (m) { m.parentElement.classList.remove('fold'); m.remove(); }
+});
 
 /* the clear (×) button shows while the field has text */
 function qMark() { $('.qbox').classList.toggle('has', !!$('#q').value); }
@@ -2187,7 +2220,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.30.3';
+$('#ver').textContent = 'เวอร์ชัน 1.30.4';
 }
 </script>
 </body>
