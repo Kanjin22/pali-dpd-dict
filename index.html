@@ -126,6 +126,10 @@ button.wl{min-height:30px}
 .rt-tools label{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
 .rt-g{position:sticky;top:0;background:var(--bg);z-index:1;padding:8px 0 4px;margin:14px 0 0;font:600 15px "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe);border-bottom:2px solid var(--leaf2)}
 .rv .unc{color:var(--mute);font-style:italic}
+.kmnote{font-size:15px;margin:6px 0 10px;padding:8px 12px;border-left:4px solid var(--saff);border-radius:6px;background:color-mix(in srgb,var(--saff) 10%,transparent)}
+.kmn{font-size:14px}.kmf{margin:6px 0 8px}.kmf button{min-height:40px;padding:2px 12px;display:inline-flex;gap:6px;align-items:center}.kmf button small{display:inline}.kmf button.km-s,.kmf button.km-a{color:var(--k);font-weight:600}.kmf button[aria-pressed=true]{border-color:var(--robe);box-shadow:inset 0 0 0 1px var(--robe);background:color-mix(in srgb,var(--leaf) 40%,var(--card))}.kmn .km-s,.kmn .km-a{font-weight:600}
+.km-s,.km.km-s{--k:light-dark(#9a4a06,#f0a04b)}.km-a,.km.km-a{--k:light-dark(#1f6b5a,#6fcfb5)}.kmn .km-s,.kmn .km-a{color:var(--k)}
+.km{--k:var(--saff);display:inline-block;font-size:12.5px;line-height:1.5;padding:0 7px;margin-left:6px;border-radius:20px;border:1px solid color-mix(in srgb,var(--k) 55%,transparent);background:color-mix(in srgb,var(--k) 12%,transparent);color:var(--k);white-space:nowrap;vertical-align:1px}
 .prehit{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--saff) 14%,transparent)}
 .prelist{font-size:15px;margin:6px 0 12px}
 .cand{background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:10px 14px;margin:8px 0 14px;font-size:15px}
@@ -1165,6 +1169,25 @@ function rootMeaningTh(rk) {
   const plain = rootThai(rk).slice(1).replace(/\u0E3A$/, ''), forms = [...new Set(use.map(e => e[4]))].filter(f => f !== plain);
   return { th: th.slice(0, 6).join(', '), pali: pali.slice(0, 3).join(', '), forms, prefixed: mr.prefixed };
 }
+/* สกัมม/อกัมม: DPD marks each verb trans / intrans / ditrans, one entry per sense (tiṭṭhati 1 "stands" intrans, tiṭṭhati 3 "stands by, abides by" trans).
+   A root is not marked: whether a verb takes an object depends on its sense, prefix and voice. The roots table counts the root's verbs of each kind,
+   and the root page marks the verbs that take an object. */
+const KAMMA = { trans: 'สกัมมกริยา', intrans: 'อกัมมกริยา', ditrans: 'ทวิกัมมกริยา (สกัมม มีกรรมสองตัว)' };
+const KAMMA_S = { trans: 'สกัมม', ditrans: 'ทวิกัมม', intrans: 'อกัมม' };
+const kammaKind = i => { if (!VERBAL.has(dpd.get(i, 'pos'))) return ''; const t = dpd.get(i, 'trans'); return t === 'intrans' ? 'a' : t === 'trans' || t === 'ditrans' ? 's' : 'u'; };
+const kammaPill = i => { const t = kammaOf(i); return KAMMA_S[t] ? `<span class="km km-${t === 'intrans' ? 'a' : 's'}">${KAMMA_S[t]}</span>` : ''; };
+const VERBAL = new Set(['pr', 'aor', 'fut', 'opt', 'imp', 'imperf', 'cond', 'perf', 'prp', 'pp', 'ptp', 'abs', 'ger', 'inf']);
+const kammaOf = i => VERBAL.has(dpd.get(i, 'pos')) ? dpd.get(i, 'trans') : '';   // DPD tags a few nouns too; only verbs and participles get a mark
+const kammaCache = new Map();
+function kammaCount(rk) {
+  if (!kammaCache.has(rk)) {
+    let s = 0, a = 0, u = 0;
+    for (const i of dpd.rootIds().get(rk) || []) { const k = kammaKind(i); if (k === 'a') a++; else if (k === 's') s++; else if (k === 'u') u++; }   // u: '-' or empty, DPD has not said
+    kammaCache.set(rk, { s, a, u });
+  }
+  return kammaCache.get(rk);
+}
+const kammaNums = rk => { const k = kammaCount(rk); return k.s + k.a + k.u ? `<br><span class="kmn"><span class="km-s">สกัมม ${k.s}</span> · <span class="km-a">อกัมม ${k.a}</span> · ยังไม่ระบุ ${k.u}</span>` : ''; };
 // meanings that hold only with a prefix, as "นิ + : มอบให้, ฝากไว้"
 const preList = m => (m && m.prefixed || []).map(x => `<b>${esc(x.pre.join(' + '))}</b> + ${esc(x.th)}`).join(' · ');
 function rootLine(rk, root, wordPre) {
@@ -1238,13 +1261,14 @@ function rootsTable() {
     shown += list.length;
     if (!list.length) return '';
     return `<div class="rt-g">${esc(ROOT_GROUP[g] || g)} <small>${list.length}</small></div>` + list.map(x =>
-      `<button type="button" class="rv" data-root="${esc(x.rk)}"><span><b>${esc(x.th)}</b><span class="ro">${esc(x.rk)}</span></span><span class="how">${x.n} คำ</span>
+      `<button type="button" class="rv" data-root="${esc(x.rk)}"><span><b>${esc(x.th)}</b><span class="ro">${esc(x.rk)}</span></span><span class="how">${x.n} คำ${kammaNums(x.rk)}</span>
         <span class="g">${x.m && x.m.th ? esc(x.m.th) : x.m ? '<span class="unc">มีเฉพาะความหมายเมื่อมีอุปสรรค</span>' : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'}${x.m && x.m.prefixed.length ? ` <span class="how">· ${x.m.prefixed.map(p => esc(p.pre.join('+')) + '+').join(' ')}</span>` : ''} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
   }).join('');
   $('#out').innerHTML = `<h2 class="tp"><span>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></span>${TSRCH}</h2>
     <div class="rt-tools"><input id="rtq" type="search" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
     <label><input type="checkbox" id="rtu" ${rtUnsure ? 'checked' : ''}> เฉพาะที่ยังไม่มีความหมายไทย</label></div>
-    <p class="empty">ความหมายไทยมาจากฐานข้อมูลธาตุของ Pali Dhatu App แสดงเฉพาะที่นิยามบาลีหรือคณะตรงกับ DPD แตะที่ธาตุเพื่อดูคำทั้งหมดที่มาจากธาตุนั้น</p>` + body;
+    <p class="empty">ความหมายไทยมาจากฐานข้อมูลธาตุของ Pali Dhatu App แสดงเฉพาะที่นิยามบาลีหรือคณะตรงกับ DPD แตะที่ธาตุเพื่อดูคำทั้งหมดที่มาจากธาตุนั้น</p>
+    <p class="kmnote"><b>สกัมม / อกัมม</b> ธาตุเดียวกันอาจเป็นได้ทั้งสกัมมและอกัมม ขึ้นอยู่กับความหมายที่ใช้ ตารางนี้จึงไม่ระบุที่ตัวธาตุ แต่นับกริยาและกิตก์ของธาตุนั้นตามที่ DPD ระบุ: <span class="km km-s">สกัมม</span> กี่คำ <span class="km km-a">อกัมม</span> กี่คำ และที่ DPD ยังไม่ระบุกี่คำ <b>แตะที่ธาตุเพื่อดูว่าคำไหนเป็นแบบไหน</b></p>` + body;
   const q = $('#rtq'); q.addEventListener('input', () => { rtFilter = q.value; const pos = q.selectionStart; rootsTable(); const n = $('#rtq'); n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} });
   $('#rtu').addEventListener('change', e => { rtUnsure = e.target.checked; rootsTable(); });
 }
@@ -1359,21 +1383,28 @@ function rootChip(rk, thaiOnly) {
   const inner = thaiOnly ? esc(th) : `${esc(th)} <span class="wt">${esc(rk)}</span>`;
   return key || dpd.rootIds().has(rk) ? `<button type="button" class="wl" data-root="${esc(rk)}">${inner}</button>` : `<span class="wn">${inner}</span>`;
 }
-function rootView(rk) {
+function rootView(rk, kf = '') {
   foldLeaf();
-  wsHide(); view = { k: 'root', rk };
-  const ids = dpd.rootIds().get(rk) || [], r = dpd.roots[rk] || dpd.roots[rk.replace(/\s+\d+$/, '')];
+  wsHide(); view = { k: 'root', rk, kf };
+  const all = dpd.rootIds().get(rk) || [], ids = kf ? all.filter(i => kammaKind(i) === kf) : all, r = dpd.roots[rk] || dpd.roots[rk.replace(/\s+\d+$/, '')];
   $('#conv').textContent = '';
   const m = rootMeaningTh(rk, r && r[1]);
-  $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2 class="tp"><span>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${ids.length.toLocaleString('th')} คำ</small></span>${TSRCH}</h2>` + candHtml(rk) +
+  $('#out').innerHTML = `<button type="button" class="wl" id="backRoots">← ตารางธาตุ</button><h2 class="tp"><span>คำที่มาจากธาตุ ${esc(rootThai(rk))}${m ? ' ' + esc(m.th) : ''} <small>${r ? esc(ROOT_GROUP[r[1]] || '') + ' · ' : ''}${esc(rk)}${r ? ' · ' + esc(r[0]) : ''} · ${all.length.toLocaleString('th')} คำ</small></span>${TSRCH}</h2>` + candHtml(rk) + kammaFilter(rk, kf, all.length) +
     (m && m.prefixed.length ? `<p class="prelist"><span class="how">ความหมายเมื่อมีอุปสรรคนำหน้า (จากฐานข้อมูลธาตุไทย)</span><br>${preList(m)}</p>` : '') +
     ids.slice(0, 400).map(i => { const l = dpd.get(i, 'lemma_1'), c = P.cleanLemma(l);
-      return `<button type="button" class="rv" data-s="${esc(c)}"><span><b>${esc(dpd.lemmaThai(i))}</b><span class="ro">${esc(l)}</span></span>
+      return `<button type="button" class="rv" data-s="${esc(c)}"><span><b>${esc(dpd.lemmaThai(i))}</b><span class="ro">${esc(l)}</span>${kammaPill(i)}</span>
         <span class="pos">${esc(POS_TH[dpd.get(i, 'pos')] || dpd.get(i, 'pos'))}</span><span class="g" lang="en">${esc(dpd.get(i, 'meaning'))}</span></button>`; }).join('') +
     (ids.length > 400 ? `<p class="empty">แสดง 400 คำแรก</p>` : '');
 }
+// the root page's filter: all words, or only the verbs DPD marks สกัมม / อกัมม, or those it has not marked
+function kammaFilter(rk, kf, n) {
+  const k = kammaCount(rk); if (!k.s && !k.a && !k.u) return '';
+  const b = (v, label, c, cls) => `<button type="button" data-kf="${v}" aria-pressed="${kf === v}"${cls ? ` class="${cls}"` : ''}>${label} <small>${c} คำ</small></button>`;
+  return `<div class="if-ch kmf" role="group" aria-label="กรองตามสกัมม/อกัมม">${b('', 'ทั้งหมด', n)}${b('s', 'สกัมม', k.s, 'km-s')}${b('a', 'อกัมม', k.a, 'km-a')}${b('u', 'ยังไม่ระบุ', k.u)}</div>`;
+}
 $('#out').addEventListener('click', e => {
   if (e.target.id === 'backRoots') { e.stopPropagation(); rootsTable(); window.scrollTo({ top: 0 }); return; }
+  const kb = e.target.closest('[data-kf]'); if (kb && view && view.k === 'root') { e.stopPropagation(); rootView(view.rk, kb.dataset.kf); return; }
   const b = e.target.closest('[data-root]'); if (!b) return; e.stopPropagation(); rootView(b.dataset.root); window.scrollTo({ top: 0 });
 }, true);
 
@@ -1406,6 +1437,7 @@ function entry(h, bkSeen) {
   const an = h.how === 'inflect' && h.form && tables ? analyse(h.i, h.form) : [], vn = tables ? verbNote(h) : '';
   const rows = [
     ['ไวยากรณ์', gram(g('grammar'))],
+    ['สกัมม/อกัมม', KAMMA[kammaOf(h.i)] || ''],
     ['รูปที่ค้น', an.length && !vn ? { html: `<span class="fx">${esc(P.romanToThai(h.form))}</span> <span class="rom">(${esc(h.form)})</span> = ${an.slice(0, 4).map(esc).join(' <span class="sep">/</span> ')}` } : ''],
     ['ความหมายตามศัพท์', g('meaning_lit')],
     ['ธาตุ', rk ? { html: rootLine(rk, root, P.wordPrefixes(g('construction'))) +
@@ -2118,7 +2150,7 @@ $('#toSearch').onclick = () => { window.scrollTo({ top: 0 }); const q = $('#q');
 function search(force) {
   qMark();   // code sets the field in many places, then searches
   if (view) requestAnimationFrame(fabCheck);
-  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
+  if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk, view.kf); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
   document.body.classList.toggle('hasq', !!q.trim()); requestAnimationFrame(fabCheck);
   if (q === lastQ && !force) return; lastQ = q;
@@ -2220,7 +2252,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.30.4';
+$('#ver').textContent = 'เวอร์ชัน 1.31.0';
 }
 </script>
 </body>

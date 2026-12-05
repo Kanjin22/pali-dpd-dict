@@ -34,7 +34,8 @@ for p in glob.glob(f'{SRC}/inflections/templates/*.tsv'):
     templates[os.path.basename(p)[:-4]] = sorted(ends)
 
 CF = ['lemma_1', 'pos', 'grammar', 'meaning', 'meaning_lit', 'construction', 'root_key', 'root_base', 'compound_type',
-      'compound_construction', 'sanskrit', 'plus_case', 'stem', 'pattern', 'derived_from', 'synonym', 'antonym', 'notes']
+      'compound_construction', 'sanskrit', 'plus_case', 'stem', 'pattern', 'derived_from', 'synonym', 'antonym', 'notes',
+      'trans']   # trans: DPD's trans / intrans / ditrans on verbs (สกัมม/อกัมม)
 core, examples, freq = [], [], []
 for r in rows:
     row = []
