@@ -88,3 +88,8 @@ test('แจ้งคำผิด: the list goes to the teacher\'s LINE OA, the 
   assert.equal(url, 'https://line.me/R/oaMessage/%40669eglmc/?' + encodeURIComponent('แจ้งคำผิดในพจนานุกรมบาลี 1 รายการ\n\n1. ช้าง'));
   assert.ok(html.includes('>ส่งเข้าไลน์ครู</a>'));
 });
+test('results on a phone: a "ค้นคำใหม่" button once the search field is scrolled away; status and roman keys give their room', () => {
+  assert.ok(html.includes('id="toSearch" class="fab" hidden'));
+  assert.ok(html.includes("body.ready.hasq #status{display:none}") && html.includes('.leaf.nokeys .keys{display:none}'));
+  assert.ok(!/<div class="th tp"/.test(html), 'the Thai–Pali cards must not take the class .tp, which folds the search leaf away on tool pages');
+});

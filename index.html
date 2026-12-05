@@ -70,6 +70,13 @@ details.part{margin-top:14px}details.part summary{font-size:15px;color:var(--saf
 #conv .cw button{font:inherit;font-size:13.5px;min-height:36px;padding:0 12px;margin-left:6px;border-radius:18px;border:1px solid currentColor;background:transparent;color:inherit;cursor:pointer}
 button.lnk{font:inherit;color:var(--saff);background:none;border:0;border-bottom:1px dotted currentColor;min-height:36px;padding:0 4px;cursor:pointer}
 #status{font-size:14px;color:var(--mute);margin:12px 2px}
+/* showing results: the status line once all is loaded, the roman keys for a Thai-script word and an empty #conv give their room to the results */
+body.ready.hasq #status{display:none}.leaf.nokeys .keys{display:none}#conv:empty{display:none}body.hasq #out{margin-top:12px}
+@media(max-width:600px){body.hasq .leaf{padding-top:12px;padding-bottom:10px}body.hasq .leaf::before{top:20px}body.hasq .leaf::after{bottom:20px}}
+/* scrolled down through results: a button that brings the search field back */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px));z-index:40;display:flex;align-items:center;gap:6px;
+  font:600 16px/1 inherit;font-family:inherit;color:#fff;background:var(--robe);border:0;border-radius:28px;padding:12px 18px 12px 14px;min-height:48px;box-shadow:0 6px 18px -6px rgba(60,30,0,.55);cursor:pointer}
+.fab[hidden]{display:none}.fab svg{width:22px;height:22px}
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--saff);transition:width .2s}
 h2{font:600 15px/1.3 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);margin:26px 0 8px;display:flex;gap:8px;align-items:baseline}
 h2 small{font-weight:400}
@@ -80,7 +87,7 @@ h2 small{font-weight:400}
 .rvv{display:flex;gap:6px;margin:-2px 0 8px}.rvv button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:3px 12px;cursor:pointer}.rvv button[aria-pressed="true"]{background:var(--robe);border-color:var(--robe);color:#fff}
 .rvb{margin:14px 0 6px;border-left:4px solid var(--c);padding-left:12px}.rvb h3{margin:0 0 4px;font-size:15px;font-weight:600}.rvb h3 .tag{font-size:14px;padding:2px 10px}.rvb h3 small{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:4px}
 .rve{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 0}.rve:first-of-type{border-top:0}button.rve{cursor:pointer}button.rve:hover{background:var(--card)}
-.rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rveh{display:flex;align-items:center;flex-wrap:wrap}.rveh .ib{margin-left:auto}.tp .thh .ib{margin-left:auto}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
+.rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rveh{display:flex;align-items:center;flex-wrap:wrap}.rveh .ib{margin-left:auto}.tpk .thh .ib{margin-left:auto}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
 .rvx .g{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;margin-top:1px}.rve mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}.rvb details{margin-top:4px}.rvb details summary{font-size:14.5px;color:var(--saff);cursor:pointer;min-height:36px;display:flex;align-items:center}
 .tag{font-size:12.5px;padding:1px 8px;border-radius:20px;color:#fff;background:var(--c);white-space:nowrap}
 .th details summary{list-style:none;color:var(--ink);cursor:pointer}.th details summary::-webkit-details-marker{display:none}
@@ -219,7 +226,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vg-c .vgh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-bottom:4px}.vg-c .vgh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}
 .vg-c .vig{margin:4px 0 0}
 .vig .vgt{display:block;padding-left:10px;font:400 15.5px/1.55 "Sarabun","Noto Sans Thai",sans-serif;color:var(--robe)}.vig .vgn{display:block;font:400 13.5px/1.5 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);padding-left:10px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.vig .vgn.open{-webkit-line-clamp:unset}.vg-c .vgm{font-size:15px;line-height:1.6;margin-bottom:2px}.th .sv .vig{margin-top:6px}
-.th.tp .tpb{line-height:1.75}.th.tp .tpb>div+div{margin-top:3px}.tpc{font-weight:700;color:var(--c,#2b4f81)}.tps{color:var(--mute)}.tpg{font-size:.7em;color:var(--mute);margin-left:1px}.tpn{font-size:12.5px;color:var(--mute);margin-left:6px}.tpp .tpn{margin-left:2px}.tpp{line-height:1.8}
+.th.tpk .tpb{line-height:1.75}.th.tpk .tpb>div+div{margin-top:3px}.tpc{font-weight:700;color:var(--c,#2b4f81)}.tps{color:var(--mute)}.tpg{font-size:.7em;color:var(--mute);margin-left:1px}.tpn{font-size:12.5px;color:var(--mute);margin-left:6px}.tpp .tpn{margin-left:2px}.tpp{line-height:1.8}
 .tpm{margin:4px 0 12px;line-height:2}.tpm button{font:inherit;font-size:15px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1px 8px;margin:2px 3px;cursor:pointer;color:inherit}
 .th .ab{line-height:1.65}.th .ab .abl{margin-top:4px}.th .ab .abg{margin:4px 0 6px;padding:6px 10px;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 7%,transparent);border-radius:0 8px 8px 0;font-size:15px}.ab .abv{font-weight:600;color:var(--robe)}.ab .abt{margin-top:4px}.ab .abf{margin-top:4px;font-size:13.5px;color:var(--mute)}
 .vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
@@ -371,6 +378,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 
 <div id="wsheet" role="region" aria-label="ความหมายของคำที่เลือก" hidden><button type="button" class="ib" id="wsClose" aria-label="ปิด">×</button><div id="wsBody"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<button type="button" id="toSearch" class="fab" hidden aria-label="ค้นคำใหม่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><span>ค้นคำใหม่</span></button>
 <script src="pali.js"></script>
 <script src="decon.js"></script>
 <script src="book.js"></script>
@@ -555,14 +563,14 @@ function tpBody(b) {
   });
   return lines.filter(l => l.length).map(l => `<div>${l.join(' ')}</div>`).join('');
 }
-const tpCard = ([h, pg, b]) => `<div class="th tp" style="--c:${SRC.tp.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.tp.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:tp|' + h)}</div><div class="tpb">${tpBody(b)}</div></div>`;
+const tpCard = ([h, pg, b]) => `<div class="th tpk" style="--c:${SRC.tp.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.tp.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:tp|' + h)}</div><div class="tpb">${tpBody(b)}</div></div>`;
 /* the Pali side (data/th-tp.json): "<Thai word> (หน้า N) · …", each Thai word a button that opens its entry */
 const tpPHtml = m => String(m).split(' · ').map(x => { const y = x.match(/^(.*) \(หน้า ([๐-๙]+)\)$/);
   return y ? `<button type="button" class="see" data-tw="${esc(y[1])}">${esc(y[1])}</button><span class="tpn">หน้า ${esc(y[2])}</span>` : esc(x); }).join(' · ');
 /* วัดสวนดอก (build/make_sd.js): data/sd-thai.json rows [Thai word, page, "Pali(tag) Pali(tag) …"]; the tag after a word is its gender or class */
 const sdBody = p => String(p).split(/((?:\([^()]*\))+)/).map((x, i) => i % 2 ? `<sub class="tpg">${esc(x.replace(/[()]+/g, ' ').trim().replace(/ +/g, ' '))}</sub>` :
   x.split(/(\s+)/).map(w => w && !/\s/.test(w) && /^[ก-๎]+$/.test(w) && !/[ศษซฝฟฮฦฤะัื็่้๊๋์แใไๆ]/.test(w) ? `<button type="button" class="see" data-w="${esc(w)}">${esc(w)}</button>` : esc(w)).join('')).join('');
-const sdCard = ([h, pg, p]) => `<div class="th tp" style="--c:${SRC.sd.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.sd.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:sd|' + h)}</div><div class="tpb">${sdBody(p)}</div></div>`;
+const sdCard = ([h, pg, p]) => `<div class="th tpk" style="--c:${SRC.sd.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.sd.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:sd|' + h)}</div><div class="tpb">${sdBody(p)}</div></div>`;
 let tpBook = null, tpLoading = null, sdBook = null, sdLoading = null;
 function loadTp() {
   sdLoading ||= fetchJSON('data/sd-thai.json').then(x => { sdBook = x; search(true); }).catch(() => { sdLoading = null; });
@@ -691,6 +699,7 @@ function updateStatus() {
   $('#status').textContent = `พร้อมใช้ · DPD ${dpd.rows.length.toLocaleString('th')} คำตั้ง · ` +
     (thaiLeft ? `กำลังโหลดพจนานุกรมไทย… (${n}/${SOURCES.filter(s => s.mb).length})` : `พจนานุกรมไทย ${n} เล่ม ${thai.size.toLocaleString('th')} คำ`) +
     (failed.size ? ` · โหลดไม่สำเร็จ ${failed.size} เล่ม` : '');
+  document.body.classList.toggle('ready', !thaiLeft && !failed.size);
 }
 // Load the Thai dictionaries one after another (less memory at once on phones), retry once, and remember failures
 const failed = new Set();
@@ -2075,13 +2084,25 @@ function convLine(conv, ins, styled) {
 document.addEventListener('click', e => { if (e.target.closest('[data-go="rev"]')) { setMode('rev'); search(true); $('#q').focus(); } });
 
 let lastQ = null, pinned = null;   // pinned: a Thai form shown in the box that stands for one exact DPD headword
+/* the "ค้นคำใหม่" button shows once the search leaf has scrolled out of sight on the search page; it brings the field back, its word selected */
+let fabT = 0;
+function fabCheck() {
+  fabT = 0;
+  const leaf = $('.leaf'), off = view !== null || !leaf.offsetParent || leaf.getBoundingClientRect().bottom > 0;
+  $('#toSearch').hidden = off;
+}
+window.addEventListener('scroll', () => { if (!fabT) fabT = requestAnimationFrame(fabCheck); }, { passive: true });
+$('#toSearch').onclick = () => { window.scrollTo({ top: 0 }); const q = $('#q'); q.focus(); try { q.select(); } catch (e) {} $('#toSearch').hidden = true; };
 function search(force) {
   qMark();   // code sets the field in many places, then searches
+  if (view) requestAnimationFrame(fabCheck);
   if (view && force) { view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk); return; }   // data arrived while on a table page: refresh it
   const q = $('#q').value;
+  document.body.classList.toggle('hasq', !!q.trim()); requestAnimationFrame(fabCheck);
   if (q === lastQ && !force) return; lastQ = q;
   const ins = P.inspect(q), qc = ins.clean;       // qc: what is searched, without punctuation, digits and zero-width characters
   if (autoMode && qc) { const want = looksThaiWord(qc) && !(dpd && dpd.styleRead(qc)) ? 'rev' : 'fwd'; if (want !== mode && (want === 'rev' || P.isThai(qc))) setMode(want, true); }
+  $('.leaf').classList.toggle('nokeys', mode === 'rev' || P.isThai(q));     // ā ī ū ṃ are for a word typed in roman letters
   if (mode === 'rev') {
     $('#conv').textContent = '';
     $('#out').innerHTML = qc ? reverseHtml(qc) : homeHtml('พิมพ์คำไทย เช่น หวัง หรือคำอังกฤษ เช่น hope เพื่อหาศัพท์บาลีที่มีความหมายนั้น');
@@ -2166,7 +2187,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.30.2';
+$('#ver').textContent = 'เวอร์ชัน 1.30.3';
 }
 </script>
 </body>
