@@ -1,7 +1,8 @@
 """Build the app's DPD data files from a checkout of github.com/digitalpalidictionary/dpd-db
 
 Usage:  python3 build/build_dpd.py <path-to-dpd-db>
-Writes: data/dpd-core.json, data/dpd-examples.json, data/dpd-root-gloss.json, data/dpd-freq.json (next to this repo's index.html)
+Writes: data/dpd-core.json, data/dpd-examples.json, data/dpd-commentary.json, data/dpd-root-gloss.json, data/dpd-freq.json,
+        data/dpd-freqtab.json (next to this repo's index.html)
 Needs only the dpd-db folders db/backup_tsv and db/inflections/templates.
 """
 import csv, glob, json, os, re, sys
@@ -35,8 +36,16 @@ for p in glob.glob(f'{SRC}/inflections/templates/*.tsv'):
 
 CF = ['lemma_1', 'pos', 'grammar', 'meaning', 'meaning_lit', 'construction', 'root_key', 'root_base', 'compound_type',
       'compound_construction', 'sanskrit', 'plus_case', 'stem', 'pattern', 'derived_from', 'synonym', 'antonym', 'notes',
-      'trans']   # trans: DPD's trans / intrans / ditrans on verbs (สกัมม/อกัมม)
-core, examples, freq = [], [], []
+      'trans',   # trans: DPD's trans / intrans / ditrans on verbs (สกัมม/อกัมม)
+      'derivative', 'suffix', 'phonetic', 'family_compound', 'family_word', 'family_idioms', 'family_set', 'var_phonetic', 'var_text']
+
+# CST frequency (FreqData.CstFreq, 49 cells as DPD's frequency table lays them out) summed into
+# วินัย / สุตตันต / อภิธรรม x มูล / อรรถกถา / ฎีกา, and the other books (Visuddhimagga, grammar, chronicles...)
+FREQ_CELLS = [list(range(0, 5)), list(range(19, 24)), [33],
+              list(range(5, 12)), list(range(24, 31)), list(range(34, 39)),
+              list(range(12, 19)), [31], [39],
+              [32, 40] + list(range(41, 49))]
+core, examples, freq, comm, freqtab = [], [], [], [], []
 for r in rows:
     row = []
     for k in CF:
@@ -50,15 +59,32 @@ for r in rows:
         row.pop()
     core.append(row)
     e = [r['source_1'], r['sutta_1'], r['example_1']]
+    e2 = [r['source_2'], r['sutta_2'], r['example_2']]
+    if any(e2):
+        e += e2
     examples.append(e if any(e) else 0)
+    comm.append(r['commentary'] if r['commentary'] not in ('', '-') else 0)
     # how often the headword (with its declensions) occurs in the CST Tipitaka: lets the word splitter prefer common words
     try:
-        freq.append(sum(json.loads(r['freq_data']).get('CstFreq', [])) if r.get('freq_data') else 0)
+        cst = json.loads(r['freq_data']).get('CstFreq', []) if r.get('freq_data') else []
     except Exception:
-        freq.append(0)
+        cst = []
+    freq.append(sum(cst))
+    t = [sum(cst[i] for i in cells if i < len(cst)) for cells in FREQ_CELLS]
+    freqtab.append(t if any(t) else 0)
 
 used = {r['root_key'] for r in rows}
-roots = {r['root']: [r.get('root_meaning', ''), r.get('root_group', ''), r.get('root_sign', '')]
+def val(r, k):
+    v = (r.get(k) or '').strip()
+    return '' if v == '-' else v
+# [meaning, gaṇa, sign, more]: more holds the root in compounds, Sanskrit, examples and the three dhātu books (number, root, Pali gloss)
+def root_more(r):
+    m = {'comps': val(r, 'root_in_comps'), 'sk': val(r, 'sanskrit_root'), 'skm': val(r, 'sanskrit_root_meaning'), 'ex': val(r, 'root_example'),
+         'dp': [val(r, 'dhatupatha_num'), val(r, 'dhatupatha_root'), val(r, 'dhatupatha_pali')],
+         'dm': [val(r, 'dhatumanjusa_num'), val(r, 'dhatumanjusa_root'), val(r, 'dhatumanjusa_pali')],
+         'dl': ['', val(r, 'dhatumala_root'), val(r, 'dhatumala_pali')], 'note': val(r, 'note')}
+    return {k: v for k, v in m.items() if (any(v) if isinstance(v, list) else v)}
+roots = {r['root']: [r.get('root_meaning', ''), r.get('root_group', ''), r.get('root_sign', ''), root_more(r)]
          for r in root_rows if r['root'] in used}
 
 # dhātupāṭha glosses per root; a bold part marks the sense of this homonym (√sam 1 upasama / √sam 2 kheda)
@@ -81,6 +107,8 @@ def dump(name, obj):
         json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
 dump('dpd-core.json', {'fields': CF, 'rows': core, 'roots': roots, 'templates': templates})
 dump('dpd-examples.json', examples)
+dump('dpd-commentary.json', comm)
+dump('dpd-freqtab.json', freqtab)
 dump('dpd-root-gloss.json', gloss)
 dump('dpd-freq.json', freq)
 print(f'{len(core)} headwords, {len(roots)} roots, {len(templates)} inflection templates')
