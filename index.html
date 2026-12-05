@@ -80,7 +80,7 @@ h2 small{font-weight:400}
 .rvv{display:flex;gap:6px;margin:-2px 0 8px}.rvv button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:3px 12px;cursor:pointer}.rvv button[aria-pressed="true"]{background:var(--robe);border-color:var(--robe);color:#fff}
 .rvb{margin:14px 0 6px;border-left:4px solid var(--c);padding-left:12px}.rvb h3{margin:0 0 4px;font-size:15px;font-weight:600}.rvb h3 .tag{font-size:14px;padding:2px 10px}.rvb h3 small{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:4px}
 .rve{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 0}.rve:first-of-type{border-top:0}button.rve{cursor:pointer}button.rve:hover{background:var(--card)}
-.rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
+.rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rveh{display:flex;align-items:center;flex-wrap:wrap}.rveh .ib{margin-left:auto}.tp .thh .ib{margin-left:auto}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
 .rvx .g{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:15.5px;margin-top:1px}.rve mark{background:color-mix(in srgb,var(--saff) 28%,transparent);color:inherit;border-radius:3px}.rvb details{margin-top:4px}.rvb details summary{font-size:14.5px;color:var(--saff);cursor:pointer;min-height:36px;display:flex;align-items:center}
 .tag{font-size:12.5px;padding:1px 8px;border-radius:20px;color:#fff;background:var(--c);white-space:nowrap}
 .th details summary{list-style:none;color:var(--ink);cursor:pointer}.th details summary::-webkit-details-marker{display:none}
@@ -157,7 +157,7 @@ details{margin-top:6px;font-size:14.5px}summary{cursor:pointer;color:var(--saff)
 #drawer.on,#fixDlg.on{display:flex}
 #fixIn{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;resize:vertical}
 .fxi{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}.fxi div{flex:1;font-size:15px}.fxi b{color:var(--robe)}.fxi .how{display:block}
-.home h2 .fxa{display:flex;gap:4px}
+.home h2 .fxa{display:flex;gap:4px;align-items:center}.home h2 .fxl{font-size:14px;font-weight:600;color:#fff;background:#06c755;border-radius:20px;padding:4px 12px;text-decoration:none;white-space:nowrap}
 .sheet{background:var(--bg);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px max(24px,env(safe-area-inset-bottom))}
 .sheet h3{font:700 19px "Noto Serif Thai",serif;margin:0 0 6px;color:var(--robe)}
 .sheet p{margin:6px 0;font-size:15px}.sheet code{background:var(--card);padding:1px 5px;border-radius:4px}
@@ -361,7 +361,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
     <h3 id="fixTitle">แจ้งคำผิด</h3>
     <p id="fixWhat"></p>
     <textarea id="fixIn" rows="4" placeholder="ผิดตรงไหน ควรเป็นอะไร"></textarea>
-    <p class="empty">เก็บไว้ในเครื่องนี้ก่อน (ใช้ได้แม้ไม่มีเน็ต) แล้วส่งทั้งรายการได้ทีเดียวจากหน้าแรก</p>
+    <p class="empty">เก็บไว้ในเครื่องนี้ก่อน (ใช้ได้แม้ไม่มีเน็ต) แล้วกด “ส่งเข้าไลน์ครู” ที่หน้าแรก ส่งทั้งรายการได้ทีเดียว</p>
     <div class="row">
       <button class="btn pri" id="fixSave">บันทึก</button>
       <button class="btn" id="fixCancel">ยกเลิก</button>
@@ -555,14 +555,14 @@ function tpBody(b) {
   });
   return lines.filter(l => l.length).map(l => `<div>${l.join(' ')}</div>`).join('');
 }
-const tpCard = ([h, pg, b]) => `<div class="th tp" style="--c:${SRC.tp.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.tp.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span></div><div class="tpb">${tpBody(b)}</div></div>`;
+const tpCard = ([h, pg, b]) => `<div class="th tp" style="--c:${SRC.tp.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.tp.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:tp|' + h)}</div><div class="tpb">${tpBody(b)}</div></div>`;
 /* the Pali side (data/th-tp.json): "<Thai word> (หน้า N) · …", each Thai word a button that opens its entry */
 const tpPHtml = m => String(m).split(' · ').map(x => { const y = x.match(/^(.*) \(หน้า ([๐-๙]+)\)$/);
   return y ? `<button type="button" class="see" data-tw="${esc(y[1])}">${esc(y[1])}</button><span class="tpn">หน้า ${esc(y[2])}</span>` : esc(x); }).join(' · ');
 /* วัดสวนดอก (build/make_sd.js): data/sd-thai.json rows [Thai word, page, "Pali(tag) Pali(tag) …"]; the tag after a word is its gender or class */
 const sdBody = p => String(p).split(/((?:\([^()]*\))+)/).map((x, i) => i % 2 ? `<sub class="tpg">${esc(x.replace(/[()]+/g, ' ').trim().replace(/ +/g, ' '))}</sub>` :
   x.split(/(\s+)/).map(w => w && !/\s/.test(w) && /^[ก-๎]+$/.test(w) && !/[ศษซฝฟฮฦฤะัื็่้๊๋์แใไๆ]/.test(w) ? `<button type="button" class="see" data-w="${esc(w)}">${esc(w)}</button>` : esc(w)).join('')).join('');
-const sdCard = ([h, pg, p]) => `<div class="th tp" style="--c:${SRC.sd.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.sd.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span></div><div class="tpb">${sdBody(p)}</div></div>`;
+const sdCard = ([h, pg, p]) => `<div class="th tp" style="--c:${SRC.sd.color}"><div class="thh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tag">${esc(SRC.sd.short)}</span><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:sd|' + h)}</div><div class="tpb">${sdBody(p)}</div></div>`;
 let tpBook = null, tpLoading = null, sdBook = null, sdLoading = null;
 function loadTp() {
   sdLoading ||= fetchJSON('data/sd-thai.json').then(x => { sdBook = x; search(true); }).catch(() => { sdLoading = null; });
@@ -571,7 +571,7 @@ function loadTp() {
 /* both Thai–Pali books on top of a Thai search: the entries of the word itself (or the nearest that start with it), then the other words as buttons */
 /* asBooks (the view "แยกตามเล่ม"): each book its own section, its entries as rows (head, page, the Pali), as the other books below */
 const TP_NAME = { tp: 'ไทย-บาลี (พระมหาโพธิวงศาจารย์)', sd: 'ไทย-บาลี (วัดสวนดอก)' };
-const tpRow = id => ([h, pg, b]) => `<div class="rve"><div class="rveh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tpn">หน้า ${thNum(pg)}</span></div><div class="tpb">${id === 'tp' ? tpBody(b) : sdBody(b)}</div></div>`;
+const tpRow = id => ([h, pg, b]) => `<div class="rve"><div class="rveh"><b data-copy="${esc(h)}">${esc(h)}</b><span class="tpn">หน้า ${thNum(pg)}</span>${fixFlag('t:' + id + '|' + h)}</div><div class="tpb">${id === 'tp' ? tpBody(b) : sdBody(b)}</div></div>`;
 const bookSec = (id, name, n, body) => `<section class="rvb" style="--c:${SRC[id].color}"><h3><span class="tag">${esc(name)}</span>${n ? ` <small>${n}</small>` : ''}</h3>${body}</section>`;
 function tpSection(q, asBooks) {
   const books = [['tp', tpBook, asBooks ? tpRow('tp') : tpCard], ['sd', sdBook, asBooks ? tpRow('sd') : sdCard]].filter(([id]) => !off.has(id));
@@ -930,8 +930,12 @@ $('#fixSave').onclick = () => {
   const note = $('#fixIn').value.trim();
   if (!note) { $('#fixIn').focus(); return toast('พิมพ์ว่าผิดตรงไหนก่อน'); }
   fixes.push({ ...fixAt, note, t: Date.now() }); store.set('pali-fix', fixes);
-  fixClose(); toast(`เก็บไว้แล้ว (${fixes.length} รายการ) ส่งได้จากหน้าแรก`);
+  fixClose(); toast(`เก็บไว้แล้ว (${fixes.length} รายการ) ส่งเข้าไลน์ครูได้จากหน้าแรก`);
 };
+/* the list goes to the teacher's LINE Official Account: LINE opens a chat with it, the list already typed in */
+const TEACHER_OA = '@669eglmc';
+const fixLineUrl = () => `https://line.me/R/oaMessage/${encodeURIComponent(TEACHER_OA)}/?${encodeURIComponent('แจ้งคำผิดในพจนานุกรมบาลี ' + fixes.length + ' รายการ\n\n' + fixListText())}`;
+const fixFlag = k => `<button type="button" class="ib" data-fix="${esc(k)}" aria-label="แจ้งคำผิด" title="แจ้งคำผิด">${ICON.flag}</button>`;
 const fixListText = () => fixes.map((f, i) => `${i + 1}. ${f.head} · ${(SRC[f.src] || {}).label || f.src}\n   ${f.note.replace(/\n/g, '\n   ')}`).join('\n');
 
 // actions on entries: bookmark / share (keys: d:<row index>  or  t:<source>|<headword>)
@@ -985,8 +989,8 @@ function homeHtml(intro) {
     <div class="hist hm-try"><span class="how">ลองค้น</span>${tries.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>
     <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} หน้า ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
-    ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><button type="button" data-sendfix="1">ส่งรายการ</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
-      ${fixes.map(f => `<div class="fxi"><div><b>${esc(f.head)}</b> <span class="tag">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
+    ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><a class="fxl" href="${esc(fixLineUrl())}" target="_blank" rel="noopener">ส่งเข้าไลน์ครู</a><button type="button" data-sendfix="1">แชร์ทางอื่น</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
+      ${fixes.map(f => `<div class="fxi"><div><b>${esc(f.head)}</b> <span class="tag" style="--c:${(SRC[f.src] || {}).color || 'var(--mute)'}">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
     <h2><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? '<button type="button" data-clear="bm">ลบทั้งหมด</button>' : ''}</h2>${bm}
     <p class="empty" style="margin-top:18px">แตะค้างที่คำศัพท์ (หรือคลิกขวาบนคอมพิวเตอร์) เพื่อคัดลอก · บุ๊กมาร์กและประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p></div>`;
 }
@@ -2162,7 +2166,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.30.1';
+$('#ver').textContent = 'เวอร์ชัน 1.30.2';
 }
 </script>
 </body>

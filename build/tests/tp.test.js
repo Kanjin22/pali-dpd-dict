@@ -31,14 +31,14 @@ test('ไทย-บาลี: one line per sense, the gender only of a noun, the
   assert.ok(sw.includes("'data/th-tp.json'") && sw.includes("'data/tp-thai.json'"));
   const a = html.indexOf('const TP_TOK'), b = html.indexOf('let tpBook');
   const esc = s => String(s), SRC = { tp: { color: '#000', short: 'ไทย-บาลี' } };
-  const [tpBody, tpCard, tpPHtml] = new Function('esc', 'SRC', html.slice(a, b) + '\nreturn [tpBody, tpCard, tpPHtml];')(esc, SRC);
+  const [tpBody, tpCard, tpPHtml] = new Function('esc', 'SRC', 'fixFlag', html.slice(a, b) + '\nreturn [tpBody, tpCard, tpPHtml];')(esc, SRC, k => `<flag ${k}>`);
   const h = tpBody(ent('กก')[2]);
   assert.equal(h.match(/<div>/g).length, 4, h);
   assert.ok(h.includes('<button type="button" class="see" data-w="มูล">มูล</button><sub class="tpg">นปุ.</sub>'));
   assert.ok(h.includes('<span class="tpc" title="กิริยา">ก.</span> <button type="button" class="see" data-w="อธิเสติ">อธิเสติ</button> '), 'no gender under ก.');
   assert.ok(!tpBody('น. รญฺโญ นาโค, ราชโภคฺโค หตฺถี.').includes('อิต.'), 'a comma after a phrase only parts it');
   assert.ok(tpBody('ดู ก้น, ตูด').includes('data-tw="ตูด"'));
-  assert.ok(tpCard(ent('ช้างทรง')).includes('หน้า ๑๙๓'));
+  assert.ok(tpCard(ent('ช้างทรง')).includes('หน้า ๑๙๓</span><flag t:tp|ช้างทรง>'), 'a flag to report a mistake');
   assert.ok(tpPHtml('ช้าง (หน้า ๑๙๓)').includes('data-tw="ช้าง"'));
 });
 
@@ -80,4 +80,11 @@ test('a Thai search, one card per book: only the words that mean the Thai word i
   assert.ok(!meansQ('(เช่น หตฺถี อ. ช้าง) ย่อมโยนไป ขิป ธาตุ', 'ช้าง'), 'an example in brackets');
   assert.ok(!meansQ('มาตังคะ (ชื่อของช้าง) แจกเหมือน ปุริส', 'ช้าง'));
   assert.ok(html.includes('data-rvv="book"') && html.includes('data-rvv="word"'), 'both views, chosen by the reader');
+});
+test('แจ้งคำผิด: the list goes to the teacher\'s LINE OA, the text already typed in', () => {
+  assert.ok(html.includes("const TEACHER_OA = '@669eglmc';"));
+  const a = html.indexOf('const fixLineUrl'), b = html.indexOf('const fixFlag');
+  const url = new Function('TEACHER_OA', 'fixes', 'fixListText', html.slice(a, b) + '\nreturn fixLineUrl;')('@669eglmc', [1], () => '1. ช้าง')();
+  assert.equal(url, 'https://line.me/R/oaMessage/%40669eglmc/?' + encodeURIComponent('แจ้งคำผิดในพจนานุกรมบาลี 1 รายการ\n\n1. ช้าง'));
+  assert.ok(html.includes('>ส่งเข้าไลน์ครู</a>'));
 });
