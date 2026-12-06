@@ -24,7 +24,9 @@ test('ตารางแจก: button and page are there', () => {
   for (const s of ['id="openInfl"', 'function inflOpen()', "view.k === 'infl' ? inflShow()", 'data-ifall']) assert.ok(html.includes(s), s);
 });
 test('tool pages fold the search leaf away; a magnifier brings it back; the title goes home', () => {
-  assert.ok(html.includes('body:not(.sopen):has(#bkTitle,.tp) :is(.leaf,#status){display:none}'));
+  assert.ok(html.includes('body:not(.sopen):has(#bkTitle,.tp,#bkPick,.bk-nav,.nosrch) :is(.leaf,#status){display:none}'));
+  assert.ok(html.includes('<h2 class="nosrch"><span>บุ๊กมาร์ก'), 'the bookmark page has no search box');
+  for (const x of ['id="cdOpen"', 'function cardsShow()', "view.k === 'cards' ? cardsShow()"]) assert.ok(html.includes(x), x);   // บัตรคำ from the bookmarks
   for (const t of ['ตารางธาตุ', 'ตารางแจกวิภัตติ / อาขยาต', 'คำที่มาจากธาตุ', 'ตัวช่วยอ่าน', 'ศัพท์วิเคราะห์']) assert.ok(html.includes(`<h2 class="tp"><span>${t}`), t);
   assert.equal((html.match(/\$\{TSRCH\}<\/h2>/g) || []).length, 5);
   assert.ok(html.includes('id="goHome"'));
