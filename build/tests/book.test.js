@@ -125,7 +125,7 @@ test('on every real page no hyphen-and-gap is left, and the line-end joins are t
     const raw = p.t.split('\n'); ends += raw.filter(l => LINE_END.test(l)).length;
     for (const l of B.resolveJoins(raw)) assert.ok(!GAP.test(l), `${bk.id || ''} p${p.n}: ${l.trim().slice(0, 60)}`);
   }
-  assert.equal(ends, 179);
+  assert.equal(ends, 174);   // 179 before สมนฺต. ๒ lost the lines it repeated at page joins
 });
 
 test('faithful blocks keep the printed lines and the hyphen and tie the pieces of a split word', () => {
@@ -154,7 +154,7 @@ test('paragraph blocks are unchanged by the links', () => {
   assert.deepEqual(B.blocks(t, false), [{ k: 'p', t: 'เอเกนูนปญฺจอรหนฺตสตานิ อุจฺจินีติ ฯ' }]);
   assert.ok(B.blocks(t, false).every(x => x.lk === undefined));
 });
-test('on every real page the faithful pieces form complete groups, 178 of them tie a hyphen', () => {
+test('on every real page the faithful pieces form complete groups, 174 of them tie a hyphen', () => {
   let tails = 0;
   for (const bk of BOOKS) for (const p of bk.pages) {
     let open = null;
@@ -169,7 +169,7 @@ test('on every real page the faithful pieces form complete groups, 178 of them t
     }
     assert.equal(open, null, `${bk.id || ''} p${p.n}: a group was left open`);
   }
-  assert.equal(tails, 178);
+  assert.equal(tails, 174);
 });
 
 // ---- a run of compounds too long to read must not freeze the page ----
@@ -263,7 +263,7 @@ test('the lines that the indent gets wrong are set by hand', () => {
   assert.equal(kind('sp1', 109, 'สมเยนาติ เอตฺถ ปน สมยสทฺโท ตาว'), 'p');
   assert.equal(kind('sp1', 456, 'อิมสฺมึ ปน ปกิณฺณเก อิทํ'), 'p');
   assert.equal(kind('sp2', 480, 'ราชวคฺคสฺส ปฐมสิกฺขาปเท'), 'p');
-  assert.equal(kind('sp2', 155, 'ตึส นิสฺสคฺคิยา ธมฺมา'), 'v');
+  assert.equal(kind('sp2', 156, 'ตึส นิสฺสคฺคิยา ธมฺมา'), 'v');
   assert.equal(kind('vism1', 257, 'น รโห กโรติ ปาปานิ'), 'v');
   assert.equal(kind('sp2', 314, 'มุสาวาทวคฺโค ปฐโม'), 'v');
 });

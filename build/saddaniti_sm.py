@@ -64,18 +64,32 @@ def lines_of(pdf):
         def flush():
             if not line:
                 return
-            t, prev = '', None
+            # a wide gap: the next column. Pali set beside its Thai (a word and its วิเคราะห์ "ปาติ ปุตฺตนฺติ ปิตา | ผู้ใด
+            # ย่อมรักษา ..."): the line opens with two words or more in the Pali face (bold or italic) and the Thai face
+            # follows; the gap between can be no wider than a space
+            t, prev, pali_run = '', None, True
             for font, size, x, y, s in line:
                 if prev is not None and not s.isspace() and prev[1].isspace() and x - prev[0] > 60:
-                    t = t.rstrip() + '\t'                  # a wide gap: the next column
+                    t = t.rstrip() + '\t'
+                elif (not s.isspace() and font == 'THSarabunPSK' and THAI_ONLY.search(s) and pali_run and '\t' not in t
+                      and len(t.split()) >= 2 and TH.search(t)):
+                    t = t.rstrip() + '\t'
+                if not s.isspace() and not ('Bold' in font or 'Italic' in font) or THAI_ONLY.search(s):
+                    pali_run = False
                 t += s
                 prev = (x, s)
-            t = re.sub(r'[  ]+', ' ', t).strip()
+            t = re.sub(r'[  ]+', ' ', t.replace('\x00', '')).strip()
             # an example whose gap before its parts ("โก + อิมํ", set centred) is no wider than a space: cut it there
             c = t.split('\t')
             m = len(c) == 2 and re.match(r'^(.*\S)\s+(\S+\s*\+\s*\S+)\s*$', c[0])
             if m:
                 t = '\t'.join([m.group(1), m.group(2), c[1]])
+            # Thai the line's justification spread wide is one cell ("อีกนัยหนึ่ง ผู้ใด ย่อมเลี้ยงดูบุตร")
+            c = t.split('\t')
+            for k in range(len(c) - 1, 0, -1):
+                if THAI_ONLY.search(c[k]) and THAI_ONLY.search(c[k - 1]):
+                    c[k - 1:k + 1] = [c[k - 1] + ' ' + c[k]]
+            t = '\t'.join(c)
             if t:
                 thai_regular = any(f == 'THSarabunPSK' and TH.search(s) and THAI_ONLY.search(s) for f, _, _, _, s in line)
                 pali = bool(TH.search(t)) and not thai_regular and not THAI_ONLY.search(t)
@@ -98,7 +112,9 @@ SU = re.compile(r'^([๐-๙]+)\s*\.\s*(\S.*)$')
 
 def main(pdf, out_file):
     lines = lines_of(pdf)
-    pages, toc, wait = [{'n': 0, 't': []}], [], []    # wait: the headings before the next sutta, (level, text)
+    # wait: the headings before the next sutta, (level, text); intro: the lines after them that open the section
+    # ("อถ พฺยญฺชนสนฺธิวิธานํ ภวติ" ...), which go with them on the page of the next sutta
+    pages, toc, wait, intro = [{'n': 0, 't': []}], [], [], []
     cur, expect = pages[0], 1
     for pg, size, t, pali, x in lines:
         m = SU.match(t.replace('\t', ' '))
@@ -106,10 +122,10 @@ def main(pdf, out_file):
         # a sutta: its number in order (the book skips a few), set large, or in Pali at the number next due
         if n and pg >= FIRST and (size >= 74 and expect <= n <= expect + 3 or pali and n == expect):
             if True:
-                cur = {'n': n, 't': [(h, 0) for _, h in wait] + [(f'{m.group(1)}. {m.group(2)}', 0)]}
+                cur = {'n': n, 't': [(h, 0) for _, h in wait] + intro + [(f'{m.group(1)}. {m.group(2)}', 0)]}
                 pages.append(cur)
                 toc += [{'t': h, 'n': n, 'lv': lv} for lv, h in wait] + [{'t': m.group(2).strip(), 'n': n, 'lv': 3, 'su': 1}]
-                wait, expect = [], n + 1
+                wait, intro, expect = [], [], n + 1
                 continue
         if size >= 83:
             # a heading: in the opening it stays there; later it goes on the page of the sutta after it
@@ -119,12 +135,35 @@ def main(pdf, out_file):
             else:
                 wait.append((lv, h))
             continue
-        cur['t'].append((('·' if pali else '') + t, x))
+        (intro if wait else cur['t']).append((('·' if pali else '') + t, x))
+    cur['t'] += [(h, 0) for _, h in wait] + intro   # a heading at the very end stays on the last page
     # a paragraph's lines joined: the book starts a paragraph at the indent (x 370) and goes on at the margin (x 220);
     # the word-by-word rendering of a sutta is set further in (x 530-600), all its lines there
     para = lambda x: 215 <= x < 245
     deep = lambda x: 500 <= x < 700
     for p in pages:
+        # Pali beside its Thai (a row "ปาติ ปุตฺตนฺติ ปิตา | ผู้ใด ย่อมรักษาซึ่งบุตร เพราะเหตุนั้น"): a line back at the margin
+        # goes on with it, the Thai alone ("ผู้นั้น ชื่อว่า ปิตุ") or both sides ("วา ปิตา | บุตรให้อิ่มหนำ", after a Pali
+        # side that ends with "-")
+        rows = []
+        for l, x in p['t']:
+            c = l.split('\t')
+            last = rows[-1][0].split('\t') if rows else []
+            pair = len(last) == 2 and not THAI_ONLY.search(last[0]) and THAI_ONLY.search(last[1])
+            hyph = pair and len(c) == 2 and re.search(r'-$', last[0]) and not THAI_ONLY.search(c[0])   # "โคตมํ -" goes on
+            if pair and (para(x) or hyph) and len(c) <= 2 and not l.startswith('·') and (len(c) == 2 or THAI_ONLY.search(c[0])):
+                a, b = last
+                more = c[1] if len(c) == 2 else c[0]
+                if len(c) == 2:
+                    a = (a[:-1].rstrip() if a.endswith('-') else a) + ' ' + c[0]
+                if b.endswith('-'):
+                    b = b[:-1].rstrip() + more            # a Thai word broken at the line's end ("ดั่ง-")
+                else:
+                    b += ('' if THAI_ONLY.search(b[-1:] + more[:1]) else ' ') + more
+                rows[-1] = (a + '\t' + b, rows[-1][1])
+                continue
+            rows.append((l, x))
+        p['t'] = rows
         # a justified line of a paragraph has wide spaces too: a line that goes on at the margin, or that the next line
         # goes on from, or a line of the word-by-word rendering, is text, not columns
         t = p['t']
