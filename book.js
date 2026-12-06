@@ -167,11 +167,14 @@
   //   { book, page, ed } for a page alone ("รู. ๑๒", "กจฺ. หน้า ๓") of that edition, found later through thaiPageSutta.
   // An abbreviation (letters with dots, or one of these without its dot: "กจฺ ๑") sets the book for the numbers after it;
   // "๒." in the middle of a line starts the next footnote.
-  const REF_ED = { 'รู': 'rupa', 'กจ': 'kacc', 'กัจ': 'kacc', 'กจสุต': 'kaccsut', 'กจสต': 'kaccsut', 'โมค': 'mogg' };
-  const ED_BOOK = { rupa: 'rupa', kacc: 'kacc', kaccsut: 'kacc', mogg: 'mogg' };
-  const thInt = s => parseInt(s.replace(/[๐-๙]/g, d => TH_DIGITS.indexOf(d)), 10);
+  // นีติ. (นีติ.สุตฺ.): Saddanīti Suttamālā, whose sutta numbers are those of สัททนีติ สุตตมาลา แปล (sdsm); นีติ.ปท. and
+  // นีติ.ธาตุ. (Padamālā, Dhātumālā) are not linked
+  const REF_ED = { 'รู': 'rupa', 'กจ': 'kacc', 'กัจ': 'kacc', 'กจสุต': 'kaccsut', 'กจสต': 'kaccsut', 'โมค': 'mogg', 'นีติ': 'niti', 'นีติสุต': 'niti' };
+  const ED_BOOK = { rupa: 'rupa', kacc: 'kacc', kaccsut: 'kacc', mogg: 'mogg', niti: 'sdsm' };
+  const thInt = s => parseInt(s.replace(/,/g, '').replace(/[๐-๙]/g, d => TH_DIGITS.indexOf(d)), 10);
   function noteRefs(line) {
-    const re = /([ก-ฺเ-๎]+(?:\.[ก-ฺเ-๎]+)*)(\.?)|([๐-๙]+(?:\s*-\s*[๐-๙]+)?)\s*\/\s*([๐-๙]+)|([๐-๙]+)(\s*-\s*[๐-๙]+)?(\.(?![๐-๙]))?/g;
+    // a number may have commas ("๑,๐๓๗"); a sutta may be a range ("๑,๑๕๐-๖": its first is opened)
+    const re = /([ก-ฺเ-๎]+(?:\.[ก-ฺเ-๎]+)*)(\.?)|([๐-๙]+(?:,[๐-๙]{3})*(?:\s*-\s*[๐-๙]+(?:,[๐-๙]{3})*)?)\s*\/\s*([๐-๙]+(?:,[๐-๙]{3})*)(?:\s*-\s*[๐-๙]+)?|([๐-๙]+(?:,[๐-๙]{3})*)(\s*-\s*[๐-๙]+(?:,[๐-๙]{3})*)?(\.(?![๐-๙]))?/g;
     const out = []; let at = 0, ed = null, m;
     const text = t => { if (!t) return; if (out.length && !out[out.length - 1].ref) out[out.length - 1].t += t; else out.push({ t }); };
     while ((m = re.exec(line))) {

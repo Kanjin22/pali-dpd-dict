@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Build data/book-<id>.json and data/book-index.json from the txt files of the set books.
-   Usage: node build/build_books.js [--config F] [--out DIR] [--report F] <file.txt>...
+   Usage: node build/build_books.js [--config F] [--out DIR] [--report F] <file.txt | file.pages.json | file.suttas.json>...
    Uses the same pali.js / decon.js / data/dpd-*.json as the app, through book.js. */
 'use strict';
 const fs = require('fs');
@@ -67,7 +67,7 @@ function buildIndex(books, config) {
   const lem = Object.create(null), list = [];
   for (const cfg of config) {
     const b = books.find(x => x.id === cfg.id); if (!b) continue;
-    list.push({ id: b.id, short: b.short, title: b.title, count: b.pages.length, file: `data/book-${b.id}.json`, use: cfg.use, ...(cfg.group ? { group: cfg.group } : {}) });   // group: the zone of the book list (gram: the grammar books)
+    list.push({ id: b.id, short: b.short, title: b.title, count: b.pages.length, file: `data/book-${b.id}.json`, use: cfg.use, ...(cfg.group ? { group: cfg.group } : {}), ...(b.perSutta ? { perSutta: 1 } : {}) });   // group: the zone of the book list (gram: the grammar books)
     const by = new Map();
     for (const p of b.pages) for (const i of [...p.l, ...p.s]) { const k = b.lemmas[i]; if (!by.has(k)) by.set(k, []); by.get(k).push(p.n); }
     for (const [k, arr] of by) (lem[k] ||= {})[b.id] = [arr.length, ...arr.slice(0, LIST_PAGES)];
@@ -106,14 +106,27 @@ function main(argv, deps = loadDeps()) {
     // a Thai textbook comes as the text of its PDF pages (build/pdf_thai.py), named in the config by "thai"
     const thaiCfg = f.endsWith('.pages.json') && config.find(c => c.thai === path.basename(f));
     if (f.endsWith('.pages.json') && !thaiCfg) throw new Error(`${path.basename(f)} is not in the config ("thai")`);
-    const { book, report } = thaiCfg ? TB.buildThai(JSON.parse(fs.readFileSync(f, 'utf8')), thaiCfg) : buildBook(fs.readFileSync(f, 'utf8'), config, deps, path.basename(f));
+    // a Thai grammar already cut into suttas (build/saddaniti_sm.py), named in the config by "suttas"
+    const suCfg = f.endsWith('.suttas.json') && config.find(c => c.suttas === path.basename(f));
+    if (f.endsWith('.suttas.json') && !suCfg) throw new Error(`${path.basename(f)} is not in the config ("suttas")`);
+    const { book, report } = suCfg ? TB.buildSuttas(JSON.parse(fs.readFileSync(f, 'utf8')), suCfg)
+      : thaiCfg ? TB.buildThai(JSON.parse(fs.readFileSync(f, 'utf8')), thaiCfg) : buildBook(fs.readFileSync(f, 'utf8'), config, deps, path.basename(f));
     // build/cst_books.js leaves a .meta.json beside the txt: the contents (toc) and the page of each sutta (sutta)
     const metaFile = f.replace(/\.txt$/, '.meta.json');
     if (metaFile !== f && fs.existsSync(metaFile)) Object.assign(book, JSON.parse(fs.readFileSync(metaFile, 'utf8')));
+    // a Thai translation of the suttas (build/thai-books/, named in the config by "tr": { file, source })
+    const bookCfg = config.find(c => c.id === book.id) || {}, trCfg = bookCfg.trans;
+    if (bookCfg.perSutta) console.log(`${book.id}: ${report.pages = TB.perSutta(book)} pages, one sutta each`);
+    if (trCfg) console.log(`${book.id}: Thai translation under ${TB.addTranslation(book, JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'thai-books', trCfg.file), 'utf8')), trCfg.source, !!bookCfg.perSutta)} suttas`);
     if (built.has(book.id)) throw new Error(`duplicate volume ${book.id}: ${built.get(book.id).where} and ${path.basename(f)}`);
     built.set(book.id, { book, report, where: path.basename(f) });
   }
   const ordered = config.filter(c => built.has(c.id)).map(c => built.get(c.id));
+  // the Saddanīti suttas of a textbook's footnotes that open another sutta than their number (build/thaibook.js niticheck)
+  if (built.has('kacc') && built.has('sdsm')) for (const { book } of ordered) if (book.pmap && book.pmap.niti) {
+    book.rfix = TB.niticheck(book, built.get('kacc').book, built.get('sdsm').book, built.has('rupa') && built.get('rupa').book);
+    console.log(`${book.id}: นีติ. references put right: ${Object.keys(book.rfix).length}`);
+  }
   // the index is written from the volumes given, so the app's own data needs all of them
   const missing = config.filter(c => !built.has(c.id)).map(c => c.id);
   if (missing.length && path.resolve(out) === path.join(ROOT, 'data')) throw new Error(`data/ needs every volume; missing: ${missing.join(', ')}`);

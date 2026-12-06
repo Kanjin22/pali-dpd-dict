@@ -42,11 +42,13 @@ test('a book: pages numbered as printed, the front matter left out', () => {
   assert.strictEqual(book.plain, 1); assert.strictEqual(book.thai, 1);
 });
 
-test('footnote references open the sutta: รู. and กจฺ. by the sutta number, โมค. by kaṇḍa and sutta; นีติ. not linked', () => {
+test('footnote references open the sutta: รู. and กจฺ. by the sutta number, โมค. by kaṇḍa and sutta, นีติ. (Saddanīti Suttamālā) by its sutta', () => {
   const B = require('../../book.js');
   const refs = l => B.noteRefs(l).filter(x => x.ref).map(x => x.ref.sutta ? `${x.ref.book}:${x.ref.sutta}` : `${x.ref.ed}@${x.ref.page}`);
-  assert.deepStrictEqual(refs('๑. รู. ๔๓๓/๕๙๓ กจฺ. ๒๕๘/๕๓๕ นีติ. ๑๐๓๑/๑๑๑๙ กจฺ.สุต. ๒๕๘/๕๓๕'), ['rupa:593', 'kacc:535', 'kacc:535']);
+  assert.deepStrictEqual(refs('๑. รู. ๔๓๓/๕๙๓ กจฺ. ๒๕๘/๕๓๕ นีติ. ๑๐๓๑/๑๑๑๙ กจฺ.สุต. ๒๕๘/๕๓๕'), ['rupa:593', 'kacc:535', 'sdsm:1119', 'kacc:535']);
   assert.deepStrictEqual(refs('๖. รู. ๑๖๐/๒๘๒ กจ. ๑๒๑/๒๒๑ โมค. ๒/๑๑๘ หน้า ๓๑'), ['rupa:282', 'kacc:221', 'mogg:2.118']);
+  assert.deepStrictEqual(refs('๒. รู. ๒๘/๓๕ นีติ. ๗๔/๖๓'), ['rupa:35', 'sdsm:63']);
+  assert.deepStrictEqual(refs('นีติ. ๙๗๕/๑,๐๓๗ นีติ. ๑,๐๕๔/๑,๑๕๐-๖ รู. ๑๒/๓๔-๕'), ['sdsm:1037', 'sdsm:1150', 'rupa:34'], 'commas, and a range of suttas');
   const line = '๒. รู. ๒๘/๓๕ นีติ. ๗๔/๖๓';
   assert.strictEqual(B.noteRefs(line).map(x => x.t).join(''), line, 'the text is kept whole');
 });
@@ -56,7 +58,7 @@ test('a printed page alone ("รู. ๑", "กจฺ ๑" without its dot, "ร
   const refs = l => B.noteRefs(l).filter(x => x.ref).map(x => x.ref.sutta ? `${x.ref.book}:${x.ref.sutta}` : `${x.ref.ed}@${x.ref.page}`);
   assert.deepStrictEqual(refs('๑. รู. ๑ กจฺ ๑'), ['rupa@1', 'kacc@1']);
   assert.deepStrictEqual(refs('๔. รู. หน้า ๒๘-๒๙ กจฺ.สุต. หน้า ๑'), ['rupa@28', 'kaccsut@1']);
-  assert.deepStrictEqual(refs('๑. รู. ๒๔ ๒. นีติ. หน้า ๖๐๒'), ['rupa@24']);
+  assert.deepStrictEqual(refs('๑. รู. ๒๔ ๒. นีติ. หน้า ๖๐๒'), ['rupa@24', 'niti@602']);
   assert.deepStrictEqual(refs('โมค. ๒/๑๑๘ หน้า ๓๑'), ['mogg:2.118'], 'no pages for Moggallāna');
 });
 
@@ -84,4 +86,35 @@ test('a footnote mark in the text, after a word with or without a space, is writ
   const t = '  ๑. อักขระ ออกเสียงได้ ๑\n  ๒. สระ ๘ ตัวนี้ พยัญชนะ ๒ บรรดา\n  ๓. สระ ๓ ตัว คือ สั้น๓ เหมือน\n แบ่งเป็น ๒ ชนิด คือ ๑. สทิส ๒. อสทิส ไม่ได้ ๔.';
   assert.strictEqual(T.footMarks(t, ['๑. รู. หน้า ๔', '๒. นีติ. หน้า ๒๘', '๓. รู. ๕/๔ ๔. รู. ๕/๕']),
     '  ๑. อักขระ ออกเสียงได้⁽๑⁾\n  ๒. สระ ๘ ตัวนี้ พยัญชนะ⁽๒⁾ บรรดา\n  ๓. สระ ๓ ตัว คือ สั้น⁽๓⁾ เหมือน\n แบ่งเป็น ๒ ชนิด คือ ๑. สทิส ๒. อสทิส ไม่ได้⁽๔⁾.');
+});
+
+test('a Thai translation goes under its sutta, on the page where the sutta is explained', () => {
+  const book = { sutta: { 24: 2 }, pages: [{ n: 1, t: '24, 35. สเร กฺวจิ.' }, { n: 2, t: 'ตติยกณฺฑ\n24, 35. สเร กฺวจิ.\nสรา โข สเร ปเร' }] };
+  assert.strictEqual(T.addTranslation(book, { 24: { t: ['เพราะสระหลัง ...', 'เช่น ตว\t= ตุมฺห + ส\tแก่ท่าน'] }, 99: { t: ['x'] } }, 'src'), 1);
+  assert.strictEqual(book.pages[1].t, 'ตติยกณฺฑ\n24, 35. สเร กฺวจิ.\n§เพราะสระหลัง ...\n§เช่น ตว\t= ตุมฺห + ส\tแก่ท่าน\nสรา โข สเร ปเร');
+  assert.strictEqual(book.pages[0].t, '24, 35. สเร กฺวจิ.', 'only on the page of the sutta');
+  assert.strictEqual(book.trSource, 'src');
+});
+
+test('one sutta to a page: the headings before a sutta on its page, a misprinted number put right by its Rūpasiddhi number, the translation after the Pali', () => {
+  const list = '1, 1. อตฺโถ อกฺขรสญฺญาโต.\n2, 2. อกฺขราปาทโย.\n3, 5. ตตฺโถ.';
+  const book = { pages: [{ n: 1, t: list }, { n: 2, t: 'สนฺธิกปฺป\n1, 1. อตฺโถ อกฺขรสญฺญาโต.\nวุตฺติ ๑\n12, 2. อกฺขราปาทโย.\nวุตฺติ ๒' }, { n: 3, t: '3, 5. ตตฺโถ.\nวุตฺติ ๓' }],
+    toc: [{ t: 'สนฺธิกปฺป', n: 2, lv: 1 }] };
+  assert.strictEqual(T.perSutta(book), 3);
+  assert.deepStrictEqual(book.pages.map(p => p.n), [1, 2, 3]);
+  assert.strictEqual(book.pages[0].t, 'สนฺธิกปฺป\n1, 1. อตฺโถ อกฺขรสญฺญาโต.\nวุตฺติ ๑');
+  assert.strictEqual(book.pages[1].t, '2, 2. อกฺขราปาทโย.\nวุตฺติ ๒', '12 is a misprint of 2');
+  assert.deepStrictEqual(book.toc[0], { t: 'สนฺธิกปฺป', n: 1, lv: 1 });
+  assert.strictEqual(T.addTranslation(book, { 2: { t: ['แปล'] } }, 'src', true), 1);
+  assert.strictEqual(book.pages[1].t, '2, 2. อกฺขราปาทโย.\nวุตฺติ ๒\n§แปล');
+});
+
+test('a นีติ. sutta a little off is put right by the Kaccāyana or Rūpasiddhi sutta beside it; one that carries on from the sutta before is kept', () => {
+  const { niticheck } = require('../thaibook.js');
+  const kacc = { pages: [{ n: 616, t: '616, 587. วิทนฺเต อู.' }, { n: 188, t: '188, 115. พฺรหฺมตฺตสขราชาทิโต อมานํ.' }] };
+  const rupa = { pages: [{ n: 1, t: '115. พฺรหฺมตฺตสขราชาทิโต อมานํ.' }] };
+  const sdsm = { pages: [[390, 'พฺรหฺมตฺตสขราชาทิโต สฺยา.'], [393, 'อมานํ.'], [1221, 'ภุชสฺส กฺวจิ โลโป ตฺวาตฺวาเนสุ.'], [1222, 'วิทนฺเต อู.']]
+    .map(([n, t]) => ({ n, t: `${String(n).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])}. ${t}\nคำแปล` })) };
+  const book = { pages: [{ n: 383, f: ['๑. รู. ๔๒๘/๕๘๗ กจฺ. ๒๘๕/๖๑๖ นีติ. ๑๐๙๔/๑๒๒๑'] }, { n: 124, f: ['๒. รู. ๗๕/๑๑๕ กจฺ. ๑๑๑/๑๘๘ นีติ. ๒๘๑/๓๙๓'] }] };
+  assert.deepStrictEqual(niticheck(book, kacc, sdsm, rupa), { '383|1221': 1222 });
 });

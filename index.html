@@ -291,6 +291,8 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bk-h{font:700 19px/1.6 "Noto Serif Thai",serif;color:var(--robe);margin:.9em 0 .4em}.bk-h.lv1{text-align:center;font-size:21px}.bk-tx.hit,.bk-h.hit{background:var(--leaf);border-radius:6px;box-shadow:0 0 0 4px var(--leaf)}
 .bk-ref{font:inherit;color:var(--saff);background:none;border:0;padding:0 1px;text-decoration:underline;cursor:pointer}.bk-ret{margin:0 0 8px}
 .bk-toc{list-style:none;margin:0;padding:0}.bk-toc li{margin:0}.bk-toc button{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;font:inherit;background:none;border:0;border-bottom:1px dotted var(--line);padding:7px 2px;color:inherit;cursor:pointer}.bk-toc button span{flex:1}.bk-toc button em{font-style:normal;color:var(--mute);font-size:14px}.bk-toc .lv1 button{font-weight:700;color:var(--robe);margin-top:6px}.bk-toc .lv2 button{padding-left:1.2em}.bk-toc .lv3 button{padding-left:2.4em;font-size:15px}
+.bk-su{display:grid;grid-template-columns:2.4em 1fr;gap:0 .6em;font-weight:700;color:var(--robe);margin-top:.8em}.bk-su .sn{font-weight:600;color:var(--saff)}.bk-st{border-collapse:collapse;margin:2.2em 0 .3em;width:100%}#bkText>.bk-st:first-child{margin-top:.4em}.bk-st th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:0 .8em 2px 0;border-bottom:1px solid var(--line)}.bk-st td{padding:.25em .8em .25em 0;vertical-align:baseline;font-weight:700;color:var(--robe)}.bk-st td:first-child,.bk-st td:nth-child(2){width:2.6em;white-space:nowrap;color:var(--saff);font-weight:600}.bk-st td:nth-child(2){color:var(--mute)}.bk-st tr.bk-su{display:table-row;margin:0}.bk-st tr+tr td{border-top:1px dotted var(--line)}.bk-st tr.hit td{background:var(--leaf)}
+.bk-th{font-size:.95em;background:var(--card);border-left:3px solid var(--saff);border-radius:0 6px 6px 0;padding:6px 10px;margin:4px 0 10px}.bk-th .bk-w{font-weight:700;color:var(--robe)}.bk-tx.bk-pl{font-weight:600;color:var(--robe)}.bk-th2{background:none;border:0;border-top:1px dashed var(--line);border-radius:0;padding:10px 0 0;margin-top:18px;font-size:1em}.bk-th .bk-pl{font-weight:600;color:var(--robe);margin-bottom:0}.bk-th .bk-pl+p{margin-top:.1em}.bk-th .bk-gap{height:.5em}.bk-th .bk-qa{color:var(--mute)}.bk-th>b{display:block;font-size:12px;color:var(--saff);font-weight:600}.bk-th p{margin:.45em 0;line-height:1.7}.bk-th .bk-eg{margin:.3em 0 0;color:var(--mute)}.bk-ex{display:grid;grid-template-columns:max-content max-content 1fr;gap:.15em 1em;margin:.1em 0 .3em 1.2em;align-items:baseline}@media(max-width:520px){.bk-ex{grid-template-columns:max-content 1fr;margin-left:.6em}.bk-ex span:nth-child(3n){grid-column:2;color:var(--mute);margin-top:-.15em}.bk-ex span:nth-child(3n-1){color:var(--robe)}}
 .bk-fn{font:inherit;font-size:.75em;font-weight:700;vertical-align:super;line-height:0;color:var(--saff);background:none;border:0;padding:4px 3px;margin-left:1px;cursor:pointer}#bkNotes .hit{background:var(--leaf);border-radius:4px}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
@@ -1025,7 +1027,7 @@ function homeHtml(intro) {
   const bk = at && BK.index && BK.index.books.find(b => b.id === at.id), tries = mode === 'rev' ? ['ความเพียร', 'หวัง', 'hope'] : ['ธมฺมํ', 'พุทฺธสฺส', 'ภิกฺขเว', 'เกสคฺคมตฺต'];
   return `<div class="home"><p class="empty">${intro}</p>
     <div class="hist hm-try"><span class="how">ลองค้น</span>${tries.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>
-    <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} หน้า ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
+    <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} ${bk && bk.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
     ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><a class="fxl" href="${esc(fixLineUrl())}" target="_blank" rel="noopener">ส่งเข้าไลน์ครู</a><button type="button" data-sendfix="1">แชร์ทางอื่น</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
       ${fixes.map(f => `<div class="fxi"><div><b>${esc(f.head)}</b> <span class="tag" style="--c:${(SRC[f.src] || {}).color || 'var(--mute)'}">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
@@ -2117,29 +2119,74 @@ function bkHeadOf(heads, t) {
   const k = bkNorm(t); if (!k || k.length > 90) return null;
   return heads.find(h => k === h.k || (k.startsWith(h.k) && k.length <= h.k.length + 3) || (h.k.startsWith(k) && h.k.length <= k.length + 3)) || null;
 }
+const bkInt = s => parseInt(s.replace(/[๐-๙]/g, d => '๐๑๒๓๔๕๖๗๘๙'.indexOf(d)), 10);
 function bkPlainBody(book, pg) {
   const heads = bkHeads(book, pg.n);
-  return pg.t.split('\n').map(l => {
+  // a Thai translation of a sutta ("§" lines, build/thaibook.js addTranslation) in a box; its examples (word, parts,
+  // meaning: a tab between) in one table so the columns line up, "เช่น" above it on its own
+  // Kaccāyana's suttas ("6, 8. เสสา พฺยญฺชนา.": its number, the same sutta's number in Rūpasiddhi) in a table
+  // A Thai grammar read one sutta to a page (Saddanīti Suttamālā, build/saddaniti_sm.py): its sutta ("๖๓. กฺวจิ สเร.") in
+  // the same table, a line all in Pali ("·") in the Pali colour, the columns of an example (a tab between) in a grid
+  let th = false, ex = false, tb = false, exN = 0;
+  const su1 = book.thai && book.perSutta;
+  const TB = su1 ? '<table class="bk-st bk-st2"><thead><tr><th>นีติ.</th><th>สูตร</th></tr></thead><tbody>'
+    : '<table class="bk-st"><thead><tr><th>กจฺ.</th><th>รู.</th><th>สูตร</th></tr></thead><tbody>';
+  const out = pg.t.split('\n').map(l => {
+    const tr = l.startsWith('§'), grid = !tr && su1 && l.includes('\t');
+    let c = tr ? l.slice(1).split('\t').map(x => x.trim()) : grid ? l.replace(/^·/, '').split('\t').map(x => x.trim()) : [];
+    const row = c.length > 1;
+    const st = !tr && !book.thai && book.sutta && l.match(/^(\d+)\s*,\s*(\d+)\s*\.?\s+(\S.*)$/);
+    const st1 = !tr && su1 && l.match(/^([๐-๙]+)\.\s+(\S.*)$/);
+    if (tb && !l.trim()) return '';
+    let h = (ex && !row ? '</div>' : '') + (th && !tr ? '</div>' : '') + (tb && !st && !st1 ? '</tbody></table>' : '') + (tr && !th ? (book.perSutta ? '<div class="bk-th bk-th2"><b>คำแปลและคำอธิบาย</b>' : '<div class="bk-th"><b>คำแปล</b>') : '');
+    const top = tr && !th;   // the first line of a translation: the word-by-word rendering of the sutta, in bold
+    th = tr; const wasEx = ex; ex = row;
+    if (st) { h += tb ? '' : TB; tb = true; return h + `<tr class="bk-tx bk-su" data-sn="${st[1]}"><td>${st[1]}</td><td>${st[2]}</td><td>${esc(st[3])}</td></tr>`; }
+    if (st1) { h += tb ? '' : TB; tb = true; return h + `<tr class="bk-tx bk-su" data-sn="${bkInt(st1[1])}"><td>${st1[1]}</td><td>${esc(st1[2])}</td></tr>`; }
+    tb = false;
+    if (grid) {   // rows with as many columns as theirs in one grid (a list of words and meanings has 4 or 6)
+      if (!wasEx || c.length !== exN) h += (wasEx ? '</div>' : '') + `<div class="bk-ex"${c.length === 3 ? '' : ` style="grid-template-columns:repeat(${c.length - 1},max-content) 1fr"`}>`;
+      exN = c.length;
+      return h + c.map(x => `<span>${bkFn(esc(x))}</span>`).join('');
+    }
+    if (!tr) {
+      return h + bkLine(l);
+    }
+    // "" a gap; "·" the Pali of an example (its Thai on the next line); the first line the word-by-word rendering
+    if (!row) return h + (!c[0] ? '<div class="bk-gap"></div>' : c[0][0] === '·' ? `<p class="bk-pl">${esc(c[0].slice(1))}</p>`
+      : `<p${top ? ' class="bk-w"' : /^(ถามว่า|ตอบว่า)/.test(c[0]) ? ' class="bk-qa"' : ''}>${esc(c[0])}</p>`);
+    const eg = c[0].match(/^เช่น\s*(.*)$/);
+    if (eg) { if (wasEx) h += '</div>'; h += '<p class="bk-eg">เช่น</p><div class="bk-ex">'; c[0] = eg[1]; }
+    else if (!wasEx) h += '<div class="bk-ex">';
+    while (c.length < 3) c.push('');
+    return h + c.map(x => `<span>${esc(x)}</span>`).join('');
+  }).join('');
+  return out + (ex ? '</div>' : '') + (th ? '</div>' : '') + (tb ? '</tbody></table>' : '');
+  function bkLine(l) {
     if (!l.trim()) return '<div class="bk-gap"></div>';
     const h = bkHeadOf(heads, l), ind = l.match(/^\s*/)[0].length;
     if (h) return `<h3 class="bk-h lv${h.lv}">${bkFn(esc(l.trim()))}</h3>`;
+    if (book.thai && l.startsWith('·')) return `<p class="bk-tx bk-pl">${bkFn(esc(l.slice(1).trim()))}</p>`;   // a line all in Pali
     const cls = book.thai ? (ind ? ' ind' : '') : ind >= 8 ? ' g' : ind >= 4 ? ' ind' : '';   // CST: verses 8 spaces in, indented paragraphs 4
+    // a sutta of a CST grammar ("1, 1. อตฺโถ ..." Kaccāyana with its Rūpasiddhi number, "35. สเร ..."): its number in a column
+    const su = !book.thai && book.sutta && !ind && l.match(/^(\d+)(?:\s*,\s*(\d+))?\s*\.?\s+(\S.*)$/);
+    if (su) return `<p class="bk-tx bk-su" data-sn="${su[1]}"><span class="sn">${su[1]}</span><span>${esc(su[3])}</span></p>`;
     return `<p class="bk-tx${cls}">${bkFn(esc(l.trim()))}</p>`;
-  }).join('');
+  }
 }
 // show the sutta (its number at the start of a paragraph: "535, 593." or "118.") or the heading on the page
 function bkMark(mark) {
   const el = $('#bkText'); if (!el) return null;
   let hit = null;
-  if (mark.sutta) { const num = mark.sutta.split('.').pop(), re = new RegExp(`^\\s*${num}\\s*[,.]`); hit = [...el.querySelectorAll('.bk-tx,.bk-h')].find(p => re.test(p.textContent)); }
+  if (mark.sutta) { const num = mark.sutta.split('.').pop(), re = new RegExp(`^\\s*${num}\\s*[,.]`); hit = [...el.querySelectorAll('.bk-tx,.bk-h')].find(p => p.dataset.sn === num || re.test(p.textContent)); }
   else if (mark.head) { const k = bkNorm(mark.head); hit = [...el.querySelectorAll('.bk-h')].find(h => bkNorm(h.textContent).startsWith(k) || k.startsWith(bkNorm(h.textContent))); }
   if (hit) hit.classList.add('hit');
   return hit;
 }
 function bkTocRender(book, from) {
   view = { k: 'book', id: book.id, n: from, toc: 1 };
-  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>${from ? `<button type="button" class="btn" data-tocn="${from}">‹ กลับไปหน้า ${bkNum(from)}</button>` : `<button type="button" class="btn" data-tocn="${book.pages[0].n}">เริ่มอ่านหน้าแรก ›</button>`}</div>
-    <h2>สารบัญ <small>${esc(book.title)}</small></h2>
+  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>${from ? `<button type="button" class="btn" data-tocn="${from}">‹ กลับไป${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(from)}</button>` : `<button type="button" class="btn" data-tocn="${book.pages[0].n}">เริ่มอ่านหน้าแรก ›</button>`}</div>
+    <h2>สารบัญ <small>${esc(book.title)}</small></h2>${book.id === 'kacc' ? '<p class="how">ในตารางสูตร ช่อง <b>กจฺ.</b> คือ ลำดับสูตรในกัจจายนะ ช่อง <b>รู.</b> คือ สูตรเดียวกันนี้ในปทรูปสิทธิ (เช่น กจฺ. 6 รู. 8 = กัจจายนะสูตรที่ ๖ คือ ปทรูปสิทธิสูตรที่ ๘)</p>' : book.sutta ? '<p class="how">เลขหน้าชื่อสูตร คือ ลำดับสูตรในคัมภีร์นี้</p>' : ''}${book.trSource ? `<p class="how">มีคำแปลใต้แต่ละสูตร: ${esc(book.trSource)}</p>` : ''}
     <ol class="bk-toc">${book.toc.map(e => `<li class="lv${e.lv}"><button type="button" data-tocn="${e.n}" data-toch="${esc(e.t)}"><span>${esc(e.t)}</span><em>${bkNum(e.n)}</em></button></li>`).join('')}</ol>`;
 }
 function bookRenderPlain(book, n) {
@@ -2153,10 +2200,10 @@ function bookRenderPlain(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}</div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2></div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2></div>
     <div id="bkText">${bkPlainBody(book, pg)}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div${(l.match(/^([๐-๙]+)\./) || [])[1] ? ` data-fnl="${l.match(/^([๐-๙]+)\./)[1]}"` : ''}>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
-    <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>`;
+    <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ ${book.perSutta ? 'สูตรก่อน' : 'หน้าก่อน'}</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>${book.perSutta ? 'สูตรถัดไป' : 'หน้าถัดไป'} ›</button></div>`;
 }
 function bkRowOf(info, n, first) {
   const k = PaliBook.lemmaKeys(dpd, info), keys = k.direct.length ? k.direct : k.viaSplit;
@@ -2180,7 +2227,7 @@ function bookRender(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       <button type="button" class="btn" id="bkSearch" aria-label="ค้นหาคำ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · หน้า ${bkNum(n)} / ${bkNum(last)}</h2>${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>
@@ -2251,7 +2298,9 @@ $('#out').addEventListener('click', e => {
     b.dataset.ref = `${id}|${su}`;
   }
   if (b.dataset.ref) {
-    const [id, key] = b.dataset.ref.split('|'), from = { id: view.id, n: view.n };
+    // a Saddanīti sutta the footnote numbers a little off from สัททนีติ สุตตมาลา แปล: the one it means (book.rfix)
+    const cur = BK.books.get(view.id), fix = cur && cur.rfix && b.dataset.ref.startsWith('sdsm|') && cur.rfix[`${view.n}|${b.dataset.ref.slice(5)}`];
+    const [id, key] = (fix ? `sdsm|${fix}` : b.dataset.ref).split('|'), from = { id: view.id, n: view.n };
     bkLoad(id).then(bk => {
       const n = bk.sutta && bk.sutta[key];
       if (!n) return toast('ไม่พบสูตรนี้ในเล่ม ' + bk.short);
