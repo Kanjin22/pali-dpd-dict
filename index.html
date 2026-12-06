@@ -1578,7 +1578,16 @@ function derivRow(d, sf) {
   return { html: `<span class="fx">${esc(th)}</span> <span class="rom">(${esc([d, sf].filter(Boolean).join(' · '))})</span>` };
 }
 // "rm > mm": the sound change that gave the word its form, Thai first
-const phonRow = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l => `<span class="fx">${esc(thLetters(l.trim()))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') } : '';
+// DPD's English words in these notes are put in Thai first, and only the Pali left is spelled in Thai letters
+const PHON_TH = [
+  [/\bwith metrically (lengthened|lengthend) /g, 'ทีฆะ '], [/\bwith metrically shortened double consonant\b/g, 'ลดพยัญชนะซ้อนเป็นตัวเดียว'],
+  [/\bwith metrically shortened /g, 'รัสสะ '], [/\bwith metrically doubled /g, 'ซ้อน '], [/\bwith metrically elided /g, 'ลบ '],
+  [/\bunder the influence of /g, 'ตามแบบ '], [/\bbefore a vowel\b/g, 'หน้าสระ'], [/\bbefore /g, 'หน้า '], [/ and /g, ' และ '], [/ or /g, ' หรือ '],
+  [/\(metah?t?h?esis\)|\(metahtesis\)/g, '(สลับที่อักษร)'], [/\(contraction\)/g, '(ย่อรูป)'], [/\(epenthesis\)/g, '(แทรกเสียง)'], [/\(elision\)/g, '(ลบเสียง)'],
+  [/\(aphesis\)/g, '(ลบอักษรหน้า)'], [/\(nasalization\)/g, '(แปลงเป็นเสียงนาสิก)'], [/\(assimilation\)/g, '(กลืนเสียง)'], [/\(expansion\)/g, '(เพิ่มเสียง)'],
+  [/\bKacc\b/g, 'กจฺ.']];
+const phonTh = l => { const metr = /\bwith metrically\b/.test(l); for (const [re, th] of PHON_TH) l = l.replace(re, th); return thLetters(l) + (metr ? ' เพื่อรักษาฉันท์' : ''); };
+const phonRow = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l => `<span class="fx">${esc(phonTh(l.trim()))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') } : '';
 // commentary sources as Thai book abbreviations: (MNa) -> ม.อ. ; a = อรรถกถา, t = ฎีกา
 const CBOOK = { VIN: 'วิ.', DN: 'ที.', MN: 'ม.', SN: 'สํ.', AN: 'องฺ.', KHP: 'ขุ.ปา.', DHP: 'ธ.', UD: 'อุ.', ITI: 'อิติ.', SNP: 'สุตฺตนิ.', VV: 'วิมาน.', PV: 'เปต.', TH: 'เถร.', THI: 'เถรี.', JA: 'ชา.',
   NIDD1: 'มหานิ.', NIDD2: 'จูฬนิ.', NIDD: 'นิทฺ.', PM: 'ปฏิสํ.', APA: 'อป.', AP: 'อป.', BV: 'พุทฺธวํ.', CP: 'จริยา.', VISM: 'วิสุทฺธิ.', ADH: 'อภิ.', DHS: 'ธมฺมสํ.', VB: 'วิภงฺค.', VIBH: 'วิภงฺค.', KV: 'กถา.' };
