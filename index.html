@@ -1302,7 +1302,7 @@ let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'
 // from search results to a word they list: the results are kept with this place in the browser's history, so the phone's
 // back button (or the browser's) brings them back, scrolled as they were
 document.addEventListener('click', e => {
-  if (view || !$('#q').value.trim() || !e.target.closest('#out,#wsheet') || !e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc]')) return;
+  if (view || !$('#q').value.trim() || !e.target.closest('#out,#wsheet') || !e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc],[data-ifo]')) return;
   try {
     const snap = { q: $('#q').value, mode, auto: autoMode, pinned, y: window.scrollY };
     window.history.replaceState(Object.assign({}, window.history.state, { paliQ: snap }), '');
@@ -1564,6 +1564,19 @@ const formula = (line, hasRoot, anyRoot) => line.split(/(\s*[+>]\s*)/).map(t => 
   : !t.trim() ? '' : /^\s*√/.test(t) ? rootChip(t, true)
   : /^\s*\S+\s*\(\w+\)\s*$/.test(t) ? t.trim().replace(/^(\S+)\s*\((\w+)\)$/, (_, w, n) => '\u0000' + w + '\u0001' + n).split('\u0000').slice(1).map(x => { const [w, n] = x.split('\u0001'); return wordChip(w, hasRoot || (anyRoot && w.length <= 3), true) + ` (${esc(GRAM[n] || n)})`; }).join('')
   : wordChip(t, hasRoot || (anyRoot && t.trim().length <= 3) || /^(vant|mant|tar|ant)$/.test(t.trim()), true)).join('');
+// ขิปติ = ขิป + ติ: in an ākhyāta verb the pieces are its stem and ending, not words of their own (ขิป would be "a cloak",
+// ติ "three"), so each opens this verb in the ตารางแจก page; a root (√) still opens the root
+const VERB_POS = new Set(['pr', 'aor', 'fut', 'opt', 'imp', 'imperf', 'cond', 'perf']);
+const verbParts = (v, i) => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
+  `<span class="fx">${formula(l, true, true).replace(/<span class="wn">([^<]*)<\/span>/g, (m, t) => `<button type="button" class="wl" data-ifo="${i}" title="ดูตารางแจก">${t}</button>`)}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
+  MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-ifo]'); if (!b || !dpd) return;
+  const i = +b.dataset.ifo, r = P.cleanLemma(dpd.get(i, 'lemma_1'));
+  wsHide(); foldLeaf(); retLeave(); $('#q').value = ''; lastQ = '';
+  ifQ = P.romanToThai(r); ifAll = false; ifPick = Math.max(0, ifHits(r).findIndex(x => x.i === i || x.all.includes(i)));
+  inflOpen(); window.scrollTo({ top: 0 });
+});
 const MARKS = [[/\*/, '* = วุฑฒิ: สระต้นศัพท์ยาวขึ้นหรือแปลงเป็น เอ/โอ เช่น มนุ > มานุ, √กรฺ > การฺ (เทียบปัจจัยที่มี ณ อนุพันธ์)'],
   [/\((?!irreg\))[^)]*\)/, '( ) = อักษรที่ถูกลบ'], [/\[[^\]]*\]/, '[ ] = อักษรที่เพิ่มเข้ามา (อาคม)']];
 const parts = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
@@ -1678,7 +1691,7 @@ function entry(h, bkSeen) {
     ['ความหมายตามศัพท์', g('meaning_lit')],
     ['ธาตุ', rk ? { html: rootLine(rk, root, P.wordPrefixes(g('construction'))) +
       (g('root_base') ? `<br><span class="how">ฐานธาตุ</span> ${parts(g('root_base')).html}` : '') } : ''],
-    ['แยกศัพท์', parts(g('construction'))], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
+    ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i) : parts(g('construction'))], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
     ['มาจาก', words(g('derived_from'))], ['ใช้กับ', gram(g('plus_case'), true)], ['สันสกฤต', g('sanskrit')],
     ['รูปเสียงอื่น', words(g('var_phonetic'))], ['ฉบับอื่นเป็น', words(g('var_text'))],
     ['ไวพจน์', words(g('synonym'))], ['คำตรงข้าม', words(g('antonym'))], ['หมายเหตุ', notesRow(g('notes'))]
