@@ -1298,6 +1298,21 @@ function candHtml(rk) {
     <ul>${items.slice(0, 8).map(e => `<li>${esc(e[4])} [${esc(e[0])}] ${esc(e[2])} <span class="wt">(${esc(e[1])})</span></li>`).join('')}</ul></div>`;
 }
 let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'roots'}, {k:'root', rk}, {k:'read'}, {k:'book', id?, n?}, {k:'bm'} or {k:'cards', order, at, back, shuffle}
+// from search results to a word they list: the results are kept with this place in the browser's history, so the phone's
+// back button (or the browser's) brings them back, scrolled as they were
+document.addEventListener('click', e => {
+  if (view || !$('#q').value.trim() || !e.target.closest('#out,#wsheet') || !e.target.closest('[data-s],[data-w],[data-h],[data-root]')) return;
+  try {
+    const snap = { q: $('#q').value, mode, auto: autoMode, pinned, y: window.scrollY };
+    window.history.replaceState(Object.assign({}, window.history.state, { paliQ: snap }), '');
+    window.history.pushState({ paliS: 1 }, '');
+  } catch (err) {}
+}, true);
+function srchRestore(s) {
+  clearTimeout(t); clearTimeout(ht); wsHide(); view = null;
+  setMode(s.mode, true); autoMode = s.auto; pinned = s.pinned; $('#q').value = s.q; lastQ = null; search(true);
+  window.scrollTo({ top: s.y }); requestAnimationFrame(() => window.scrollTo({ top: s.y }));
+}
 // leaving a table/root page: typing in the search box, or tapping a word, a history chip or the back to search
 document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w],[data-h],[data-root],.keys button')) retLeave(); if (e.target.closest('[data-s],[data-w],[data-h],.keys button')) view = null; }, true);
 // going from a book page or the reader to the dictionary: remember the place, so the bar at the top or the phone's back button returns to it
@@ -1328,7 +1343,11 @@ async function retBack() {
   place(); requestAnimationFrame(place);
 }
 $('#retGo').onclick = () => { if (retInHist()) window.history.back(); else retBack(); };
-window.addEventListener('popstate', () => { if (retSkip) { retSkip = false; return; } if (!retInHist()) retBack(); });
+window.addEventListener('popstate', e => {
+  if (retSkip) { retSkip = false; return; }
+  if (e.state && e.state.paliQ) { srchRestore(e.state.paliQ); return; }   // back to search results left for a word
+  if (!retInHist()) retBack();
+});
 const TSRCH = '<button type="button" class="tsrch" aria-label="ค้นศัพท์" title="ค้นศัพท์"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button>';
 // the magnifier on a tool page: show the search leaf again; opening a tool page folds it away
 document.addEventListener('click', e => { if (!e.target.closest('.tsrch')) return; document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); });
@@ -1614,11 +1633,16 @@ function famHtml(i) {
   }
   return out.join('');
 }
+// a word in a family list opens in the sheet at the bottom, as a word in a book does: the word searched stays on the page
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-fw]'); if (!b) return;
+  rdToks.push(b.dataset.fw); wsShow(rdToks.length - 1);
+});
 document.addEventListener('toggle', e => {                        // list a family only when it is opened
   const d = e.target; if (!d.matches || !d.matches('details.fam') || !d.open) return;
   const body = d.querySelector('.famb'); if (body.dataset.done) return;
   const ids = famIds(d.dataset.fam, d.dataset.key).filter(j => j !== +d.dataset.i), cap = 400;
-  body.innerHTML = ids.slice(0, cap).map(j => `<button type="button" class="wl" data-s="${esc(P.cleanLemma(dpd.get(j, 'lemma_1')))}" title="${esc(dpd.get(j, 'meaning'))}">${esc(dpd.lemmaThai(j))}</button>`).join(' ') +
+  body.innerHTML = ids.slice(0, cap).map(j => `<button type="button" class="wl" data-fw="${esc(P.cleanLemma(dpd.get(j, 'lemma_1')))}" title="${esc(dpd.get(j, 'meaning'))}">${esc(dpd.lemmaThai(j))}</button>`).join(' ') +
     (ids.length > cap ? `<p class="how">แสดง ${cap} คำแรก จาก ${ids.length.toLocaleString('th')} คำ</p>` : '');
   body.dataset.done = '1';
 }, true);
