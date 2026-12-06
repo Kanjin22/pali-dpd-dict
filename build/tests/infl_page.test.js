@@ -29,3 +29,24 @@ test('tool pages fold the search leaf away; a magnifier brings it back; the titl
   assert.equal((html.match(/\$\{TSRCH\}<\/h2>/g) || []).length, 5);
   assert.ok(html.includes('id="goHome"'));
 });
+
+// a word the student puts together: root + suffix ("กร+โอ"), the rest of the table filled in from DPD
+const made = q => { const c = dpd.compose(q.split('+').map(P.thaiToRoman)); return c && [...new Set(c.hits.map(i => P.cleanLemma(dpd.get(i, 'lemma_1'))))]; };
+test('ตารางแจก: root + suffix gives the verb built so; the root as Thai books write it; prefixes before the root', () => {
+  assert.equal(made('กร+โอ')[0], 'karoti');
+  assert.equal(made('กรฺ+โอ')[0], 'karoti');
+  assert.deepEqual(made('อธิ+กร+โอ'), ['adhikaroti']);
+  assert.deepEqual(made('คมุ+อ'), ['gacchati']);
+  assert.deepEqual(made('จุร+เณ'), ['coreti'], 'เณ is DPD\'s *e');
+  assert.deepEqual(made('กร+ณาเป'), ['kārāpeti']);
+  assert.equal(made('ภุช+อ')[0], 'bhuñjati', 'the niggahita is an อาคม, not part of the suffix');
+  assert.equal(made('กร+ต')[0], 'kata', 'a kita: √kar + ta, the participle first');
+});
+test('ตารางแจก: a suffix the root does not take gives none, and the ones it does take', () => {
+  const c = dpd.compose(['pac', 'o']);
+  assert.deepEqual(c.hits, []);
+  assert.ok(c.other.some(([s, i]) => s === 'a' && P.cleanLemma(dpd.get(i, 'lemma_1')) === 'pacati'));
+  assert.equal(P.signThai('*e'), 'เณ'); assert.equal(P.signThai('*āpe'), 'ณาเป');
+  assert.equal(dpd.compose(['xyz', 'o']), null);
+  assert.ok(html.includes("raw.includes('+')") && html.includes('dpd.compose(parts)'));
+});

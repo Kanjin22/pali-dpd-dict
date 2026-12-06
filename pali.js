@@ -229,6 +229,53 @@
       }
       return res;
     }
+    // A word a student puts together: "กร+โอ" (root and the verb's suffix, prefixes before: "อธิ+กร+โอ") -> the present-
+    // tense verbs of DPD built so (root_base "√kar + o > karo"), whose table holds all the other endings. The root may
+    // be written as Thai books do (กร, กรฺ, คมุ, ภุช); a kārita suffix with ṇ (เณ ณย ณาเป ณาปย) is DPD's "*e" ...
+    // With no such verb: a word made of the root and that suffix (กร+ต: "√kar + ta" kata), and the suffixes the root
+    // takes in DPD. -> { root: [keys], hits: [i], other: [[sign, i], ...] } or null when no part is a root
+    compose(parts) {
+      parts = parts.map(p => p.trim()).filter(Boolean);
+      if (!this.rootBare) {
+        this.rootBare = new Map();
+        for (const k of Object.keys(this.roots)) { const b = k.replace(/^√/, '').replace(/\s+\d+$/, ''); (this.rootBare.get(b) || this.rootBare.set(b, []).get(b)).push(k); }
+      }
+      const keysOf = p => { p = p.replace(/^√/, ''); for (const c of [p, p.replace(/a$/, ''), p.replace(/[uiū]$/, '')]) if (this.rootBare.has(c)) return this.rootBare.get(c); return null; };
+      let at = -1, keys = null;
+      for (let j = 0; j < parts.length && at < 0; j++) if ((keys = keysOf(parts[j]))) at = j;
+      if (at < 0) return null;
+      const pre = parts.slice(0, at).map(p => romanToThai(p)), want = parts.slice(at + 1).map(p => p.replace(/^ṇ(e|aya|āpe|āpaya|a)$/, '*$1'));
+      // the niggahita Thai grammar counts as an อาคม (ภุช + อ = bhuñja, DPD "ṃa")
+      const loose = s => s.replace(/\*/g, '').replace(/(^|\+ )ṃ/g, '$1'), sign = want.join(' + '), ks = new Set(keys);
+      const pth = t => PFX_TH[t] || romanToThai(t);
+      // the prefixes (and na) before the base: "adhi + karo + ti" with base karo -> อธิ; for a kita "adhi + √kar + ta"
+      const samePre = (i, base) => {
+        const ps = this.get(i, 'construction').split('\n')[0].split('+').map(t => t.trim()), w = [];
+        for (const t of ps) { const a = t.split('>').map(x => x.trim()); if (t.startsWith('√') || a.includes(base) || a[a.length - 1] === base) break; w.push(pth(a[0])); }
+        return w.length === pre.length && w.every((x, k) => x === pre[k]);
+      };
+      const baseOf = rb => rb.replace(/\s*\(.*\)\s*$/, '').split('>').pop().trim();
+      const hits = [], near = [], other = new Map();
+      this.rows.forEach((r, i) => {
+        if (!ks.has(this.get(i, 'root_key')) || this.get(i, 'pos') !== 'pr') return;
+        const rb = this.get(i, 'root_base'), m = rb.match(/√\S+(?:\s+\d+)?\s*\+\s*([^>]+?)\s*>/);
+        if (!m || !samePre(i, baseOf(rb))) return;
+        if (m[1] === sign) hits.push(i); else if (loose(m[1]) === loose(sign)) near.push(i);
+        else if (!other.has(m[1])) other.set(m[1], i);
+      });
+      if (!hits.length && !near.length && sign) {   // a kita or a noun: "√kar + ta", "adhi + √kar > kār + *a"
+        const tail = new RegExp(`√(?:${keys.map(k => k.replace(/^√/, '').replace(/\s+\d+$/, '')).join('|')})(?:\\s*>\\s*\\S+)?\\s*\\+\\s*(.+)$`);
+        this.rows.forEach((r, i) => {
+          if (!ks.has(this.get(i, 'root_key')) || !samePre(i, '')) return;
+          const m = this.get(i, 'construction').split('\n')[0].match(tail);
+          if (m && (m[1] === sign || loose(m[1]) === loose(sign))) near.push(i);
+        });
+      }
+      // the regular verb first (karoti before kubbati, which DPD marks irreg)
+      // (and a participle before a noun of the same make: kata "done" before kaṭa "winning dice")
+      const order = i => (/irreg/.test(this.get(i, 'root_base')) ? 1 : 0) + (/^(pr|pp|ptp|prp|abs|inf|ger)$/.test(this.get(i, 'pos')) ? 0 : 2);
+      return { root: keys, hits: (hits.length ? hits : near).sort((a, b) => order(a) - order(b)), other: [...other] };
+    }
     lookup(raw) {
       let w = raw.trim().toLowerCase().replace(/ṁ/g, 'ṃ');
       if (!w) return { query: '', roman: '', hits: [], joins: [], suggest: [] };
@@ -496,6 +543,9 @@
     return { use, how, cands: cand, homs };
   }
 
-  const api = { thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, DPD };
+  // a DPD suffix sign as Thai grammar names it: "*e" เณ, "*āpe" ณาเป, "ṃa" อ (with the niggahita อาคม)
+  const SIGN_TH = { '*e': 'เณ', '*aya': 'ณย', '*āpe': 'ณาเป', '*āpaya': 'ณาปย', '*a': 'ณ' };
+  const signThai = s => s.split(/\s*\+\s*/).map(x => SIGN_TH[x] || (x.startsWith('ṃ') ? romanToThai(x.slice(1)) + ' (ลงนิคหิตอาคม)' : romanToThai(x.replace(/\*/g, '')))).join(' + ');
+  const api = { signThai, thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);

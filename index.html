@@ -1296,8 +1296,8 @@ const ifMeans = x => [...new Set(x.all.map(i => String(dpd.get(i, 'meaning')).sp
 function inflOpen() {
   wsHide(); view = { k: 'infl' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ตารางแจกวิภัตติ / อาขยาต</span>${TSRCH}</h2>
-    <div class="rt-tools"><input id="ifq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ" value="${esc(ifQ)}"></div>
-    <p class="empty" style="margin:2px 0">พิมพ์ศัพท์ตั้งหรือรูปที่แจกแล้วก็ได้ (อักษรไทยมีพินทุ หรืออักษรโรมัน) รูปที่พิมพ์จะเน้นสีในตาราง ข้อมูลจาก DPD</p>
+    <div class="rt-tools"><input id="ifq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ หรือ กร+โอ" value="${esc(ifQ)}"></div>
+    <p class="empty" style="margin:2px 0">พิมพ์ศัพท์ตั้งหรือรูปที่แจกแล้วก็ได้ (อักษรไทยมีพินทุ หรืออักษรโรมัน) รูปที่พิมพ์จะเน้นสีในตาราง หรือประกอบเองด้วย + ธาตุกับปัจจัย เช่น กร+โอ, คมุ+อ, จุร+เณ, อธิ+กร+โอ (กิตก์ก็ได้ เช่น กร+ต) แล้วจะแจกวิภัตติให้ทั้งหมด ข้อมูลจาก DPD</p>
     <div id="ifOut"></div>`;
   const q = $('#ifq'); let tm;
   q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { ifQ = q.value; ifPick = 0; ifAll = false; inflShow(); }, 150); });
@@ -1309,7 +1309,27 @@ function inflShow() {
   const raw = ifQ.trim();
   if (!raw) { box.innerHTML = `<div class="hist hm-try"><span class="how">ลองดู</span>${['ปุริส', 'กญฺญา', 'จิตฺต', 'ราช', 'คจฺฉติ', 'อหํ'].map(w => `<button type="button" data-ifw="${esc(w)}">${esc(w)}</button>`).join('')}</div>`; return; }
   if (!tables) { box.innerHTML = '<p class="empty">กำลังโหลดตารางแจก…</p>'; return; }
-  const r = P.isThai(raw) ? P.thaiToRoman(raw) : raw.toLowerCase().replace(/ṁ/g, 'ṃ'), hs = ifHits(r);
+  const r = P.isThai(raw) ? P.thaiToRoman(raw) : raw.toLowerCase().replace(/ṁ/g, 'ṃ');
+  // put together by the student: root + suffix ("กร+โอ"), the verb of DPD built so (PaliDict.compose) with its whole table
+  let hs, made = '', more = '';
+  if (raw.includes('+')) {
+    const parts = raw.split('+').map(x => P.isThai(x) ? P.thaiToRoman(x.trim()) : x.trim().toLowerCase()), c = dpd.compose(parts);
+    if (!c) { box.innerHTML = `<p class="empty">ไม่พบธาตุใน “${esc(raw)}” ใน DPD พิมพ์ธาตุแล้วตามด้วยปัจจัย เช่น กร+โอ, คมุ+อ</p>`; return; }
+    const rootTh = P.romanToThai(c.root[0].replace(/\s+\d+$/, '')).replace(/ฺ$/, ''), at = parts.findIndex(x => c.root.some(k => k.replace(/^√/, '').replace(/\s+\d+$/, '') === x.replace(/^√/, '').replace(/[aiuū]$/, '') || k.replace(/^√/, '').replace(/\s+\d+$/, '') === x.replace(/^√/, '')));
+    const pre = parts.slice(0, Math.max(at, 0)).map(x => P.romanToThai(x) + '+').join('');
+    const others = c.other.map(([sg, k]) => `<button type="button" data-ifw="${esc(pre + P.romanToThai(parts[at] || c.root[0].slice(1)) + '+' + P.signThai(sg))}">${esc(P.signThai(sg))} <span class="how">${esc(P.romanToThai(P.cleanLemma(dpd.get(k, 'lemma_1'))))}</span></button>`).join('');
+    if (!c.hits.length) { box.innerHTML = `<p class="empty">${esc(rootTh)} ใน DPD ไม่มีกริยาที่ลงปัจจัยนี้${others ? ' ปัจจัยที่ธาตุนี้ลงใน DPD:' : ''}</p>${others ? `<div class="hist hm-try">${others}</div>` : ''}`; return; }
+    const by = new Map();
+    for (const i of c.hits) { if (!hasTable(i)) continue; const k = [P.cleanLemma(dpd.get(i, 'lemma_1')), dpd.get(i, 'pattern'), dpd.get(i, 'stem')].join('|');
+      if (!by.has(k)) by.set(k, { i, form: P.cleanLemma(dpd.get(i, 'lemma_1')), all: [] }); by.get(k).all.push(i); }
+    hs = [...by.values()];
+    const rb = dpd.get(hs.length ? hs[Math.min(ifPick, hs.length - 1)].i : c.hits[0], 'root_base'), cons = dpd.get(hs.length ? hs[Math.min(ifPick, hs.length - 1)].i : c.hits[0], 'construction').split('\n')[0];
+    // "√kar + o > karo" as Thai grammar writes it: √กร + โอ > กโร (a kita: its construction, "√kar + ta")
+    const rm = rb && rb.match(/^√(\S+)(?:\s+\d+)?\s*\+\s*([^>]+?)\s*>\s*(.*?)\s*(?:\(.*\))?$/);
+    const shown = rm ? `√${P.romanToThai(rm[1]).replace(/ฺ$/, '')} + ${P.signThai(rm[2])} > ${P.romanToThai(rm[3])} แล้วลงวิภัตติ` : P.romanToThai(cons.replace(/\*/g, '')).replace(/(√\S+?)ฺ(?=\s|$)/g, '$1');
+    made = `<p class="how">${esc(raw.replace(/\s*\+\s*/g, ' + '))} → ${esc(shown)}</p>`;
+    if (others) more = `<div class="hist hm-try" style="margin-top:14px"><span class="how">ปัจจัยอื่นที่ ${esc(rootTh)} ลงใน DPD</span>${others}</div>`;
+  } else hs = ifHits(r);
   if (!hs.length) { box.innerHTML = `<p class="empty">ไม่พบตารางแจกของ “${esc(raw)}” <span class="rom">(${esc(r)})</span> ใน DPD${dpd.lookup(r).hits.length ? ' (คำนี้เป็นศัพท์ที่ไม่แจก เช่น นิบาต อุปสรรค)' : ''}</p>`; return; }
   if (ifPick >= hs.length) ifPick = 0;
   const h = hs[ifPick], i = h.i, pos = dpd.get(i, 'pos'), l = dpd.get(i, 'lemma_1');
@@ -1317,9 +1337,9 @@ function inflShow() {
   const where = analyse(i, hl);
   box.innerHTML = (hs.length > 1 ? `<div class="if-ch" role="group" aria-label="เลือกศัพท์">${hs.map((x, k) => { if (!ifAll && k >= 6 && k !== ifPick) return ''; const p = dpd.get(x.i, 'pos');
       const m = ifMeans(x); return `<button type="button" data-ifk="${k}" aria-pressed="${k === ifPick}"><b>${esc(P.romanToThai(P.cleanLemma(dpd.get(x.i, 'lemma_1'))))}</b> <span class="rom">${esc(P.cleanLemma(dpd.get(x.i, 'lemma_1')))}</span><small>${esc(POS_TH[p] || p)} · ${esc(m.length > 44 ? m.slice(0, 42) + '…' : m)}</small></button>`; }).join('')}${!ifAll && hs.length > 6 ? `<button type="button" data-ifall="1" class="how">อีก ${hs.length - 6} คำ…</button>` : ''}</div>` : '') +
-    `<div class="if-h">${esc(P.romanToThai(P.cleanLemma(l)))}<span class="ro">${esc(P.cleanLemma(l))}</span> <span class="pos">${esc(POS_TH[pos] || pos)}</span></div>
+    made + `<div class="if-h">${esc(P.romanToThai(P.cleanLemma(l)))}<span class="ro">${esc(P.cleanLemma(l))}</span> <span class="pos">${esc(POS_TH[pos] || pos)}</span></div>
     <p class="if-m">${esc(ifMeans(h))} <button type="button" class="lnk" data-s="${esc(P.cleanLemma(l))}">ดูความหมายเต็ม</button></p>` +
-    (where.length && hl !== P.cleanLemma(l) ? `<p class="how">${esc(P.romanToThai(hl))} = ${where.map(esc).join(' หรือ ')}</p>` : '') + tableHtml(i, hl);
+    (where.length && hl !== P.cleanLemma(l) ? `<p class="how">${esc(P.romanToThai(hl))} = ${where.map(esc).join(' หรือ ')}</p>` : '') + tableHtml(i, hl) + more;
 }
 $('#out').addEventListener('click', e => {
   const k = e.target.closest('[data-ifk]'), w = e.target.closest('[data-ifw]');
