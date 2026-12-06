@@ -193,7 +193,7 @@ details{margin-top:6px;font-size:14.5px}summary{cursor:pointer;color:var(--saff)
 #drawer.on,#fixDlg.on{display:flex}
 #fixIn{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;resize:vertical}
 .fxi{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line);padding:6px 0}.fxi div{flex:1;font-size:15px}.fxi b{color:var(--robe)}.fxi .how{display:block}
-.home h2 .fxa{display:flex;gap:4px;align-items:center}.home h2 .fxl{font-size:14px;font-weight:600;color:#fff;background:#06c755;border-radius:20px;padding:4px 12px;text-decoration:none;white-space:nowrap}
+:is(.home,h2.nosrch) .fxa,.home h2 .fxa{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}:is(.home h2,h2.nosrch) .fxl{font-size:14px;font-weight:600;color:#fff;background:#06c755;border-radius:20px;padding:4px 12px;text-decoration:none;white-space:nowrap}
 .sheet{background:var(--bg);width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px max(24px,env(safe-area-inset-bottom))}
 .sheet h3{font:700 19px "Noto Serif Thai",serif;margin:0 0 6px;color:var(--robe)}
 .sheet p{margin:6px 0;font-size:15px}.sheet code{background:var(--card);padding:1px 5px;border-radius:4px}
@@ -1050,8 +1050,21 @@ function bmOpen() { homeBarOff();
     return `<div class="bm"><button type="button" class="rv" ${isD ? `data-bmw="${esc(w)}"` : m.type === 'w' ? `data-bmw="${esc(m.k.slice(2))}"` : `data-w="${esc(w)}"`}><span><b>${esc(isD ? m.th : m.head)}</b><span class="ro">${esc(isD ? m.lemma : m.type === 'w' ? m.k.slice(2) : (SRC[m.src] || {}).short || '')}</span>${m.from ? ` <span class="how">${esc(m.from)}</span>` : ''}</span>
       ${(g => g ? `<span class="g bmg">${esc(g)}</span>` : '')(m.type === 'd' ? bmThai(P.cleanLemma(m.lemma)) : m.type === 'w' ? bmThai(m.k.slice(2)) : '')}</button><button type="button" class="ib x" data-unbm="${esc(m.k)}" aria-label="ลบบุ๊กมาร์ก">${ICON.x}</button></div>`; }).join('')
     : '<p class="empty">กด ☆ ที่คำศัพท์ หรือแตะคำในหนังสือแล้วกด “เก็บคำ” เพื่อเก็บไว้ท่องภายหลัง</p>';
-  $('#out').innerHTML = `${bookmarks.length ? '<button type="button" class="btn pri bk-resume" id="cdOpen">บัตรคำ · ท่องศัพท์ที่เก็บไว้</button>' : ''}<h2 class="nosrch"><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? '<button type="button" data-clear="bm">ลบทั้งหมด</button>' : ''}</h2>${bm}`;
+  $('#out').innerHTML = `${bookmarks.length ? '<button type="button" class="btn pri bk-resume" id="cdOpen">บัตรคำ · ท่องศัพท์ที่เก็บไว้</button>' : ''}<h2 class="nosrch"><span>บุ๊กมาร์ก <small>${bookmarks.length || ''}</small></span>${bookmarks.length ? `<span class="fxa"><a class="fxl" href="${esc(bmLineUrl())}" target="_blank" rel="noopener">แชร์เข้าไลน์</a><button type="button" data-sharebm="1">แชร์ทางอื่น</button><button type="button" data-clear="bm">ลบทั้งหมด</button></span>` : ''}</h2>${bm}`;
 }
+// the starred words as text, one to a line: the word, its roman spelling, the short Thai meaning, the book and page it was starred on.
+// "แชร์เข้าไลน์" opens LINE's share screen with it typed in (to a friend, a group or Keep); a very long list is cut so the link stays short enough
+function bmListText(max) {
+  const lines = bookmarks.map((m, i) => {
+    const f = bmForm(m), head = m.type === 'd' ? m.th : m.head, g = f ? bmThai(f) : '';
+    return `${i + 1}. ${head}${f ? ` (${f})` : ''}${g ? ` — ${g}` : ''}${m.from ? ` · ${m.from}` : ''}`;
+  });
+  let out = '', n = 0;
+  for (const l of lines) { if (max && out.length + l.length > max) break; out += (n ? '\n' : '') + l; n++; }
+  return `ศัพท์ที่เก็บไว้ ${bookmarks.length} คำ\n\n${out}${n < lines.length ? `\n… และอีก ${lines.length - n} คำ` : ''}`;
+}
+const bmLineUrl = () => { const url = appUrl(); return 'https://line.me/R/share?text=' + encodeURIComponent(bmListText(1500) + '\n\n— พจนานุกรมบาลี' + (url ? '\n' + url : '')); };
+document.addEventListener('click', e => { if (e.target.closest('[data-sharebm]')) shareText('ศัพท์ที่เก็บไว้', bmListText(0)); });
 /* บัตรคำ: the starred words one at a time, the word on the front, its meaning on the back (a tap turns the card);
    in the order they were starred or shuffled; ← → and the space bar work on a computer */
 const bmForm = m => m.type === 'd' ? P.cleanLemma(m.lemma) : m.type === 'w' ? m.k.slice(2) : '';
@@ -2623,7 +2636,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.38.5';
+$('#ver').textContent = 'เวอร์ชัน 1.39.0';
 }
 </script>
 </body>
