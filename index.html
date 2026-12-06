@@ -261,7 +261,7 @@ body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vg-o li{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vg-o .wl{font-size:14px}
 .see{font:inherit;color:var(--saff);background:none;border:0;padding:0;margin:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--saff) 45%,transparent);text-underline-offset:3px}
 .tl{font-size:15px;margin:4px 0;padding-left:8px;border-left:3px solid var(--c)}.tl .tag{margin-right:4px}
-.bklink{font-size:14px;line-height:1.7;margin:6px 0 2px}.bkb{display:block}
+.bklink .bkb{display:block;font-size:14px;line-height:1.7}
 .bkp{font:inherit;display:inline-block;min-width:30px;min-height:32px;padding:0 4px;margin:0 2px;text-align:center;border:0;border-radius:6px;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .bkmore summary{cursor:pointer;color:var(--saff);min-height:40px;display:list-item;line-height:40px}
 .bk-books{display:grid;gap:10px;margin:12px 0}
@@ -1720,11 +1720,10 @@ function entry(h, bkSeen) {
       ${pos ? `<span class="pos" title="${esc(pos)}">${esc(POS_TH[pos] || pos)}</span>` : ''}
       ${HOW[h.how] ? `<span class="how">${HOW[h.how]}</span>` : ''}${actBtns('d:' + h.i, 'd:' + h.i, 'D:' + lemma)}</div>
     ${vn}${vn && verbMean(h)}<div class="mean" lang="en">${esc(g('meaning'))}</div>
-    ${bkLinkHtml(clean, bkSeen)}
     <div class="tr" data-i="${h.i}">${trCache.has(h.i) ? `<p class="trout">${esc(trCache.get(h.i))}</p>` : `${canLocal ? `<button type="button" class="trb" data-tr="${h.i}">แปลเป็นไทย</button>` : ''}
       <a class="trl" href="${gUrl(trText(h.i))}" target="_blank" rel="noopener">Google แปลภาษา ↗</a>`}</div>
     ${rows.length ? `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd translate="no">${typeof v === 'object' ? v.html : esc(v)}</dd>`).join('')}</dl>` : ''}
-    ${exHtmlAll(h.i)}${commHtml(h.i)}${freqHtml(h.i)}${famHtml(h.i)}
+    ${exHtmlAll(h.i)}${commHtml(h.i)}${freqHtml(h.i)}${bkLinkHtml(clean, bkSeen)}${famHtml(h.i)}
     ${tableBox(h)}
   </article>`;
 }
@@ -2492,8 +2491,8 @@ function bkLinkHtml(key, seen) {
     const shown = b.pages.slice(0, 5), more = b.total - shown.length;
     return `<span class="bkb">${esc(b.short)} หน้า ${shown.map(n => `<button type="button" class="bkp" data-bk="${esc(b.id)}" data-pg="${n}">${bkNum(n)}</button>`).join('')}${more > 0 ? ` <span class="how">(อีก ${bkNum(more)} หน้า)</span>` : ''}</span>`;
   };
-  const head = found.slice(0, found.length > 4 ? 3 : 4), rest = found.slice(head.length);   // a common word is in every book: the rest is folded
-  return `<div class="bklink"><span class="how">พบในหนังสือ:</span> ${head.map(row).join(' ')}${rest.length ? `<details class="bkmore"><summary>อีก ${bkNum(rest.length)} เล่ม</summary>${rest.map(row).join(' ')}</details>` : ''}</div>`;
+  // folded like พบในพระไตรปิฎก: a tap opens the books and their pages
+  return `<details class="bklink"><summary>พบในหนังสือเรียนบาลี ${found.length.toLocaleString('th')} เล่ม</summary>${found.map(row).join(' ')}</details>`;
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('button.bkp'); if (!b || !dpd) return;
@@ -2636,7 +2635,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.39.0';
+$('#ver').textContent = 'เวอร์ชัน 1.39.1';
 }
 </script>
 </body>
