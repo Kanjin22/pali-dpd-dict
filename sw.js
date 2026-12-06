@@ -1,5 +1,5 @@
 // Offline cache: app shell + DPD data. Bump VERSION when files change.
-const VERSION = 'pali-v1.38.3';
+const VERSION = 'pali-v1.38.4';
 const FILES = ['./', 'index.html', 'pali.js', 'decon.js', 'book.js', 'splits.js', 'spells.js', 'words.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png',
   'fonts/noto-serif-latin-ext-italic.woff2', 'fonts/noto-serif-latin-italic.woff2', 'fonts/noto-serif-latin-ext.woff2', 'fonts/noto-serif-latin.woff2', 'fonts/noto-serif-thai-thai.woff2', 'fonts/noto-serif-thai-latin-ext.woff2', 'fonts/noto-serif-thai-latin.woff2',
   'fonts/sarabun-thai-400.woff2', 'fonts/sarabun-latin-400.woff2', 'fonts/sarabun-latin-ext-400.woff2', 'fonts/sarabun-thai-600.woff2', 'fonts/sarabun-latin-600.woff2', 'fonts/sarabun-latin-ext-600.woff2',

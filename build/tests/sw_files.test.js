@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.38.3', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.38\.3';/);
+test('service worker version is 1.38.4', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.38\.4';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
@@ -30,4 +30,9 @@ test('the book files are cached', () => {
 });
 test('the split files are cached', () => {
   for (const f of ['splits.js', 'words.js', 'data/words.txt', 'spells.js', 'data/spells-extra.json']) assert.ok(files.includes(f), f);
+});
+test('the version at the foot of the page is the service worker version', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../../index.html'), 'utf8');
+  const v = sw.match(/const VERSION = 'pali-v([\d.]+)'/)[1];
+  assert.ok(html.includes(`$('#ver').textContent = 'เวอร์ชัน ${v}'`), 'footer shows ' + v);
 });

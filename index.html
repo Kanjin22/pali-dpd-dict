@@ -1043,7 +1043,7 @@ function bmThai(form) {
   return ps.some(Boolean) ? info.split.parts.map((x, k) => ps[k] || P.romanToThai(x)).join(' + ') : '';
 }
 /* บุ๊กมาร์ก: a page of its own (the header button), so the home page stays a clean search page */
-function bmOpen() {
+function bmOpen() { homeBarOff();
   view = { k: 'bm' }; $('#conv').textContent = ''; wsHide();
   const bm = bookmarks.length ? bookmarks.map(m => {
     const isD = m.type === 'd', w = isD ? P.cleanLemma(m.lemma) : m.head;
@@ -1066,7 +1066,7 @@ function cardsOpen(shuffle) {
   if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   view = { k: 'cards', order, at: 0, back: false, shuffle: !!shuffle }; cardsShow(); window.scrollTo({ top: 0 });
 }
-function cardsShow() {
+function cardsShow() { homeBarOff();
   if (!view || view.k !== 'cards') return;
   view.order = view.order.filter(i => i < bookmarks.length);
   if (!view.order.length) return bmOpen();
@@ -1100,9 +1100,8 @@ document.addEventListener('keydown', e => {
 $('#openBm').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retClear(); $('#q').value = ''; lastQ = ''; bmOpen(); window.scrollTo({ top: 0 }); };
 function homeHtml(intro) {
   const pos = store.get('pali-book-pos', null), at = pos && typeof pos === 'object' && typeof pos.id === 'string' && Number.isInteger(pos.n) && pos.n > 0 ? pos : null;
-  const bk = at && BK.index && BK.index.books.find(b => b.id === at.id), tries = mode === 'rev' ? ['ความเพียร', 'หวัง', 'hope'] : ['ธมฺมํ', 'พุทฺธสฺส', 'ภิกฺขเว', 'เกสคฺคมตฺต'];
+  const bk = at && BK.index && BK.index.books.find(b => b.id === at.id);
   return `<div class="home"><p class="empty">${intro}</p>
-    <div class="hist hm-try"><span class="how">ลองค้น</span>${tries.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>
     <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} ${bk && bk.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
     ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><a class="fxl" href="${esc(fixLineUrl())}" target="_blank" rel="noopener">ส่งเข้าไลน์ครู</a><button type="button" data-sendfix="1">แชร์ทางอื่น</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
@@ -1302,13 +1301,19 @@ let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'
 // from search results to a word they list: the results are kept with this place in the browser's history, so the phone's
 // back button (or the browser's) brings them back, scrolled as they were
 document.addEventListener('click', e => {
-  if (view || !$('#q').value.trim() || !e.target.closest('#out,#wsheet') || !e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc],[data-ifo]')) return;
+  const menu = e.target.closest('#openRoots,#openInfl,#openVig');   // a table page opened from the search page: back returns to it too
+  if (view || !(menu || ($('#q').value.trim() && e.target.closest('#out,#wsheet') && e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc],[data-ifo]')))) return;
   try {
     const snap = { q: $('#q').value, mode, auto: autoMode, pinned, y: window.scrollY };
     window.history.replaceState(Object.assign({}, window.history.state, { paliQ: snap }), '');
     window.history.pushState({ paliS: 1 }, '');
   } catch (err) {}
 }, true);
+// the reader and the table pages (ตารางแจก, ตารางธาตุ, a root, วิเคราะห์): the bar at the top goes to the home page;
+// back on the search page it shows again the place the reader or a book was left at, if any
+let barHome = false;
+function homeBar() { barHome = true; $('#retGo').textContent = '← กลับไปหน้าแรก'; $('#retBar').hidden = false; }
+function homeBarOff() { if (!barHome) return; barHome = false; if (ret) { $('#retGo').textContent = retLabel(ret); $('#retBar').hidden = false; } else $('#retBar').hidden = true; }
 function srchRestore(s) {
   clearTimeout(t); clearTimeout(ht); wsHide(); view = null;
   setMode(s.mode, true); autoMode = s.auto; pinned = s.pinned; $('#q').value = s.q; lastQ = null; search(true);
@@ -1320,19 +1325,20 @@ document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w
 let ret = null, retSkip = false;   // ret: {k, id?, n?, tk, y}
 const retInHist = () => !!(window.history.state && window.history.state.paliDict);
 try { window.history.scrollRestoration = 'manual'; if (retInHist()) window.history.replaceState(null, ''); } catch (e) {}
+const retLabel = r => r.k === 'read' ? '← กลับไปตัวช่วยอ่าน' : `← กลับไปหนังสือ หน้า ${bkNum(r.n)}`;
 function retLeave() {
   if (!view || !(view.k === 'read' || (view.k === 'book' && view.id))) return;
   ret = { k: view.k, id: view.id, n: view.n, tk: $('#wsheet').hidden ? null : wsN, y: window.scrollY };
-  $('#retGo').textContent = ret.k === 'read' ? '← กลับไปตัวช่วยอ่าน' : `← กลับไปหนังสือ หน้า ${bkNum(ret.n)}`; $('#retBar').hidden = false;
+  barHome = false; $('#retGo').textContent = retLabel(ret); $('#retBar').hidden = false;
   if (!retInHist()) window.history.pushState({ paliDict: 1 }, '');
 }
 // the person opened a book or the reader some other way: the remembered place no longer applies
 function retClear() {
-  if (!ret) return; ret = null; $('#retBar').hidden = true;
+  if (!ret) return; ret = null; if (!barHome) $('#retBar').hidden = true;
   if (retInHist()) { retSkip = true; window.history.back(); }
 }
 async function retBack() {
-  const r = ret; if (!r) return; ret = null; $('#retBar').hidden = true; clearTimeout(t); clearTimeout(ht);
+  const r = ret; if (!r) return; ret = null; $('#retBar').hidden = true; barHome = false; clearTimeout(t); clearTimeout(ht);
   document.body.classList.remove('sopen'); $('#q').blur(); $('#q').value = ''; lastQ = ''; pinned = null;
   if (r.k === 'read') readerOpen(); else await bookShow(r.id, r.n);
   const place = () => {
@@ -1343,7 +1349,7 @@ async function retBack() {
   };
   place(); requestAnimationFrame(place);
 }
-$('#retGo').onclick = () => { if (retInHist()) window.history.back(); else retBack(); };
+$('#retGo').onclick = () => { if (barHome) $('#goHome').click(); else if (retInHist()) window.history.back(); else retBack(); };
 window.addEventListener('popstate', e => {
   if (retSkip) { retSkip = false; return; }
   if (e.state && e.state.paliQ) { srchRestore(e.state.paliQ); return; }   // back to search results left for a word
@@ -1354,8 +1360,8 @@ const TSRCH = '<button type="button" class="tsrch" aria-label="ค้นศั�
 document.addEventListener('click', e => { if (!e.target.closest('.tsrch')) return; document.body.classList.add('sopen'); window.scrollTo({ top: 0 }); $('#q').focus(); });
 const foldLeaf = () => document.body.classList.remove('sopen');
 // the title goes to the home page from anywhere
-$('#goHome').onclick = () => { if (!dpd) return; retClear(); wsHide(); view = null; foldLeaf(); $('#q').value = ''; lastQ = ''; search(true); window.scrollTo({ top: 0 }); };
-function rootsTable() {
+$('#goHome').onclick = () => { if (!dpd) return; barHome = false; retClear(); $('#retBar').hidden = true; wsHide(); view = null; foldLeaf(); $('#q').value = ''; lastQ = ''; search(true); window.scrollTo({ top: 0 }); };
+function rootsTable() { homeBar();
   wsHide(); view = { k: 'roots' }; setMode('fwd'); $('#conv').textContent = '';
   const groups = {};
   for (const rk of Object.keys(dpd.roots)) { const g = dpd.roots[rk][1] || '?'; (groups[g] = groups[g] || []).push(rk); }
@@ -1387,7 +1393,7 @@ const ifHits = r => { const by = new Map();      // one choice per table: ธม
     if (!by.has(k)) by.set(k, { ...h, all: [] }); by.get(k).all.push(h.i); }
   return [...by.values()]; };
 const ifMeans = x => [...new Set(x.all.map(i => String(dpd.get(i, 'meaning')).split(/;\s*/)[0]))].join('; ');
-function inflOpen() {
+function inflOpen() { homeBar();
   wsHide(); view = { k: 'infl' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ตารางแจกวิภัตติ / อาขยาต</span>${TSRCH}</h2>
     <div class="rt-tools"><input id="ifq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ หรือ กร+โอ" value="${esc(ifQ)}"></div>
@@ -1452,7 +1458,7 @@ function vgIndex() {      // every วิเคราะห์ once, built when 
   }
   return vgIdx;
 }
-function vigOpen() {
+function vigOpen() { homeBar();
   wsHide(); view = { k: 'vig' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ศัพท์วิเคราะห์</span>${TSRCH}</h2>
     <div class="rt-tools"><input id="vgq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ภิกฺขุ, กุสคฺค, ธมฺมจกฺก" value="${esc(vgQ)}"></div>
@@ -1510,7 +1516,7 @@ function rootChip(rk, thaiOnly) {
   const inner = thaiOnly ? esc(th) : `${esc(th)} <span class="wt">${esc(rk)}</span>`;
   return key || dpd.rootIds().has(rk) ? `<button type="button" class="wl" data-root="${esc(rk)}">${inner}</button>` : `<span class="wn">${inner}</span>`;
 }
-function rootView(rk, kf = '') {
+function rootView(rk, kf = '') { homeBar();
   foldLeaf();
   wsHide(); view = { k: 'root', rk, kf };
   const all = dpd.rootIds().get(rk) || [], ids = kf ? all.filter(i => kammaKind(i) === kf) : all, r = dpd.roots[rk] || dpd.roots[rk.replace(/\s+\d+$/, '')];
@@ -1896,7 +1902,7 @@ function rdLinesHtml(text, cls, acc, opt) {
     }).join('')}</p>`;
   }).join('');
 }
-function readerOpen() {
+function readerOpen() { homeBar();
   view = { k: 'read' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   $('#out').innerHTML = `<h2 class="tp"><span>ตัวช่วยอ่าน</span>${TSRCH}</h2><p class="how" style="margin:0 0 8px">วางข้อความบาลี (อักษรไทยหรือโรมัน) แล้วแตะคำเพื่อดูความหมาย รูปแจกวิภัตติ หรือการแยกสนธิ/สมาส</p>
     <textarea id="rdIn" rows="5" spellcheck="false" autocapitalize="off" placeholder="วางข้อความบาลีที่นี่ เช่น คาถาธรรมบท พระสูตร หรือประโยคจากแบบเรียน">${esc(store.get('pali-read', ''))}</textarea>
@@ -2260,7 +2266,7 @@ function bkPickHtml(books) {
   return head + chips + `<h3>แปลมคธเป็นไทย</h3>${tr.length ? list(tr) : ''}`
     + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml;
 }
-function bookOpen() {
+function bookOpen() { homeBarOff();
   view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   const out = $('#out'); out.innerHTML = '<h2 class="nosrch">หนังสือ</h2><p class="empty">กำลังโหลดรายชื่อหนังสือ…</p>';
   bkLoadIndex().then(ix => {
@@ -2270,7 +2276,7 @@ function bookOpen() {
       <div id="bkPick">${bkPickHtml(ix.books)}</div>`;
   }).catch(() => { if (view && view.k === 'book' && !view.id) out.innerHTML = bkFail('โหลดรายชื่อหนังสือไม่สำเร็จ', false); });
 }
-async function bookShow(id, n, jump, mark, back) {   // back: going to earlier pages, so a missing number gives the page before it   // jump: the person turned to this page, so bring the page controls to the top of the screen; mark: { sutta } or { head } to show on the page
+async function bookShow(id, n, jump, mark, back) { homeBarOff();   // back: going to earlier pages, so a missing number gives the page before it   // jump: the person turned to this page, so bring the page controls to the top of the screen; mark: { sutta } or { head } to show on the page
   if (jump) document.body.classList.remove('sopen');
   view = { k: 'book', id, n, back: !!back }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   const out = $('#out'); let book = BK.books.get(id);
@@ -2515,6 +2521,7 @@ function search(force) {
   qMark();   // code sets the field in many places, then searches
   if (view) requestAnimationFrame(fabCheck);
   if (view && force) { view.k === 'cards' ? cardsShow() : view.k === 'bm' ? bmOpen() : view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk, view.kf); return; }   // data arrived while on a table page: refresh it
+  homeBarOff();
   const q = $('#q').value;
   document.body.classList.toggle('hasq', !!q.trim()); requestAnimationFrame(fabCheck);
   if (q === lastQ && !force) return; lastQ = q;
@@ -2616,7 +2623,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.33.0';
+$('#ver').textContent = 'เวอร์ชัน 1.38.4';
 }
 </script>
 </body>
