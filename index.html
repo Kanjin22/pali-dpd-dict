@@ -300,7 +300,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bk-ref{font:inherit;color:var(--saff);background:none;border:0;padding:0 1px;text-decoration:underline;cursor:pointer}.bk-ret{margin:0 0 8px}
 .bk-toc{list-style:none;margin:0;padding:0}.bk-toc li{margin:0}.bk-toc button{display:flex;width:100%;gap:8px;align-items:baseline;text-align:left;font:inherit;background:none;border:0;border-bottom:1px dotted var(--line);padding:7px 2px;color:inherit;cursor:pointer}.bk-toc button span{flex:1}.bk-toc button em{font-style:normal;color:var(--mute);font-size:14px}.bk-toc .lv1 button{font-weight:700;color:var(--robe);margin-top:6px}.bk-toc .lv2 button{padding-left:1.2em}.bk-toc .lv3 button{padding-left:2.4em;font-size:15px}
 .bk-su{display:grid;grid-template-columns:2.4em 1fr;gap:0 .6em;font-weight:700;color:var(--robe);margin-top:.8em}.bk-su .sn{font-weight:600;color:var(--saff)}.bk-st{border-collapse:collapse;margin:2.2em 0 .3em;width:100%}#bkText>.bk-st:first-child{margin-top:.4em}.bk-st th{font-size:12px;font-weight:600;color:var(--mute);text-align:left;padding:0 .8em 2px 0;border-bottom:1px solid var(--line)}.bk-st td{padding:.25em .8em .25em 0;vertical-align:baseline;font-weight:700;color:var(--robe)}.bk-st td:first-child,.bk-st td:nth-child(2){width:2.6em;white-space:nowrap;color:var(--saff);font-weight:600}.bk-st td:nth-child(2){color:var(--mute)}.bk-st tr.bk-su{display:table-row;margin:0}.bk-st tr+tr td{border-top:1px dotted var(--line)}.bk-st tr.hit td{background:var(--leaf)}
-.bk-th{font-size:.95em;background:var(--card);border-left:3px solid var(--saff);border-radius:0 6px 6px 0;padding:6px 10px;margin:4px 0 10px}.bk-th .bk-w{font-weight:700;color:var(--robe)}.bk-tx.bk-pl{font-weight:600;color:var(--robe)}.bk-tx.bk-pr{margin-bottom:0}.bk-tx.bk-pt{margin-top:.1em;padding-left:1.2em}.bk-th2{background:none;border:0;border-top:1px dashed var(--line);border-radius:0;padding:10px 0 0;margin-top:18px;font-size:1em}.bk-th .bk-pl{font-weight:600;color:var(--robe);margin-bottom:0}.bk-th .bk-pl+p{margin-top:.1em}.bk-th .bk-gap{height:.5em}.bk-th .bk-qa{color:var(--mute)}.bk-th>b{display:block;font-size:12px;color:var(--saff);font-weight:600}.bk-th p{margin:.45em 0;line-height:1.7}.bk-th .bk-eg{margin:.3em 0 0;color:var(--mute)}.bk-ex{display:grid;grid-template-columns:max-content max-content 1fr;gap:.15em 1em;margin:.1em 0 .3em 1.2em;align-items:baseline}@media(max-width:520px){.bk-ex{grid-template-columns:max-content 1fr;margin-left:.6em}.bk-ex span:nth-child(3n){grid-column:2;color:var(--mute);margin-top:-.15em}.bk-ex span:nth-child(3n-1){color:var(--robe)}}
+.bk-th{font-size:.95em;background:var(--card);border-left:3px solid var(--saff);border-radius:0 6px 6px 0;padding:6px 10px;margin:4px 0 10px}.bk-th .bk-w{font-weight:700;color:var(--robe)}.bk-tx.bk-pl{font-weight:600;color:var(--robe)}.bk-tx.bk-pr{margin-bottom:0}.bk-tx.bk-pt{margin-top:.1em;padding-left:1.2em}.bk-th2{background:none;border:0;border-top:1px dashed var(--line);border-radius:0;padding:10px 0 0;margin-top:18px;font-size:1em}.bk-th .bk-pl{font-weight:600;color:var(--robe);margin-bottom:0}.bk-th .bk-pl+p{margin-top:.1em}.bk-th .bk-gap{height:.5em}.bk-th .bk-qa{color:var(--mute)}.bk-th>b{display:block;font-size:12px;color:var(--saff);font-weight:600}.bk-th p{margin:.45em 0;line-height:1.7}.bk-th .bk-eg{margin:.3em 0 0;color:var(--mute)}.bk-th .bk-sh{font-size:1em;font-weight:700;color:var(--saff);margin:1em 0 .2em}.bk-th .bk-in{padding-left:1.2em}.bk-ex{display:grid;grid-template-columns:max-content max-content 1fr;gap:.15em 1em;margin:.1em 0 .3em 1.2em;align-items:baseline}@media(max-width:520px){.bk-ex{grid-template-columns:max-content 1fr;margin-left:.6em}.bk-ex span:nth-child(3n){grid-column:2;color:var(--mute);margin-top:-.15em}.bk-ex span:nth-child(3n-1){color:var(--robe)}}
 .bk-fn{font:inherit;font-size:.75em;font-weight:700;vertical-align:super;line-height:0;color:var(--saff);background:none;border:0;padding:4px 3px;margin-left:1px;cursor:pointer}#bkNotes .hit{background:var(--leaf);border-radius:4px}
 #bkNotes{font-size:14px;color:var(--mute);border-top:1px dashed var(--line);margin:8px 0 4px;padding-top:6px;overflow-wrap:anywhere}#bkNotes b{margin-right:8px;font-weight:600}
 .bkf{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
@@ -1175,6 +1175,15 @@ async function translateTh(text) {
   }
   return translator.translate(text);
 }
+// the Google link opens in a small window beside the page on a computer (Google cannot be shown inside the page);
+// a phone has no small windows, so there it is a new tab as before
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.trl'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (matchMedia('(pointer: coarse)').matches || innerWidth < 700) return;
+  const w = 560, h = 640, x = Math.max(0, (screenX || 0) + outerWidth - w - 30), y = Math.max(0, (screenY || 0) + 90);
+  const win = window.open(a.href, 'pali-gtr', `popup,width=${w},height=${h},left=${x},top=${y}`);
+  if (win) { e.preventDefault(); win.focus(); }
+}, true);
 $('#out').addEventListener('click', async e => {
   const b = e.target.closest('[data-tr]'); if (!b) return;
   e.stopPropagation();
@@ -2354,6 +2363,9 @@ function bkPlainBody(book, pg) {
       return h + bkLine(l);
     }
     // "" a gap; "·" the Pali of an example (its Thai on the next line); the first line the word-by-word rendering
+    // ปทรูปสิทธิ (build/rupa_read.js): "#" a heading in the text, ">" an indented line (a verse, a sutta word by word)
+    if (!row && c[0][0] === '#') return h + `<h4 class="bk-sh">${esc(c[0].slice(1))}</h4>`;
+    if (!row && c[0][0] === '>') return h + `<p class="bk-in${top ? ' bk-w' : ''}">${esc(c[0].slice(1))}</p>`;
     if (!row) return h + (!c[0] ? '<div class="bk-gap"></div>' : c[0][0] === '·' ? `<p class="bk-pl">${esc(c[0].slice(1))}</p>`
       : `<p${top ? ' class="bk-w"' : /^(ถามว่า|ตอบว่า)/.test(c[0]) ? ' class="bk-qa"' : ''}>${esc(c[0])}</p>`);
     const eg = c[0].match(/^เช่น\s*(.*)$/);
@@ -2635,7 +2647,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.39.1';
+$('#ver').textContent = 'เวอร์ชัน 1.39.2';
 }
 </script>
 </body>

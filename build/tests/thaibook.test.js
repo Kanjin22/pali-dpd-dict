@@ -118,3 +118,32 @@ test('a นีติ. sutta a little off is put right by the Kaccāyana or Rūpa
   const book = { pages: [{ n: 383, f: ['๑. รู. ๔๒๘/๕๘๗ กจฺ. ๒๘๕/๖๑๖ นีติ. ๑๐๙๔/๑๒๒๑'] }, { n: 124, f: ['๒. รู. ๗๕/๑๑๕ กจฺ. ๑๑๑/๑๘๘ นีติ. ๒๘๑/๓๙๓'] }] };
   assert.deepStrictEqual(niticheck(book, kacc, sdsm, rupa), { '383|1221': 1222 });
 });
+
+test('ปทรูปสิทธิ: one page a sutta, in the order of the numbers; a quoted sutta and a misprinted number', () => {
+  const book = { toc: [{ t: 'คนฺถารมฺภ', n: 1, lv: 3 }, { t: 'อิตฺถิลิงฺค', n: 2, lv: 2 }], pages: [
+    { n: 1, t: 'คนฺถารมฺภ\nวนฺทิย.\n1. อตฺโถ.\nก\n2. อกฺขรา.\nข\n9. สเร.\nค' },
+    { n: 2, t: 'อิตฺถิลิงฺค\n20. อิตฺถิยํ.\nง\n21. อา.\nจ\n3. ตตฺถ.\nฉ\n4. ลหุ.\nช\n50. ทีฆํ.\nซ\n6. เสสา.' }] };
+  assert.strictEqual(T.perSuttaDot(book), 8);
+  assert.deepStrictEqual(book.pages.map(p => p.n), [1, 2, 3, 4, 5, 6, 20, 21]);
+  assert.strictEqual(book.pages[0].t, 'คนฺถารมฺภ\nวนฺทิย.\n1. อตฺโถ.\nก');
+  assert.strictEqual(book.pages[1].t, '2. อกฺขรา.\nข\n9. สเร.\nค', 'a sutta quoted is text of the sutta it is in');
+  assert.strictEqual(book.pages[4].t, '5. ทีฆํ.\nซ', 'printed 50 for 5');
+  assert.strictEqual(book.pages[6].t, 'อิตฺถิลิงฺค\n20. อิตฺถิยํ.\nง', '176-214 of CST come between 34 and 35');
+  assert.deepStrictEqual(book.toc.filter(e => !e.su).map(e => [e.t, e.n]), [['คนฺถารมฺภ', 1], ['อิตฺถิลิงฺค', 20]]);
+  assert.strictEqual(book.sutta['20'], 20);
+});
+
+test('ปทรูปสิทธิ read by eye: the main text and the notes of each sutta', () => {
+  const fs = require('fs'), os = require('os'), path = require('path');
+  const R = require('../rupa_read.js');
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rupa-')), 'v1.txt');
+  fs.writeFileSync(f, ['=== 1/0047 น.1', '## คนฺถารมฺภ', '---', 'คำอธิบายคันถารัมภะ',
+    '=== 1/0053 น.7', '# ๑. อตฺโถ อกฺขรสญฺญาโต.', '> อตฺโถ อ.เนื้อความ', '---', '~ ต่อจากหน้าก่อน', '๑. สูตรนี้',
+    '=== 1/0057 น.11', '# ๒. อกฺขราปาทโย.', '> อาทโย อ.วัณณะ', '---', '~ ของสูตร ๑', '๒. สูตรนี้เป็นสัญญาสูตร', '> ๑. รายการ',
+    '=== 1/0058 น.12', 'ปทจฺเฉโท อ.การตัดบท', '> สรา นิสฺสยา,'].join('\n'));
+  const out = R.read([f]);
+  assert.deepStrictEqual(Object.keys(out), ['1', '2']);
+  assert.deepStrictEqual(out[1].t, ['#คนฺถารมฺภ', '>อตฺโถ อ.เนื้อความ', '', '#คำอธิบาย', 'คำอธิบายคันถารัมภะ ต่อจากหน้าก่อน', '๑. สูตรนี้ ของสูตร ๑']);
+  assert.deepStrictEqual(out[2].t, ['>อาทโย อ.วัณณะ', 'ปทจฺเฉโท อ.การตัดบท', '·สรา นิสฺสยา,', '', '#คำอธิบาย', '๒. สูตรนี้เป็นสัญญาสูตร', '>๑. รายการ']);
+  assert.strictEqual(out[2].p, '1/0057');
+});

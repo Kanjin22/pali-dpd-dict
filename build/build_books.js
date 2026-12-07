@@ -116,7 +116,7 @@ function main(argv, deps = loadDeps()) {
     if (metaFile !== f && fs.existsSync(metaFile)) Object.assign(book, JSON.parse(fs.readFileSync(metaFile, 'utf8')));
     // a Thai translation of the suttas (build/thai-books/, named in the config by "tr": { file, source })
     const bookCfg = config.find(c => c.id === book.id) || {}, trCfg = bookCfg.trans;
-    if (bookCfg.perSutta) console.log(`${book.id}: ${report.pages = TB.perSutta(book)} pages, one sutta each`);
+    if (bookCfg.perSutta) console.log(`${book.id}: ${report.pages = (bookCfg.perSutta === 'dot' ? TB.perSuttaDot : TB.perSutta)(book)} pages, one sutta each`);
     if (trCfg) console.log(`${book.id}: Thai translation under ${TB.addTranslation(book, JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'thai-books', trCfg.file), 'utf8')), trCfg.source, !!bookCfg.perSutta)} suttas`);
     if (built.has(book.id)) throw new Error(`duplicate volume ${book.id}: ${built.get(book.id).where} and ${path.basename(f)}`);
     built.set(book.id, { book, report, where: path.basename(f) });

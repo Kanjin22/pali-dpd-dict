@@ -176,6 +176,51 @@ function perSutta(book) {
   return pages.length;
 }
 
+// ปทรูปสิทธิ (CST): a sutta is a line "17. ทีฆํ." -> one page a sutta (n: the sutta), in the order of the numbers, as the Thai
+// book has them (CST puts 176-214 between 34 and 35). A numbered line is a sutta when it is the next number (or up to 3
+// on: a sutta the edition lacks) or starts a run of the numbers that follow ("176." then "177."); one that is neither but
+// is followed by the number after the next is that next one misprinted ("293." for 295, "493." for 403); any other is a
+// sutta quoted. The headings of the contents (toc) and what comes before the first sutta go with the sutta after them.
+function perSuttaDot(book) {
+  const SU = /^(\d+)\.\s+\S/, norm = s => s.replace(/[\s0-9.,]/g, '');
+  const heads = new Map((book.toc || []).map(e => [norm(e.t), e]));
+  const all = []; for (const p of book.pages) for (const l of p.t.split('\n')) all.push(l);
+  const nums = all.map((l, i) => { const m = l.match(SU); return m && !heads.has(norm(l)) ? [i, +m[1]] : null; }).filter(Boolean);
+  const at = new Map(), used = new Set();
+  let expect = 1;
+  nums.forEach(([i, n], j) => {
+    const next = nums[j + 1] ? nums[j + 1][1] : null;
+    let k = null;
+    if (!used.has(n) && n >= expect && n <= expect + 3) k = n;
+    else if (!used.has(n) && next === n + 1) k = n;
+    else if (!used.has(expect) && next === expect + 1) k = expect;
+    if (k === null) return;
+    at.set(i, k); used.add(k); expect = k + 1;
+  });
+  const pages = [], toc = [], wait = [];
+  let cur = null;
+  all.forEach((l, i) => {
+    if (at.has(i)) {
+      const n = at.get(i);
+      if (n !== +l.match(SU)[1]) l = l.replace(/^\d+/, n);
+      cur = { n, t: [...wait.map(h => h.l), l], f: [], l: [], s: [] }; pages.push(cur);
+      for (const h of wait) if (h.e) toc.push({ t: h.e.t, n, lv: h.e.lv });
+      toc.push({ t: l.replace(/^\d+\.\s*/, '').trim(), n, lv: 3, su: 1 });
+      wait.length = 0; return;
+    }
+    const e = heads.get(norm(l));
+    if (e && l.trim()) { wait.push({ l, e }); return; }
+    if (cur) cur.t.push(l); else wait.push({ l, e: null });
+  });
+  for (const p of pages) p.t = p.t.join('\n').replace(/\n+$/, '');
+  pages.sort((a, b) => a.n - b.n);
+  const order = new Map(pages.map((p, i) => [p.n, i]));
+  toc.sort((a, b) => order.get(a.n) - order.get(b.n));   // stable: the headings stay before their sutta
+  book.pages = pages; book.toc = toc; book.perSutta = 1;
+  book.sutta = Object.fromEntries(pages.map(p => [String(p.n), p.n]));
+  return pages.length;
+}
+
 // A Thai translation of each sutta ({ "<sutta>": { t: [lines] } }, build/mahapali_kacc.py) put under the sutta, on the page
 // where it is explained (book.sutta), as lines that start with "§" (a tab between the columns of an example).
 function addTranslation(book, tr, source, atEnd) {
@@ -224,4 +269,4 @@ function niticheck(book, kacc, sdsm, rupa) {
   return fix;
 }
 
-module.exports = { niticheck, buildSuttas, perSutta, addTranslation, buildThai, splitPage, paragraphs, parseToc, footMarks, noteNums, thNum };
+module.exports = { niticheck, buildSuttas, perSutta, perSuttaDot, addTranslation, buildThai, splitPage, paragraphs, parseToc, footMarks, noteNums, thNum };
