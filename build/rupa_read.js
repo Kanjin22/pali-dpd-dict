@@ -36,7 +36,7 @@ function read(files) {
       if (ns) { const n = thInt(ns[1]); if (n > noteSu && n <= cur && n <= noteSu + 3) noteSu = n; }
       if (l.startsWith('##') && l !== '## ปทรูปสิทธิแปลและอธิบาย' && !/^##\s*จบ/.test(l)) {
         if (!inNotes && cur) { next = true; secAt = where; secOpen = true; }
-        else if (inNotes && secOpen && (where === secAt || firstNote)) { secOpen = false; if (noteSu < cur) noteSu = cur; }
+        else if (inNotes && secOpen && (where === secAt || firstNote)) { secOpen = false; const to = next ? cur + 1 : cur; if (noteSu < to) noteSu = to; }
       }
       if (inNotes && !l.startsWith('~')) firstNote = false;
       const k = inNotes ? noteSu : next ? cur + 1 : cur, m = inNotes ? notes : main;
