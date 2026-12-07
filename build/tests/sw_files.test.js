@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.39.13', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.39\.13';/);
+test('service worker version is 1.39.14', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.39\.14';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
