@@ -18,7 +18,9 @@ const isPali = s => { s = s.replace(/\([^)]*\)/g, ''); return /[ฺํ]/.test(s)
 function read(files) {
   const main = new Map(), notes = new Map(), page = new Map();
   const add = (m, k, l) => { if (!m.has(k)) m.set(k, []); m.get(k).push(l); };
-  let cur = 0, noteSu = 0, inNotes = false, where = '';
+  // next: a section heading (สรสนฺธิวิธาน) has come in the main text, so what follows it till the next sutta opens that
+  // sutta, and so do the notes under a heading on that page
+  let cur = 0, noteSu = 0, inNotes = false, where = '', next = false, secAt = '';
   for (const f of files) {
     const vol = path.basename(f).match(/v(\d)/)[1];
     for (const raw of fs.readFileSync(f, 'utf8').split('\n')) {
@@ -27,11 +29,15 @@ function read(files) {
       if (l.startsWith('===')) { inNotes = false; where = l.split(/\s+/)[1] || ''; continue; }
       if (l === '---') { inNotes = true; continue; }
       const su = !inNotes && l.match(/^#\s+([๐-๙]+)\.\s/);
-      if (su) { cur = thInt(su[1]); if (!page.has(cur)) page.set(cur, where); continue; }   // the sutta itself: CST has it
+      if (su) { cur = thInt(su[1]); next = false; if (!page.has(cur)) page.set(cur, where); continue; }   // the sutta itself: CST has it
       // a note that opens with the number of a sutta begun on the page or before it: the notes of that sutta
       const ns = inNotes && l.match(/^([๐-๙]+)\.\s/);
       if (ns) { const n = thInt(ns[1]); if (n > noteSu && n <= cur && n <= noteSu + 3) noteSu = n; }
-      const k = inNotes ? noteSu : cur, m = inNotes ? notes : main;
+      if (l.startsWith('##') && l !== '## ปทรูปสิทธิแปลและอธิบาย' && !/^##\s*จบ/.test(l)) {
+        if (!inNotes && cur) { next = true; secAt = where; }
+        else if (inNotes && where === secAt && noteSu < cur) noteSu = cur;
+      }
+      const k = inNotes ? noteSu : next ? cur + 1 : cur, m = inNotes ? notes : main;
       if (l.startsWith('~')) {   // carries on the paragraph of the page before
         const arr = m.get(k), t = l.replace(/^~\s*/, '');
         if (arr && arr.length) arr[arr.length - 1] += ' ' + t;   // a space: Pali words must not run together
