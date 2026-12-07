@@ -2436,7 +2436,8 @@ function bkSuttas(book) {
 }
 function bkSuList(book) {
   // a heading with no sutta under it (a preface, a foreword) is left out
-  const all = bkSuttas(book), list = all.filter((x, i) => {
+  // สัททนีติ (Thai): the kaṇḍas alone ("๑. สนธิกัณฑ์"), not the sections within them, as the kaṇḍas after the first have
+  const all = bkSuttas(book).filter(x => !x.h || !book.thai || /^[๐-๙]+\.\s*\S+กัณฑ์$/.test(x.h)), list = all.filter((x, i) => {
     if (!x.h) return true;
     for (let j = i + 1; j < all.length; j++) { if (!all[j].h) return true; if (all[j].lv <= x.lv) return false; }
     return false;
@@ -2706,7 +2707,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.39.3';
+$('#ver').textContent = 'เวอร์ชัน 1.39.4';
 }
 </script>
 </body>

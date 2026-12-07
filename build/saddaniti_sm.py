@@ -127,7 +127,9 @@ def main(pdf, out_file):
                 toc += [{'t': h, 'n': n, 'lv': lv} for lv, h in wait] + [{'t': m.group(2).strip(), 'n': n, 'lv': 3, 'su': 1}]
                 wait, intro, expect = [], [], n + 1
                 continue
-        if size >= 83:
+        # a heading, set large; not the word-by-word rendering of a sutta going on at the top of a PDF page in the
+        # large type ("อ. ส อักษรด้วย อโฆสา ชื่อว่า อโฆสะ โหนฺติ ย่อมมี" carries on sutta 17): it has "อ." in it
+        if size >= 83 and not re.search(r'(^|\s)อ\.\s', t):
             # a heading: in the opening it stays there; later it goes on the page of the sutta after it
             lv, h = (1 if size >= 100 else 2), t.replace('\t', ' ')
             if expect == 1 and pg < 37:
