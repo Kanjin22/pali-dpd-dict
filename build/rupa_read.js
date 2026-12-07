@@ -33,7 +33,7 @@ function read(files) {
       if (su) { cur = thInt(su[1]); next = false; if (!page.has(cur)) page.set(cur, where); continue; }   // the sutta itself: CST has it
       // a note that opens with the number of a sutta begun on the page or before it: the notes of that sutta
       const ns = inNotes && l.match(/^([๐-๙]+)\.\s/);
-      if (ns) { const n = thInt(ns[1]); if (n > noteSu && n <= cur && n <= noteSu + 3) noteSu = n; }
+      if (ns) { const n = thInt(ns[1]); if (n > noteSu && n <= cur && n <= noteSu + 8) noteSu = n; }
       if (l.startsWith('##') && l !== '## ปทรูปสิทธิแปลและอธิบาย' && !/^##\s*จบ/.test(l)) {
         if (!inNotes && cur) { next = true; secAt = where; secOpen = true; }
         else if (inNotes && secOpen && (where === secAt || firstNote)) { secOpen = false; const to = next ? cur + 1 : cur; if (noteSu < to) noteSu = to; }
