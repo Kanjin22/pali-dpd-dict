@@ -215,7 +215,9 @@ table.inf th,table.inf td{border:1px solid var(--line);padding:6px 8px;vertical-
 table.inf thead th{background:var(--card);color:var(--mute);font-weight:600;font-size:13.5px}
 table.inf tbody th{background:var(--card);font-weight:600;white-space:nowrap;color:var(--ink)}
 table.inf tr.tg th{background:color-mix(in srgb,var(--leaf) 55%,var(--bg));color:var(--robe)}
-table.inf .f{display:block;margin-bottom:4px}table.inf .f:last-child{margin-bottom:0}
+table.inf .f{display:block;margin-bottom:4px}table.inf .gl{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:-1px 0 6px;font-size:12px}table.inf .gl:last-child{margin-bottom:0}.gln{font:inherit;font-size:12px;line-height:1;padding:3px 6px;border:1px dashed var(--saff);border-radius:6px;background:none;color:var(--robe);cursor:pointer}.gnotes{margin:12px 0 4px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;line-height:1.6}.gnotes h4{margin:8px 0 2px;font-size:15px;color:var(--robe)}.gnote{padding:10px 0 6px;border-top:1px solid var(--line);margin-top:8px;border-radius:6px}.gnote:first-of-type{border-top:0;margin-top:0}.gnh{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px}.gnn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--robe);color:#fff;font-size:13px}.gnote p{margin:6px 0 4px 30px}.gnote ul{margin:2px 0 8px 30px;padding-left:18px}.gnote li{margin:4px 0}.gnotes .glb{font-size:13px;padding:3px 6px}.abbr{margin-top:10px;font-size:14px}.abbr summary{cursor:pointer;color:var(--robe);font-weight:700}.abbr dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 4px}.abbr dt{font-weight:700;color:var(--robe)}.abbr dd{margin:0}.bk-abbr{margin:18px 0 6px}
+.gnote.flash{animation:gnf 1.6s}@keyframes gnf{0%,40%{background:var(--leaf)}100%{background:none}}
+.glb{font:inherit;font-size:12px;line-height:1;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--robe);cursor:pointer}table.inf .f:last-child{margin-bottom:0}
 table.inf .f .tt{display:block;font:500 17px/1.35 "Noto Serif Thai",serif}
 table.inf .f .ro{display:block;font:italic 13px/1.3 "Noto Serif",serif;color:var(--mute)}
 table.inf .f.hl{background:color-mix(in srgb,var(--saff) 24%,transparent);border-radius:4px;box-shadow:0 0 0 2px color-mix(in srgb,var(--saff) 55%,transparent)}
@@ -778,6 +780,7 @@ async function boot() {
     fetchJSON('data/dpd-examples.json').then(x => { examples = x; search(true); }).catch(() => {});
     fetchJSON('data/dpd-commentary.json').then(x => { commentary = x; search(true); }).catch(() => {});
     fetchJSON('data/dpd-freqtab.json').then(x => { freqtab = x; search(true); }).catch(() => {});
+    fetchJSON('data/grammar-links.json').then(x => { gramLinks = x; if (view && view.k === 'infl') inflShow(); }).catch(() => {});   // suttas that make each ending; silent when missing
     bkLoadIndex().then(() => { if (view === null) search(true); }).catch(() => {});   // the "found in the books" rows; silent when it cannot load
     fetchJSON('data/spells-extra.json').then(x => { SPE.setTeacher(x); rdCache.clear(); search(true); }).catch(() => {});   // typos a teacher has corrected; silent when the file is missing or broken
   } catch (e) {
@@ -1793,14 +1796,44 @@ function tableModel(i) {
       if (m) { group = m[1]; head = PERSON_TH[m[2]]; }
       else if (label === 'in comps') head = 'ในสมาส';
       else { const c = label.split(/\s+/).find(t => CASE_TH[t]); head = c ? CASE_TH[c] + (c === 'voc' ? '' : '') : label; }
-      const forms = cs.map(c => (cells[c.k] || '').split(/,\s*/).map(e => e.trim()).filter(Boolean).map(e => st + e));
-      return { head, group, forms, label };
+      const ends = cs.map(c => (cells[c.k] || '').split(/,\s*/).map(e => e.trim()).filter(Boolean));
+      return { head, group, forms: ends.map(es => es.map(e => st + e)), ends, label };
     }).filter(r => r.forms.some(f => f.length));
     return { title, qual: q, nums: cs.map(c => c.num), rows };
   }).filter(b => b.rows.length);
   return { pat, like: tpl.like, stem: st, verb, blocks };
 }
 const fmt = (f, hl) => `<span class="f${hl ? ' hl' : ''}"><span class="tt">${esc(P.romanToThai(f))}</span><span class="ro">${esc(f)}</span></span>`;
+/* สูตรการทำตัว: under a form, the Kaccāyana suttas that make its ending, and where Kaccāyana has none a sutta of
+   สัททนีติ (data/grammar-links.json, built by build/grammar_links.js); each opens that sutta in its book.
+   Only the tables written there so far have them */
+let gramLinks = null;
+const gramChips = (pat, label, num, end) => {
+  const key = `${label} ${num} ${end}`, refs = gramLinks && gramLinks.pat[pat] && gramLinks.pat[pat][key];
+  const nk = gramLinks && gramLinks.notes && (gramLinks.notes[pat] || []).findIndex(x => x.cell === key);
+  const note = nk >= 0 ? `<button type="button" class="gln" data-gln="${nk}">ดูหมายเหตุ ${bkNum(nk + 1)}</button>` : '';
+  if (!refs) return note ? `<span class="gl">${note}</span>` : '';
+  let html = '', last = '';
+  for (const r of refs) {
+    const [bk, n] = r.split(':');
+    if (bk !== last) { html += `<span class="how">${esc(PaliBook.abbrOf(bk) || bk)}</span>`; last = bk; }
+    const rp = bk === 'kacc' && gramLinks.rupa[n];
+    html += `<button type="button" class="glb" data-bk="${bk}" data-pg="${n}" title="${esc(`${PaliBook.abbrOf(bk) || bk} ${bkNum(+n)} ${gramLinks.head[r] || ''}${rp ? ` (รู. ${bkNum(rp)})` : ''}`)}">${bkNum(+n)}</button>`;
+  }
+  return `<span class="gl">${html}${note}</span>`;
+};
+// the notes under a table, each example a page of the Tipiṭaka with the word marked
+const gramSutta = r => { const [bk, n] = r.split(':'), rp = bk === 'kacc' && gramLinks.rupa[n]; return `<button type="button" class="glb" data-bk="${bk}" data-pg="${n}">${esc(PaliBook.abbrOf(bk) || bk)} ${bkNum(+n)}</button> <span class="how">${esc(gramLinks.head[r] || '')}${rp ? ` (รู. ${bkNum(rp)})` : ''}</span>`; };
+// อักษรย่อ: the one list of the site's abbreviations (PaliBook.ABBR), under the notes of a table and on the book list
+const abbrHtml = () => `<details class="abbr"><summary>อักษรย่อ</summary><dl>${PaliBook.ABBR.map(x => `<dt>${esc(x.a)}</dt><dd>${esc(x.t)}${x.also ? ` <span class="how">(ย่อว่า ${esc(x.also)} ก็มี)</span>` : ''}${x.book ? '' : ' <span class="how">(ยังไม่มีในแอป)</span>'}</dd>`).join('')}</dl></details>`;
+const gramEx = ([w, th, bk, pg, q]) => { const b = BK.books.get(bk) || (BK.tipi && BK.tipi.books.find(x => x.id === bk)); return `<li><b class="tt">${esc(w)}</b>${th ? ` = ${esc(th)}` : ''} <button type="button" class="glb" data-bk="${bk}" data-pg="${pg}" data-q="${esc(q)}">${esc(b ? b.title : bk)} หน้า ${bkNum(pg)}</button></li>`; };
+const gramNotes = pat => {
+  const ns = gramLinks && gramLinks.notes && gramLinks.notes[pat]; if (!ns || !ns.length) return '';
+  return `<div class="gnotes"><h4>หมายเหตุ</h4>${ns.map((x, k) => `<section class="gnote" data-gn="${k}">
+    <div class="gnh"><span class="gnn">${bkNum(k + 1)}</span>${esc(x.title || '')}</div>
+    <p>${esc(x.text)}</p><ul>${x.ex.map(gramEx).join('')}</ul>
+    ${x.more ? `<p>${esc(x.more)}</p>${(x.suttas || []).length ? `<ul class="gns">${x.suttas.map(n => `<li>${gramSutta('kacc:' + n)}</li>`).join('')}</ul>` : ''}${x.ex2 && x.ex2.length ? `<p>ตัวอย่าง</p><ul>${x.ex2.map(gramEx).join('')}</ul>` : ''}` : ''}</section>`).join('')}${abbrHtml()}</div>`;
+};
 function tableHtml(i, hl) {
   const m = tableModel(i); if (!m) return '';
   const likeTh = m.like ? dpd.wordThai(m.like) : '';
@@ -1810,12 +1843,12 @@ function tableHtml(i, hl) {
     let body = '', lastG = null;
     for (const r of b.rows) {
       if (r.group && r.group !== lastG) { body += `<tr class="tg"><th colspan="${b.nums.length + 1}">${esc(TENSE_TH[r.group] || r.group)} <span class="rom">(${esc(r.group)})</span></th></tr>`; lastG = r.group; }
-      body += `<tr><th scope="row">${esc(r.head)}</th>${r.forms.map(fs => `<td>${fs.length ? fs.map(f => fmt(f, hl && f === hl)).join('') : '<span class="how">–</span>'}</td>`).join('')}</tr>`;
+      body += `<tr><th scope="row">${esc(r.head)}</th>${r.forms.map((fs, k) => `<td>${fs.length ? fs.map((f, j) => fmt(f, hl && f === hl) + gramChips(m.pat, r.label, b.nums[k], r.ends[k][j])).join('') : '<span class="how">–</span>'}</td>`).join('')}</tr>`;
     }
     html += `<div class="inf-w"><table class="inf">${b.title ? `<caption>${esc(b.title)}${b.qual && !m.verb ? ` <span class="rom">(${esc(b.qual)})</span>` : ''}</caption>` : ''}
       <thead><tr><th></th>${nums.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
   }
-  return html;
+  return html + gramNotes(m.pat);
 }
 /* "รูปที่ค้น": which case/number/person a given form is, from the same table */
 function analyse(i, form) {
@@ -2325,7 +2358,7 @@ function bkPickHtml(books) {
     <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย หรือกด “เก็บคำ” ไว้ท่องในหน้าบุ๊กมาร์ก (ปุ่มดาวบนหัวเว็บ)</p>`;
   const gramHtml = gram.length ? `<h2 class="bk-zone">บาลีไวยากรณ์ <small>อ่านเป็นตัวหนังสือ มีสารบัญ</small></h2>
     <p class="how" style="margin:0 0 8px">ตำราภาษาไทยของ อ.เวทย์ (แตะเชิงอรรถ รู. กจฺ. โมค. เพื่อเปิดสูตรนั้น) และต้นฉบับบาลีฉบับฉัฏฐสังคายนา</p>${list(gram)}` : '';
-  const tipiHtml = bkTipiHtml(books.filter(b => b.group === 'tipi'));
+  const tipiHtml = bkTipiHtml(books.filter(b => b.group === 'tipi')) + `<div class="bk-abbr">${abbrHtml()}</div>`;
   if (!bkClass) return head + chips + list(study) + gramHtml + tipiHtml;
   return head + chips + `<h3>แปลมคธเป็นไทย</h3>${tr.length ? list(tr) : ''}`
     + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml + tipiHtml;
@@ -2586,6 +2619,7 @@ function bookRenderPlain(book, n) {
   const back = BK.back && BK.back.id !== book.id ? BK.back : null, backBook = back && BK.books.get(back.id);
   $('#out').innerHTML = `${back ? `<button type="button" class="btn bk-ret" id="bkRet">‹ กลับไป ${esc(backBook ? backBook.short : back.id)} หน้า ${bkNum(back.n)}</button>` : ''}
     ${BK.list === book.id ? '<button type="button" class="btn bk-ret" id="bkSuList">‹ กลับไปหน้าท่องสูตร</button>' : ''}
+    ${BK.infl && BK.infl.bk === book.id ? `<button type="button" class="btn bk-ret" id="bkInfl">‹ กลับไปตารางแจก ${esc(BK.infl.q)}</button>` : ''}
     <div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
@@ -2606,7 +2640,7 @@ function bookRender(book, n) {
     const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc, { lk: b.lk, gap: bkFaith });
     return b.k === 'line' && b.ind ? `<div class="bk-ind" style="--ind:${Math.min(b.ind, 20)}">${h}</div>` : h;
   }).join('');
-  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
+  $('#out').innerHTML = `${BK.infl && BK.infl.bk === book.id ? `<button type="button" class="btn bk-ret" id="bkInfl">‹ กลับไปตารางแจก ${esc(BK.infl.q)}</button>` : ''}<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
@@ -2641,10 +2675,11 @@ function bkGo(input) {
 $('#openBook').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retClear(); $('#q').value = ''; lastQ = ''; bookOpen(); window.scrollTo({ top: 0 }); };
 $('#out').addEventListener('click', e => {
   if (!view || view.k !== 'book') return;
-  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkFit,[data-bkstep],#bkToc,[data-tocn],[data-ref],#bkRet,[data-tp],[data-fn],#bkSuList,[data-sul],#bkFindBack,[data-fnd]'); if (!b) return;
+  const b = e.target.closest('[data-book],[data-bkcls],#bkResume,#bkRetry,#bkBack,#bkPrev,#bkNext,#bkSearch,#bkFit,[data-bkstep],#bkToc,[data-tocn],[data-ref],#bkRet,[data-tp],[data-fn],#bkSuList,[data-sul],#bkInfl,#bkFindBack,[data-fnd]'); if (!b) return;
   if (b.dataset.fn) { const f = $(`#bkNotes [data-fnl="${b.dataset.fn}"]`); if (f) { document.querySelectorAll('#bkNotes .hit').forEach(x => x.classList.remove('hit')); f.classList.add('hit'); f.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
   if (b.id === 'bkToc') { const bk = BK.books.get(view.id); if (bk) { bkTocRender(bk, view.n); window.scrollTo({ top: 0 }); } return; }
   if (b.dataset.tocn) { bookShow(view.id, +b.dataset.tocn, true, b.dataset.toch ? { head: b.dataset.toch } : null); return; }
+  if (b.id === 'bkInfl') { const f = BK.infl; BK.infl = null; ifQ = f.q; inflOpen(); ifPick = f.pick; const q = $('#ifq'); if (q) q.value = f.q; inflShow(); window.scrollTo({ top: 0 }); return; }
   if (b.id === 'bkSuList') {   // back from a sutta: the list where that sutta is
     const bk = BK.books.get(view.id), at = view.list ? 0 : view.n;
     if (bk) { bkSuList(bk); const el = at && $(`#out [data-sul^="${at}|"]`); if (el) { el.classList.add('hit'); el.scrollIntoView({ block: 'center' }); } else window.scrollTo({ top: 0 }); }
@@ -2672,7 +2707,7 @@ $('#out').addEventListener('click', e => {
   if (b.dataset.book) bookShow(b.dataset.book, 0, true);
   else if (b.id === 'bkResume') bookShow(b.dataset.rid, +b.dataset.rn, true);
   else if (b.id === 'bkRetry') view.id ? bookShow(view.id, view.n, true) : bookOpen();
-  else if (b.id === 'bkBack') { BK.back = null; bookOpen(); window.scrollTo({ top: 0 }); return; }
+  else if (b.id === 'bkBack') { BK.back = null; BK.infl = null; bookOpen(); window.scrollTo({ top: 0 }); return; }
   else if (b.id === 'bkFit') { bkFit = !bkFit; store.set('pali-book-fit', bkFit); b.textContent = bkFit ? 'ตัวใหญ่' : 'พอดีจอ'; bkApplyFit(); return; }
   else if (b.id === 'bkSearch') { const bk = BK.books.get(view.id); if (bk) bkFindOpen(bk, view.n); return; }
   else if (b.id === 'bkFindBack') { bookShow(view.id, view.n, true); return; }
@@ -2693,8 +2728,11 @@ function bkLinkHtml(key, seen) {
   return `<details class="bklink"><summary>พบในหนังสือเรียนบาลี ${found.length.toLocaleString('th')} เล่ม</summary>${found.map(row).join(' ')}</details>`;
 }
 document.addEventListener('click', e => {
-  const b = e.target.closest('button.bkp'); if (!b || !dpd) return;
-  retClear(); $('#q').value = ''; lastQ = ''; bookShow(b.dataset.bk, +b.dataset.pg, true, b.dataset.row ? { row: +b.dataset.row } : null);
+  const gn = e.target.closest('button.gln');
+  if (gn) { const box = gn.closest('.inf-w') && gn.closest('.inf-w').parentElement, el = box && box.querySelector(`.gnote[data-gn="${gn.dataset.gln}"]`); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } return; }
+  const b = e.target.closest('button.bkp,button.glb'); if (!b || !dpd) return;
+  BK.infl = b.classList.contains('glb') && view && view.k === 'infl' ? { bk: b.dataset.bk, q: ifQ.trim(), pick: ifPick } : null;   // a sutta from the ตารางแจก page: a way back to that table
+  retClear(); $('#q').value = ''; lastQ = ''; bookShow(b.dataset.bk, +b.dataset.pg, true, b.dataset.row ? { row: +b.dataset.row } : b.dataset.q ? { q: b.dataset.q } : null);
 });
 $('#out').addEventListener('keydown', e => { if (e.target.id === 'bkPage' && e.key === 'Enter') { e.preventDefault(); bkGo(e.target.value); } });
 $('#out').addEventListener('change', e => {
@@ -2833,7 +2871,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.41.0';
+$('#ver').textContent = 'เวอร์ชัน 1.42.0';
 }
 </script>
 </body>

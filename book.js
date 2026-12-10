@@ -169,6 +169,18 @@
   // "๒." in the middle of a line starts the next footnote.
   // นีติ. (นีติ.สุตฺ.): Saddanīti Suttamālā, whose sutta numbers are those of สัททนีติ สุตตมาลา แปล (sdsm); นีติ.ปท. and
   // นีติ.ธาตุ. (Padamālā, Dhātumālā) are not linked
+  // the abbreviations of the grammar books, one set for the whole site, as บาลีไวยากรณ์ of อ.เวทย์ writes them:
+  // a sutta is cited "กจฺ. ๑๐๓"; book: the book of the app it opens (none: not in the app)
+  const ABBR = [
+    { a: 'กจฺ.', t: 'กัจจายนะ (มหากัจจายนสัททาปาฐ)', book: 'kacc' },
+    { a: 'รู.', t: 'ปทรูปสิทธิ', book: 'rupa' },
+    { a: 'โมค.', t: 'โมคคัลลานะ (โมคคัลลานพยากรณ์)', book: 'mogg' },
+    { a: 'นีติ.สุตฺ.', t: 'สัททนีติ สุตตมาลา', book: 'sdsm', also: 'นีติ.' },
+    { a: 'นีติ.ปท.', t: 'สัททนีติ ปทมาลา', book: 'sdpm' },
+    { a: 'นีติ.ธาตุ.', t: 'สัททนีติ ธาตุมาลา', book: 'sddm' },
+    { a: 'กจฺ.สุต.', t: 'กัจจายนสุตตนิทเทส' },
+  ];
+  const abbrOf = book => (ABBR.find(x => x.book === book) || {}).a || '';
   const REF_ED = { 'รู': 'rupa', 'กจ': 'kacc', 'กัจ': 'kacc', 'กจสุต': 'kaccsut', 'กจสต': 'kaccsut', 'โมค': 'mogg', 'นีติ': 'niti', 'นีติสุต': 'niti' };
   const ED_BOOK = { rupa: 'rupa', kacc: 'kacc', kaccsut: 'kacc', mogg: 'mogg', niti: 'sdsm' };
   const thInt = s => parseInt(s.replace(/,/g, '').replace(/[๐-๙]/g, d => TH_DIGITS.indexOf(d)), 10);
@@ -212,6 +224,6 @@
     for (const e of map) { if (e[0] === page) return e[1]; if (e[0] > page) break; prev = e; }
     return prev ? prev[2] : 1;
   }
-  const api = { RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta };
+  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);
