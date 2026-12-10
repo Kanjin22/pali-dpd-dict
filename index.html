@@ -1808,9 +1808,9 @@ const fmt = (f, hl) => `<span class="f${hl ? ' hl' : ''}"><span class="tt">${esc
    สัททนีติ (data/grammar-links.json, built by build/grammar_links.js); each opens that sutta in its book.
    Only the tables written there so far have them */
 let gramLinks = null;
-const gramChips = (pat, label, num, end) => {
-  const key = `${label} ${num} ${end}`, refs = gramLinks && gramLinks.pat[pat] && gramLinks.pat[pat][key];
-  const nk = gramLinks && gramLinks.notes && (gramLinks.notes[pat] || []).findIndex(x => x.cell === key);
+const gramChips = (pat, label, col, end) => {
+  const key = `${label} ${col} ${end}`, refs = gramLinks && gramLinks.pat[pat] && gramLinks.pat[pat][key];
+  const nk = gramLinks && gramLinks.notes && (gramLinks.notes[pat] || []).findIndex(x => x.cells.includes(key));
   const note = nk >= 0 ? `<button type="button" class="gln" data-gln="${nk}">ดูหมายเหตุ ${bkNum(nk + 1)}</button>` : '';
   if (!refs) return note ? `<span class="gl">${note}</span>` : '';
   let html = '', last = '';
@@ -1843,7 +1843,7 @@ function tableHtml(i, hl) {
     let body = '', lastG = null;
     for (const r of b.rows) {
       if (r.group && r.group !== lastG) { body += `<tr class="tg"><th colspan="${b.nums.length + 1}">${esc(TENSE_TH[r.group] || r.group)} <span class="rom">(${esc(r.group)})</span></th></tr>`; lastG = r.group; }
-      body += `<tr><th scope="row">${esc(r.head)}</th>${r.forms.map((fs, k) => `<td>${fs.length ? fs.map((f, j) => fmt(f, hl && f === hl) + gramChips(m.pat, r.label, b.nums[k], r.ends[k][j])).join('') : '<span class="how">–</span>'}</td>`).join('')}</tr>`;
+      body += `<tr><th scope="row">${esc(r.head)}</th>${r.forms.map((fs, k) => `<td>${fs.length ? fs.map((f, j) => fmt(f, hl && f === hl) + gramChips(m.pat, r.label, [b.qual, b.nums[k]].filter(Boolean).join(' '), r.ends[k][j])).join('') : '<span class="how">–</span>'}</td>`).join('')}</tr>`;
     }
     html += `<div class="inf-w"><table class="inf">${b.title ? `<caption>${esc(b.title)}${b.qual && !m.verb ? ` <span class="rom">(${esc(b.qual)})</span>` : ''}</caption>` : ''}
       <thead><tr><th></th>${nums.map(n => `<th scope="col">${esc(n)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
@@ -2871,7 +2871,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.42.0';
+$('#ver').textContent = 'เวอร์ชัน 1.43.0';
 }
 </script>
 </body>
