@@ -36,3 +36,17 @@ test('pages: paragraphs at an indent of 4, verses at 12; headings and variant re
   assert.deepStrictEqual(B.blocks(pages[0].t, false).map(b => b.k), ['p', 'p', 'p', 'v', 'p']);
   assert.deepStrictEqual(pages[0].f, ['โกปํ (สี.)']);
 });
+test('the page lists of the headwords (build/tipi_concord.js) belong to these DPD rows and these volumes', () => {
+  const core = JSON.parse(fs.readFileSync(path.join(root, 'data', 'dpd-core.json'), 'utf8'));
+  const P = require('../../pali.js'), dpd = new P.DPD(core);
+  const { SHARDS } = require('../tipi_concord.js');
+  assert.strictEqual(fs.readdirSync(path.join(root, 'data', 'tipi-concord')).length, SHARDS);
+  for (const n of [0, 7, SHARDS - 1]) {
+    const sh = JSON.parse(fs.readFileSync(path.join(root, 'data', 'tipi-concord', n + '.json'), 'utf8'));
+    for (const [i, [lemma, ...vols]] of Object.entries(sh)) {
+      assert.strictEqual(+i % SHARDS, n);
+      assert.strictEqual(lemma, dpd.get(+i, 'lemma_1'), `row ${i}: rebuild with node build/tipi_concord.js`);
+      for (const [v, c, ...pages] of vols) { assert.ok(idx.books[v], `volume ${v}`); assert.ok(c >= pages.length && pages.length >= 1 && pages.length <= 3); }
+    }
+  }
+});

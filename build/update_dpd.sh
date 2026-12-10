@@ -24,15 +24,16 @@ trap finish EXIT
 trap 'exit 130' INT TERM
 
 if [ -z "$src" ]; then
-  echo "1/6 ดาวน์โหลด DPD"; src="$tmp/dpd-db"
+  echo "1/7 ดาวน์โหลด DPD"; src="$tmp/dpd-db"
   git clone -q --depth 1 --filter=blob:none --sparse https://github.com/digitalpalidictionary/dpd-db.git "$src"
   git -C "$src" sparse-checkout set db/backup_tsv db/inflections shared_data/deconstructor
 else src="$(cd "$src" && pwd)"; fi
-echo "2/6 สร้างข้อมูลคำศัพท์";      python3 build/build_dpd.py "$src"
-echo "3/6 สร้างตารางแจกและกฎสนธิ";  python3 build/build_tables.py "$src"
-echo "4/6 สร้างรายชื่อคำไทย";        node build/make_thlemmas.js
-echo "5/6 สร้างข้อมูลหนังสือ";       node build/build_books.js "${files[@]}" build/pali-books/*.txt build/cst-books/*.txt build/thai-books/*.pages.json build/thai-books/*.suttas.json
-echo "6/6 รันเทสต์";                 node --test build/tests/*.js > "$tmp/test.log" 2>&1 || { grep -E '^ *not ok|error:|expected:|actual:' "$tmp/test.log" | head -30; exit 1; }
+echo "2/7 สร้างข้อมูลคำศัพท์";      python3 build/build_dpd.py "$src"
+echo "3/7 สร้างตารางแจกและกฎสนธิ";  python3 build/build_tables.py "$src"
+echo "4/7 สร้างรายชื่อคำไทย";        node build/make_thlemmas.js
+echo "5/7 สร้างข้อมูลหนังสือ";       node build/build_books.js "${files[@]}" build/pali-books/*.txt build/cst-books/*.txt build/thai-books/*.pages.json build/thai-books/*.suttas.json
+echo "6/7 สร้างดัชนีหน้าพระไตรปิฎก"; node --max-old-space-size=8000 build/tipi_concord.js
+echo "7/7 รันเทสต์";                 node --test build/tests/*.js > "$tmp/test.log" 2>&1 || { grep -E '^ *not ok|error:|expected:|actual:' "$tmp/test.log" | head -30; exit 1; }
 node build/compare_words.js "$tmp/data" data > build/report/dpd-changes.tsv
 head -2 build/report/dpd-changes.tsv
 done=1
