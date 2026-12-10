@@ -155,18 +155,188 @@ const U_NT = {   // วตฺถุ อายุ
   'acc pl ūni': [297, 217, 88], 'acc pl ū': [297, 217, 118, 88],
   'voc pl ūni': [285, 217, 88], 'voc pl ū': [285, 217, 118, 88],
 };
-// the tables of DPD and the rules of each gender in them: the 13 nouns of the Thai grammar (ปุริส มุนิ เสฏฺฐี ครุ วิญฺญู
-// กญฺญา รตฺติ นารี รชฺชุ วธู กุล อกฺขิ วตฺถุ) and the adjectives and participles declined as they are
+// ---- every other table. A rule may also be a function of the cell "<row> <sg|pl|reflexive sg|…> <ending or word>"
+const CASE = { nom: [284], acc: [297], instr: [288], dat: [293], abl: [295], gen: [301], loc: [302], voc: [285], 'in comps': [317, 318] };
+const TENSE = { pr: [414, 423], imp: [415, 424], opt: [416, 425], fut: [421, 429], aor: [419, 428], imperf: [418, 427], perf: [417, 426], cond: [422, 430] };
+const HEADS = new Set([...Object.values(CASE), ...Object.values(TENSE)].flat());
+const get = (rules, rk) => typeof rules === 'function' ? rules(rk) : rules ? rules[rk] : null;
+const split = rk => { const m = rk.match(/^(.+?) ((?:reflexive )?(?:sg|pl|dual)) (\S+)$/); return m ? { label: m[1], num: m[2], w: m[3] } : null; };
+const head = c => CASE[c.label] || TENSE[c.label.split(' ')[0]] || [];
+// the case (or tense) alone: the link of a cell no rule makes
+const BASE = rk => { const c = split(rk), h = c && head(c); return h && h.length ? h : null; };
+// put the suttas a stem adds after the sutta of the case
+const ins = (r, add) => { if (!add.length) return r; const i = r.findIndex(x => HEADS.has(x)); return [...r.slice(0, i + 1), ...add, ...r.slice(i + 1)]; };
+// a declension: own: whole cells ("<row> <num> <word>", "<row> <word>" or a word) -> the suttas after the case's;
+// parts: [the part the word begins with, the rules of the rest, suttas the part adds]
+const decl = (own, ...parts) => rk => {
+  const c = split(rk); if (!c) return null;
+  const o = own[`${c.label} ${c.num} ${c.w}`] || own[`${c.label} ${c.w}`] || own[c.w];
+  if (o) return [...head(c), ...o];
+  for (const [pre, base, add = []] of parts) if (c.w.startsWith(pre)) {
+    const r = get(base, `${c.label} ${c.num} ${c.w.slice(pre.length)}`); if (r) return ins(r, add);
+  }
+  return null;
+};
+// the -nt stems: X is the sutta that makes the a-forms, 92 นฺตุสฺสนฺโต for -vantu/-mantu, 187 เสเสสุ นฺตุว for the participles
+const ANT_M = X => decl({
+  'nom sg aṃ': [186], 'nom sg ā': [124], 'nom sg anto': X === 92 ? [94] : [187, 104], 'nom pl anto': [122],
+  'instr sg atā': [127], 'abl sg atā': [270, 127], 'dat sg ato': [127], 'gen sg ato': [127], 'abl sg ato': [248, 247],
+  'loc sg ati': [127], 'dat pl ataṃ': [128], 'gen pl ataṃ': [128], 'dat sg assa': [93, 61], 'gen sg assa': [93, 61],
+  'voc sg a': [57, 126], 'voc sg aṃ': [57, 126], 'voc sg ā': [57, 126], 'voc pl anto': [122],
+}, ['ant', A_MASC, [X]]);
+const ANT_F = decl({}, ['at', II_FEM, [241]], ['ant', II_FEM], ['ant', A_FEM]);
+const ANT_N = X => decl({
+  'nom sg aṃ': [125], 'nom pl anti': [92, 217], 'acc pl anti': [92, 217], 'voc pl anti': [92, 217],
+  'instr sg atā': [127], 'abl sg atā': [270, 127], 'dat sg ato': [127], 'gen sg ato': [127], 'loc sg ati': [127],
+  'dat pl ataṃ': [128], 'gen pl ataṃ': [128], 'voc sg a': [57, 126],
+}, ['ant', A_NT, [X]]);
+const ANT = X => ({ masc: ANT_M(X), fem: ANT_F, nt: ANT_N(X) });
+// -enta -onta -unta: as -anta
+const asA = (v, r) => rk => { const c = split(rk); return c && get(r, `${c.label} ${c.num} ${c.w.startsWith(v) ? 'a' + c.w.slice(1) : c.w}`); };
+const asAll = (v, g) => ({ masc: asA(v, g.masc), fem: asA(v, g.fem), nt: asA(v, g.nt) });
+// sabbanāma (รู. ๒๐๐-๒๓๑)
+const SABBA_M = { ...A_MASC, 'nom pl e': [284, 164], 'dat pl esaṃ': [293, 102, 168], 'dat pl esānaṃ': [293, 102, 168], 'gen pl esaṃ': [301, 102, 168], 'gen pl esānaṃ': [301, 102, 168] };
+const SABBA_N = { ...A_NT, 'nom pl e': [284, 164], 'dat pl esaṃ': [293, 102, 168], 'dat pl esānaṃ': [293, 102, 168], 'gen pl esaṃ': [301, 102, 168], 'gen pl esānaṃ': [301, 102, 168] };
+const SABBA_F = { ...A_FEM,
+  'instr sg issā': [288, 179, 62], 'dat sg issā': [293, 179, 62], 'gen sg issā': [301, 179, 62], 'loc sg issaṃ': [302, 179, 62],
+  'dat sg assā': [293, 179, 66, 62], 'gen sg assā': [301, 179, 66, 62], 'loc sg assaṃ': [302, 179, 66, 62],
+  'dat sg assāya': [293, 179, 66, 62, 65], 'gen sg assāya': [301, 179, 66, 62, 65], 'gen sg issāya': [301, 179, 62, 65],
+  'dat pl āsaṃ': [293, 168], 'dat pl āsānaṃ': [293, 168], 'gen pl āsaṃ': [301, 168], 'gen pl āsānaṃ': [301, 168],
+};
+const SABBA = { masc: SABBA_M, fem: SABBA_F, nt: SABBA_N };
+const pron = (pre, own = {}) => ({ masc: decl(own, [pre, SABBA_M]), fem: decl(own, [pre, SABBA_F]), nt: decl(own, [pre, SABBA_N]) });
+const TA = (() => { const own = { sa: [174], tissā: [179, 62, 64], tissāya: [179, 62, 64, 65], tissaṃ: [179, 62, 64] };
+  const g = r => decl(own, ['t', r], ['n', r, [175]], ['s', r, [174]]); return { masc: g(SABBA_M), fem: g(SABBA_F), nt: g(SABBA_N) }; })();
+const IMA = (() => { const own = { ayaṃ: [172], idaṃ: [129], anena: [171], iminā: [171], aminā: [171], ito: [248, 247],
+  ehi: [170, 101], esu: [170, 101], esaṃ: [170, 168], esānaṃ: [170, 168], imissā: [179, 62, 63], imissāya: [179, 62, 63, 65], imissaṃ: [179, 62, 63] };
+  const g = r => decl(own, ['im', r], ['', r, [177]]); return { masc: g(SABBA_M), fem: g(SABBA_F), nt: g(SABBA_N) }; })();
+const AMU = (() => { const own = { asu: [173], aduṃ: [130], adūni: [130], amūsaṃ: [168], amūsānaṃ: [168] };
+  return { masc: decl(own, ['am', U_MASC]), fem: decl(own, ['am', U_FEM]), nt: decl(own, ['am', U_NT]) }; })();
+// koci kāci kiñci: the -ci (-cana) is the particle; the rest is ka
+const KACI = (() => { const k = pron('k'); const g = r => rk => { const c = split(rk); if (!c) return null;
+  const w = c.w.replace(/ñ(ci|cana)(naṃ)?$|ñcanaṃ$/, 'ṃ').replace(/(ci|cana)$/, ''); return get(r, `${c.label} ${c.num} ${w}`); };
+  return { masc: g(k.masc), fem: g(k.fem), nt: g(k.nt) }; })();
+const AHAM = decl({ ahaṃ: [140], mayaṃ: [121], 'acc mamaṃ': [144], 'acc maṃ': [143], 'acc amhākaṃ': [162], 'acc no': [147],
+  'instr mayā': [145], 'instr me': [150], amhehi: [101], 'instr no': [151], mama: [141], 'dat mamaṃ': [120], 'gen mamaṃ': [120],
+  mayhaṃ: [142], 'dat me': [148], 'gen me': [148], amhaṃ: [163], 'dat amhākaṃ': [161], 'gen amhākaṃ': [161], 'dat no': [147], 'gen no': [147],
+  'abl mayā': [270, 145], mayi: [139] });
+const TVAM = decl({ 'nom tvaṃ': [140], 'acc tvaṃ': [146], 'acc tuvaṃ': [146], 'acc tavaṃ': [144], 'acc taṃ': [143], 'acc tumhākaṃ': [162], 'acc vo': [147],
+  'instr tayā': [145], 'instr te': [150], tumhehi: [101], 'instr vo': [151], tava: [141], tuyhaṃ: [142], 'dat te': [148], 'gen te': [148],
+  tumhaṃ: [163], 'dat tumhākaṃ': [161], 'gen tumhākaṃ': [161], 'dat vo': [147], 'gen vo': [147], 'abl tayā': [270, 145], tayi: [139], tvāyi: [139, 210] });
+// numbers (รู. ๒๒๗-๒๕๒)
+const PANCA = decl({ 'nom pl a': [134], 'acc pl a': [134], 'instr pl ahi': [90], 'instr pl abhi': [90, 99], 'abl pl ahi': [90], 'abl pl abhi': [90, 99],
+  'dat pl annaṃ': [67, 90], 'gen pl annaṃ': [67, 90], 'loc pl asu': [90] });
+const CHA = decl({ cha: [134], chahi: [90], chabhi: [90, 99], chabbhi: [90, 99], channaṃ: [67, 90], chasu: [90], chassu: [90] });
+const DVI = decl({ dve: [132], duve: [132], dvinnaṃ: [67], duvinnaṃ: [67], dvīhi: [89], dvībhi: [99, 89], dvibhi: [99], dvīsu: [89] });
+const TI = decl({ tayo: [133], tisso: [133], tīṇi: [133], tīhi: [89], tībhi: [99, 89], tiṇṇaṃ: [87], tiṇṇannaṃ: [87], tissannaṃ: [133, 67], tīsu: [89] });
+const CATU = decl({ cattāro: [133], catasso: [133], cattāri: [133], catunnaṃ: [67], catassannaṃ: [133, 67], catūhi: [89], catubbhi: [99], catūsu: [89] });
+// nouns of their own
+const AR_OWN = { 'nom sg ā': [199], 'dat sg u': [203], 'gen sg u': [203], 'voc sg ā': [57, 244], 'voc sg a': [57, 244, 246] };
+const AR_M = decl({ ...AR_OWN, 'nom pl āro': [200, 205], 'acc sg āraṃ': [200], 'acc sg araṃ': [200, 209], 'acc pl āre': [200, 107], 'acc pl āro': [200, 205],
+  'instr sg ārā': [200, 207], 'abl sg ārā': [270, 200, 207], 'instr pl ārehi': [200, 101], 'abl pl ārehi': [200, 101],
+  'dat pl ārānaṃ': [201], 'gen pl ārānaṃ': [201], 'dat pl ānaṃ': [202], 'gen pl ānaṃ': [202], 'loc sg ari': [200, 206, 208],
+  'loc pl āresu': [200, 101], 'voc sg e': [57, 113], 'voc pl āro': [200, 205] }, ['', U_MASC]);
+const AR2_OWN = { ...AR_OWN, 'nom pl aro': [200, 209, 205], 'acc sg araṃ': [200, 209], 'acc pl are': [200, 209, 107], 'acc pl aro': [200, 209, 205],
+  'instr sg arā': [200, 209, 207], 'abl sg arā': [270, 200, 209, 207], 'instr pl arehi': [200, 209, 101], 'abl pl arehi': [200, 209, 101],
+  'dat pl arānaṃ': [200, 209, 201], 'gen pl arānaṃ': [200, 209, 201], 'loc sg ari': [200, 206], 'loc pl aresu': [200, 209, 101], 'voc pl aro': [200, 209, 205] };
+const AR2_M = decl(AR2_OWN, ['', U_MASC]);
+const AR_F = decl({ ...AR2_OWN, 'voc sg e': [57, 114] }, ['', U_FEM], ['', A_FEM]);
+const GO = decl({ gāvo: [74, 205], gavo: [75, 205], gāvuṃ: [74, 76], 'acc gavaṃ': [75], 'acc gāvaṃ': [74], 'dat gavaṃ': [77], 'gen gavaṃ': [77] },
+  ['gāv', A_MASC, [74]], ['gav', A_MASC, [75]]);
+const RAJA = decl({ rājā: [189], rājāno: [190], 'acc sg rājānaṃ': [188], raññā: [137], 'abl raññā': [270, 137], rañño: [135], rājino: [135],
+  raññaṃ: [136], raññe: [138], rājini: [138], rājubhi: [169, 99], rājūbhi: [169, 89, 99], rājūhi: [169, 89], rājūnaṃ: [169, 89], rājūsu: [169, 89],
+  'voc sg rāja': [57, 244, 246], 'voc sg rājā': [57, 244] }, ['rāj', A_MASC]);
+const BRAHMA = decl({ brahmā: [189], brahmāno: [190], 'acc sg brahmānaṃ': [188], brahmunā: [198], 'abl brahmunā': [270, 198], brahmuno: [198, 117],
+  brahmūhi: [198, 89], brahmūnaṃ: [198, 89], brahmani: [197], 'voc sg brahme': [57, 193], 'voc sg brahma': [57, 244, 246] }, ['brahm', A_MASC]);
+const ATTA = decl({ 'nom sg ā': [189], 'nom pl āno': [190], 'acc pl āno': [190], 'voc pl āno': [190], 'acc sg ānaṃ': [188],
+  'instr pl anehi': [211], 'abl pl anehi': [211], 'dat sg ano': [213], 'gen sg ano': [213], 'abl sg anā': [214], 'loc sg ani': [212],
+  'loc pl anesu': [211], 'voc sg a': [57, 244, 246], 'voc sg ā': [57, 244] }, ['', A_MASC]);
+const YUVA = decl({ yuvā: [152], yuvāno: [155], yuvanehi: [157], yuvanā: [159], 'voc sg yuva': [57, 244, 246], 'voc sg yuvā': [57, 244] }, ['yuv', A_MASC]);
+const ADDHA = decl({ addhā: [152], addhāno: [155], addhunā: [159], addhāne: [156], 'voc sg addha': [57, 244, 246] }, ['addh', A_MASC]);
+const MANAS = decl({ 'instr sg asā': [181, 184], 'abl sg asā': [181, 184], 'dat sg aso': [182, 184], 'gen sg aso': [182, 184], 'loc sg asi': [181, 184] },
+  ['', A_MASC], ['', A_NT]);
+const KAMMA = decl({ kammunā: [160], kammanā: [160], kammuno: [160, 117], kammani: [197] }, ['kamm', A_NT]);
+const yā = [59, 112, 72], yaṃ = [59, 68, 72];   // รตฺยา: ปสญฺญสฺส จ
+// the declensions each DPD table takes, by the gender of its columns ("masc sg" -> masc; "x pl", "1st sg"; "*": a column
+// with no gender, as the verbs' "sg" and "reflexive sg"). A cell no rule makes is linked to the sutta of its case or tense
+const A3 = { masc: A_MASC, fem: A_FEM, nt: A_NT }, AII = { masc: A_MASC, fem: II_FEM, nt: A_NT };
 const PATTERNS = {
   'a masc': { masc: A_MASC }, 'a masc pl': { masc: A_MASC }, 'a nt': { nt: A_NT }, 'ā fem': { fem: A_FEM },
-  'a adj': { masc: A_MASC, fem: A_FEM, nt: A_NT }, 'a pp': { masc: A_MASC, fem: A_FEM, nt: A_NT }, 'a ptp': { masc: A_MASC, fem: A_FEM, nt: A_NT },
+  'a adj': A3, 'a pp': A3, 'a ptp': A3,
   'i masc': { masc: I_MASC }, 'ī masc': { masc: II_MASC }, 'u masc': { masc: U_MASC }, 'ū masc': { masc: UU_MASC },
   'i fem': { fem: I_FEM }, 'ratti fem': { fem: RATTI }, 'ī fem': { fem: II_FEM }, 'u fem': { fem: U_FEM }, 'ū fem': { fem: UU_FEM },
   'i nt': { nt: I_NT }, 'u nt': { nt: U_NT },
   'i adj': { masc: I_MASC, fem: I_FEM, nt: I_NT }, 'ī adj': { masc: II_MASC, fem: II_FEM, nt: I_NT },
   'u adj': { masc: U_MASC, fem: U_FEM, nt: U_NT }, 'ū adj': { masc: UU_MASC, fem: UU_FEM, nt: U_NT },
+  // the same declensions: plural only, east forms, ordinals and numbers declined as nouns
+  'a nt pl': { nt: A_NT }, 'ā fem pl': { fem: A_FEM }, 'i masc pl': { masc: I_MASC }, 'ī masc pl': { masc: II_MASC }, 'u masc pl': { masc: U_MASC },
+  'i fem pl': { fem: I_FEM }, 'ī fem pl': { fem: II_FEM }, 'u fem pl': { fem: U_FEM }, 'u nt pl': { nt: U_NT },
+  'a masc east': { masc: A_MASC }, 'a nt east': { nt: A_NT }, 'a adj east': A3, 'a pp east': A3, 'a ordin east': AII,
+  'a ordin': A3, 'aī adj': AII, 'aī ordin': AII, 'a2 card': { nt: A_NT }, 'i card': { fem: I_FEM }, 'i2 card': { fem: I_FEM }, 'ā card': { fem: A_FEM },
+  'aka adj': { masc: decl({}, ['ak', A_MASC]), fem: decl({}, ['ik', A_FEM], ['ak', A_FEM]), nt: decl({}, ['ak', A_NT]) },
+  'u root': { masc: U_MASC }, 'u ve': { masc: U_MASC }, 'ā root': { masc: A_MASC }, 'ā letter': { masc: A_MASC },
+  'vī fem': { fem: decl({ byā: yā, vyā: yā }, ['v', II_FEM]) },
+  // nouns of their own
+  'ar masc': { masc: AR_M }, 'ar2 masc': { masc: AR2_M }, 'ar fem': { fem: AR_F }, 'mātar fem': { fem: decl({ matyā: yā, matyaṃ: yaṃ }, ['māt', AR_F]) },
+  'a2 masc': { masc: ATTA }, 'rāja masc': { masc: RAJA }, 'brahma masc': { masc: BRAHMA }, 'go masc': { masc: GO },
+  'yuva masc': { masc: YUVA }, 'addha masc': { masc: ADDHA }, 'as masc': { masc: MANAS }, 'kamma nt': { nt: KAMMA },
+  'a nt irreg': { nt: decl({ 'loc sg ani': [197] }, ['', A_NT]) }, 'jantu masc': { masc: decl({ 'nom pl jantuno': [58, 119] }, ['jant', U_MASC]) },
+  'jāti fem': { fem: decl({ jaccā: yā }, ['jāt', I_FEM]) }, 'parisā fem': { fem: decl({}, ['paris', A_FEM]) },
+  'nadī fem': { fem: decl({ najjā: yā, 'loc najjaṃ': yaṃ, 'acc najjaṃ': [223, 72], najjo: [59, 72] }, ['nad', II_FEM]) },
+  'pokkharaṇī fem': { fem: decl({ pokkharaññā: yā, pokkharaññaṃ: yaṃ, pokkharañño: [59, 72] }, ['pokkharaṇ', II_FEM]) },
+  'anta masc': { masc: decl({}, ['ant', A_MASC]) }, 'māna prp': { masc: decl({}, ['mān', A_MASC]), fem: decl({}, ['mān', A_FEM]), nt: decl({}, ['mān', A_NT]) },
+  'āna prp': { masc: decl({}, ['ān', A_MASC]), fem: decl({}, ['ān', A_FEM]), nt: decl({}, ['ān', A_NT]) },
+  'ant masc': { masc: ANT_M(92) }, 'ant adj': ANT(92), 'anta adj': ANT(187), 'anta prp': ANT(187),
+  'enta prp': asAll('e', ANT(187)), 'onta prp': asAll('o', ANT(187)), 'unta prp': asAll('u', ANT(187)),
+  'arahant masc': { masc: decl({}, ['arah', ANT_M(187)]) },
+  'bhavant masc': { masc: decl({ bho: [243], bhonto: [243], bhotā: [243], bhoto: [243], bhante: [243] }, ['bhav', ANT_M(187)]) },
+  'santa masc': { masc: decl({ sabbhi: [185] }, ['s', ANT_M(187)]) },
+  'santa adj': { masc: decl({ sabbhi: [185] }, ['s', ANT_M(187)]), fem: decl({}, ['s', ANT_F]), nt: decl({ sabbhi: [185] }, ['s', ANT_N(187)]) },
+  'santa prp': { masc: decl({}, ['s', ANT_M(187)]), fem: decl({}, ['s', ANT_F]), nt: decl({}, ['s', ANT_N(187)]) },
+  // sabbanāma and numbers
+  'a pron': SABBA, 'a pron east': SABBA, 'ya pron': pron('y'), 'ka pron': pron('k'), 'ta pron': TA, 'ima pron': IMA, 'amu pron': AMU,
+  'eka adj': pron('ek'), 'eka card': pron('ek'), 'ekacca pron': pron('ekacc'), 'ubhaya adj': pron('ubhay'), 'kaci pron': KACI,
+  'kati pron pl': { masc: decl({}, ['kat', I_MASC]), fem: decl({}, ['kat', I_MASC]), nt: decl({}, ['kat', I_MASC]) },
+  'ubha pron': { '*': decl({ ubhinnaṃ: [86] }) }, 'ahaṃ pron': { '1st': AHAM }, 'tvaṃ pron': { '2nd': TVAM },
+  'a1 card': { x: PANCA }, 'cha card': { x: CHA }, 'dvi card': { x: DVI }, 'ti card': { masc: TI, fem: TI, nt: TI }, 'catu card': { masc: CATU, fem: CATU, nt: CATU },
 };
+// verbs (รู. ๔๒๔-๕๔๔): every cell takes the sutta of its tense and the sutta of its endings; cls: the suttas of the
+// verb's group (its vikaraṇa) in the present, imperative and optative; a: an a-stem; x: [a test of the word, suttas]
+const VERB = ({ cls = [], a = false, x = [] } = {}) => ({ '*': rk => {
+  const c = split(rk); if (!c) return null; const t = c.label.split(' ')[0], T = TENSE[t]; if (!T) return null;
+  const e = c.w, sg = /sg$/.test(c.num), out = [...T];
+  if (/^reflexive/.test(c.num)) out.push(407);   // ปราณฺยตฺตโนปทานิ
+  if (t === 'pr' || t === 'imp' || t === 'opt') out.push(...cls);
+  for (const [re, s] of x) if (re.test(e)) out.push(...s);
+  if (a && (t === 'pr' || t === 'imp') && /ā(mi|ma|hi)$/.test(e)) out.push(478);   // akāro dīghaṃ himimesu
+  if (t === 'imp' && c.label.endsWith('2nd') && sg && /a$/.test(e)) out.push(479);   // hilopaṃ vā
+  if ((t === 'fut' || t === 'cond') && /iss/.test(e)) out.push(516);   // ikārāgamo
+  if (t === 'cond') out.push(519);
+  if (t === 'aor' && /iṃsu$/.test(e)) out.push(504);
+  else if (t === 'aor' && /^i./.test(e) && e !== 'iṃ') out.push(516);
+  if (t === 'aor' && e === 'i') out.push(517);
+  if (t === 'opt' && (sg && /e$/.test(e) || /^e(ma|mu|mase)$/.test(e))) out.push(517);
+  return [...new Set(out)];
+} });
+const v = VERB;
+Object.assign(PATTERNS, {
+  'ati pr': v({ cls: [445], a: true }), 'āti pr': v({ cls: [449] }), 'eti pr': v({ cls: [452, 523] }), 'oti pr': v({ cls: [451] }),
+  'eti pr 2': v({ cls: [445, 485, 510] }), 'hoti pr': v({ cls: [445, 485, 510] }), 'hanati pr': v({ cls: [445], a: true }),
+  'dakkhati pr': v({ cls: [445], a: true, x: [[/^d(akkh|acch)/, [471]]] }),
+  'karoti pr': v({ cls: [451], x: [[/^kur/, [511, 512]]] }), 'kubbati pr': v({ x: [[/./, [517]]] }), 'kayirā opt': v({ cls: [451] }),
+  'atthi pr': v({ x: [[/^atthi$/, [494]], [/^asi$/, [496]], [/^attha$/, [493]], [/^a(mh|sm)/, [492]], [/^sant/, [506]], [/^atthu$/, [495]]] }),
+  'natthi pr': v({ x: [[/^natthi$/, [494]], [/^nasi$/, [496]], [/^nattha$/, [493]], [/^namh/, [492]]] }),
+  'brūti pr': v({ x: [[/^bravīti$/, [520]], [/^bruv/, [71]]] }), 'dammi pr': v({ x: [[/^dam/, [482]]] }),
+  'dajjā opt': v({ x: [[/./, [499]]] }), 'vajjā opt': v({ x: [[/./, [500]]] }), 'jāniyā opt': v({ x: [[/./, [470, 508]]] }), 'siyā opt': v({ x: [[/./, [506]]] }), 'ssa opt': v(),
+  'eyya opt': v(), 'ati fut': v(), 'issati fut': v(), 'ssati fut': v(), 'hiti fut': v({ x: [[/./, [480]]] }), 'essa cond': v(), 'issa cond': v(),
+  'i aor': v(), 'i aor aṃsu': v(), 'i aor issaṃ': v(), 'i aor isuṃ': v(), 'esi aor': v(), 'āsi aor': v(), 'āsi aor irreg': v(), 'āsi aor iṃsu': v(),
+  'avoca aor': v({ x: [[/^avo/, [477]], [/^a/, [519]]] }), 'avaca imperf': v({ x: [[/^a/, [519]]] }),
+  'addasā imperf': v({ x: [[/^a/, [519]], [/dakkh|dis|pass|das/, [471]]] }), 'ddasa aor': v({ x: [[/dakkh|pass/, [471]]] }),
+  'assosi aor': v({ x: [[/^a/, [519]]] }), 'lattha aor': v({ x: [[/./, [497]]] }), 'pivi aor': v({ x: [[/^piv/, [469]]] }),
+  'hari aor': v(), 'hosi aor': v(), 'kari aor': v(), 'paccabyādhi aor': v(), 'ā imperf': v(), 'a perf': v(), 'āha perf': v({ x: [[/./, [475]]] }),
+});
 const RULES = { A_MASC, A_NT, A_FEM, I_MASC, II_MASC, U_MASC, UU_MASC, I_FEM, RATTI, II_FEM, U_FEM, UU_FEM, I_NT, U_NT };
+const GENS = new Set(['masc', 'fem', 'nt', 'x', '1st', '2nd']);
 // notes under a table: a cell with no sutta of its own, or one that needs words, with places in the CST books that
 // show it. ex: [word as found, as the commentary explains it, Tipiṭaka book id, page, Roman word to mark]
 const NOTE_DEFS = {
@@ -185,6 +355,16 @@ const NOTE_DEFS = {
     suttas: [296],
     ex2: [['ภูตา', '', 'tp-s0202a', 73, 'bhūtā']],
   },
+  east: {
+    title: 'รูป -เอ ในช่องปฐมาเอกวจนะ',
+    text: 'รูป -เอ ในปฐมาวิภัตติ (เช่น พาเล = พาโล) เป็นสำนวนภาษามาคธีเก่าที่พบในพระบาลีบางแห่ง ไม่พบสูตรทำรูปนี้ในกัจจายนะ อรรถกถาแก้เป็นรูป -โอ เช่น',
+    ex: [
+      ['วนปฺปคุมฺเพ', 'วนปฺปคุมฺโพ', 'tp-s0501a', 160, 'vanappagumbe'],
+      ['นตฺถิ อตฺตกาเร', 'อตฺตกาโร', 'tp-s0101m', 50, 'natthi attakāre'],
+    ],
+    more: 'สัททนีติ ปทมาลา อธิบายไว้ว่า “ปจฺจตฺเตกวจนพหุวจนานญฺจ เอการาเทโส เวทิตพฺโพ” คือปฐมาวิภัตติทั้งเอกวจนะและพหุวจนะแปลงเป็น เอ ได้',
+    ex2: [['เอการาเทโส', '', 'tp-e0803n', 161, 'ekārādeso veditabbo']],
+  },
   comps: {
     title: 'ช่อง “ในสมาส”',
     text: 'ช่อง “ในสมาส” คือรูปของศัพท์นี้เมื่อเข้าสมาสเป็นลุตตสมาส (ลบวิภัตติ) แล้วมีศัพท์อื่นต่อท้าย ศัพท์นี้คงรูปเดิม ไม่มีวิภัตติ ส่วนศัพท์ท้ายสุดแจกวิภัตติตามปกติ (ถ้าเป็นอลุตตสมาส วิภัตติของศัพท์หน้ายังคงอยู่) เช่น',
@@ -196,43 +376,46 @@ const NOTE_DEFS = {
     suttas: [317, 318],
   },
 };
-// the note of a cell: every "in comps" cell of a declension that has rules, and -ā in the instrumental of the a stems
-const noteOf = (rules, rk) => /^in comps /.test(rk) && Object.keys(rules).some(k => /^in comps /.test(k)) ? 'comps'
-  : rk === 'instr sg ā' && (rules === A_MASC || rules === A_NT) ? 'ablInstr' : null;
-// a DPD table and the rules -> { pat: {key: suttas}, notes: [{...def, cells}] }
+// the note of a cell: "in comps", -ā in the instrumental of the a stems, the east -e of the nominative
+const noteOf = (p, gen, rules, rk) => /^in comps /.test(rk) ? 'comps'
+  : rk === 'instr sg ā' && (rules === A_MASC || rules === A_NT) ? 'ablInstr'
+  : / east$/.test(p) && (gen === 'masc' || gen === 'nt') && /^(nom|voc) sg e$/.test(rk) ? 'east' : null;
+// the DPD tables and the rules -> { pat: {key: suttas}, notes: [{...def, cells}], base: the cells linked to their case only }
 function build(tables) {
-  const pat = {}, notes = {};
-  for (const [p, gens] of Object.entries(PATTERNS)) {
-    const t = tables[p]; if (!t) throw new Error('no table ' + p);
-    const out = {}, used = new Map();
+  const pat = {}, notes = {}, base = {};
+  for (const p of Object.keys(tables).sort()) {
+    const t = tables[p], gens = PATTERNS[p] || {}, out = {}, used = new Map(); let nb = 0;
     t.c.forEach((col, k) => {
-      const words = col.trim().split(/\s+/), num = words[words.length - 1], gen = words[0];
-      const rules = gens[gen]; if (!rules) return;
+      const words = col.trim().split(/\s+/), gen = GENS.has(words[0]) ? words[0] : '*', num = (gen === '*' ? words : words.slice(1)).join(' ');
+      const rules = gens[gen] || gens['*'];
       for (const [label, cells] of t.r) for (const end of (cells[k] || '').split(/,\s*/).map(e => e.trim()).filter(Boolean)) {
-        const rk = `${label} ${num} ${end}`, key = `${label} ${col.trim()} ${end}`;
-        if (rules[rk]) out[key] = rules[rk].map(x => ref(x).join(':'));
-        const nid = noteOf(rules, rk);
+        const lab = label.replace(/^(masc|fem|nt) /, '').replace(/ (sg|pl)$/, '');
+        const rk = `${lab} ${num} ${end}`, key = `${label} ${col.trim()} ${end}`;
+        const own = get(rules, rk), r = own || BASE(rk);
+        if (r) out[key] = r.map(x => ref(x).join(':'));
+        if (!own && r && lab !== 'in comps') nb++;
+        const nid = noteOf(p, gen, rules, rk);
         if (nid) { if (!used.has(nid)) used.set(nid, []); used.get(nid).push(key); }
       }
     });
-    pat[p] = out;
+    pat[p] = out; if (nb) base[p] = nb;
     if (used.size) notes[p] = [...used].map(([id, cells]) => ({ ...NOTE_DEFS[id], cells }));
   }
-  return { pat, notes };
+  return { pat, notes, base };
 }
 const ref = x => typeof x === 'number' ? ['kacc', x] : [x.split(':')[0], +x.split(':')[1]];
 module.exports = { RULES, PATTERNS, NOTE_DEFS, build, ref };
 if (require.main === module) {
   const root = path.join(__dirname, '..'), books = {};
-  const { pat, notes } = build(require(path.join(root, 'data/dpd-tables.json')));
-  const used = [...new Set([...Object.values(RULES).flatMap(t => Object.values(t).flat()), ...Object.values(NOTE_DEFS).flatMap(n => n.suttas || [])].map(String))];
+  const { pat, notes, base } = build(require(path.join(root, 'data/dpd-tables.json')));
+  const used = [...new Set([...Object.values(pat).flatMap(t => Object.values(t).flat()), ...Object.values(NOTE_DEFS).flatMap(n => (n.suttas || []).map(x => 'kacc:' + x))])];
   const head = {}, rupa = {};
   for (const u of used) {
-    const [bk, n] = ref(/^\d+$/.test(u) ? +u : u), b = books[bk] || (books[bk] = require(path.join(root, `data/book-${bk}.json`)));
+    const [bk, n] = ref(u), b = books[bk] || (books[bk] = require(path.join(root, `data/book-${bk}.json`)));
     const p = b.pages.find(p => p.n === n); if (!p) throw new Error(`no sutta ${bk} ${n}`);
     if (bk === 'kacc') { const m = p.t.match(new RegExp(`(?:^|\\s)${n},\\s*(\\d+)\\.\\s*([^\\n]+?\\.)`)); if (!m) throw new Error('no Kaccāyana sutta ' + n); rupa[n] = +m[1]; head[`${bk}:${n}`] = m[2]; }
     else head[`${bk}:${n}`] = (p.t.split('\n')[0].match(/^[๐-๙\d]+\.\s*(.+)$/) || [, ''])[1].trim();
   }
   fs.writeFileSync(path.join(root, 'data/grammar-links.json'), JSON.stringify({ head, rupa, pat, notes }) + '\n');
-  console.log('suttas', used.length);
+  console.log('suttas', used.length, 'tables', Object.keys(pat).length, 'cells with the case only', JSON.stringify(base));
 }

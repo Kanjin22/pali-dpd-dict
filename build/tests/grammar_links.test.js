@@ -9,7 +9,7 @@ test('grammar links are built from build/grammar_links.js', () => {
 });
 const cellOk = (pat, k) => {
   const t = tables[pat]; assert.ok(t, pat);
-  const col = t.c.find(c => k.includes(` ${c.trim()} `)); assert.ok(col, `${pat}: ${k}`);
+  const col = [...t.c].sort((a, b) => b.length - a.length).find(c => k.includes(` ${c.trim()} `)); assert.ok(col, `${pat}: ${k}`);
   const [label, end] = k.split(` ${col.trim()} `), row = t.r.find(r => r[0] === label);
   assert.ok(row, `${pat}: ${k}`); assert.ok(row[1][t.c.indexOf(col)].split(/,\s*/).includes(end), `${pat}: ${k}`);
 };
