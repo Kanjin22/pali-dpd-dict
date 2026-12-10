@@ -20,5 +20,5 @@ test('common headwords are there, and the licence is named', () => {
   assert.match(pts.license, /by-nc\/3\.0/);
 });
 test('the service worker keeps it offline after the first opening', () => {
-  assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /\(book-\[a-z0-9\]\+\|pts\)\\\.json/);
+  assert.match(fs.readFileSync(path.join(root, 'sw.js'), 'utf8'), /\(book-\[a-z0-9\]\+\|pts\|tipi\\\/\[a-z0-9\]\+\)\\\.json/);
 });

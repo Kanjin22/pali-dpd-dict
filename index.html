@@ -232,7 +232,7 @@ ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}ul.gl li{padding
 #rdIn{width:100%;font:500 19px/1.7 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
 .rdro{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}.rdro input{width:20px;height:20px;accent-color:var(--robe)}
 .rdtext{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
-.rdl{margin:0 0 .4em;font:500 20px/1.9 "Noto Serif Thai",serif;overflow-wrap:anywhere}.pn{display:inline-block;vertical-align:top;line-height:1.35;padding-top:5px}
+.rdl{margin:0 0 .4em;font:500 20px/1.9 "Noto Serif Thai",serif;overflow-wrap:anywhere}.pn{display:inline-block;vertical-align:top;line-height:1.35}.fnm{display:inline-block;vertical-align:top;font-size:.72em;line-height:1;font-weight:700;color:var(--saff);margin:0 2px 0 -1px}
 .tk{font:inherit;display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;padding:0 3px;margin:0 1px;border:0;background:none;color:inherit;cursor:pointer;border-radius:6px;min-height:40px;line-height:1.35}
 .tk .r{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .tk:hover,.tk.sel{background:color-mix(in srgb,var(--saff) 22%,transparent)}
@@ -287,13 +287,14 @@ body.sopen h2.tp .tsrch{display:none}
 .bk-ind{margin-left:calc(var(--ind)*.3em)}@media(max-width:600px){.bk-ind{margin-left:calc(var(--ind)*.06em)}}   /* a phone is too narrow for the printed indent */
 /* fit: on a phone the printed lines are shrunk to the width of the screen (bkApplyFit) */
 #bkText.fit{padding:10px 6px}@media(max-width:600px){#bkText.fit{margin-inline:-10px}}
-#bkText.fit .bk-l{font-size:var(--bkfs,20px);line-height:1.7;margin-bottom:0}#bkText.fit .tk{padding:0 1px;margin:0;min-height:34px}#bkText.fit .tk .r{font-size:.7em}#bkText.fit .pn{padding-top:2px}
+#bkText.fit .bk-l{font-size:var(--bkfs,20px);line-height:1.7;margin-bottom:0}#bkText.fit .tk{padding:0 1px;margin:0;min-height:34px}#bkText.fit .tk .r{font-size:.7em}
 #bkText.measure .bk-l{white-space:nowrap;width:max-content}
 #retBar{position:sticky;top:0;z-index:6;margin:0 -16px 8px;padding:6px 16px;background:var(--bg);border-bottom:1px solid var(--line)}#retBar[hidden]{display:none}#retGo{width:100%;min-height:44px}
 body:has(#retBar:not([hidden])) .rt-g{top:57px}
 #bkFit{display:none;font:inherit;font-weight:400;font-size:15px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:600px),(max-height:500px) and (pointer:coarse){#bkFit{display:inline-block}}.bk-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0 6px}.bk-head #bkTitle{margin:0}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
+.bk-tp{margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}.bk-tp>summary{cursor:pointer;padding:12px 2px;font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.bk-tp>summary small{font-weight:400;font-size:13px;color:var(--mute)}.bk-tp[open]{padding-bottom:4px}
 .bk-zone{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--leaf2);color:var(--robe)}#bkPick>.bk-zone:first-child{margin-top:12px}#bkPick h3{margin:14px 0 6px;font-size:16px}
 .bk-tx{margin:0 0 .45em;font:400 18px/1.85 "Noto Serif Thai",serif;overflow-wrap:anywhere}.bk-tx.ind{text-indent:1.6em}.bk-tx.g{margin-left:1.6em;color:var(--robe)}.bk-gap{height:.5em}
 .bk-h{font:700 19px/1.6 "Noto Serif Thai",serif;color:var(--robe);margin:.9em 0 .4em}.bk-h.lv1{text-align:center;font-size:21px}.bk-tx.hit,.bk-h.hit{background:var(--leaf);border-radius:6px;box-shadow:0 0 0 4px var(--leaf)}
@@ -1896,6 +1897,7 @@ const rdAcc = () => ({ seen: new Map(), nOk: 0, nSplit: 0, nNo: 0, groups: new M
 // one run of Roman text -> paragraphs of tappable words.
 // opt (book pages only): { lk, gap } — lk: the links of this printed line (book.js linkLines); gap: a hyphen inside a verse line
 // ties the words on either side of it. The pieces of such a word are separate buttons that share one index (data-tk), one reading and one count.
+const RD_FNM = /(^|[\s"“‘'(])(\[?[๐-๙]+\]?)-(?=[\s,.;:ฯ"”’']|$)/g, RD_FNM1 = /^\[?[๐-๙]+\]?-(?=[\s,.;:ฯ"”’']|$)/;
 function rdLinesHtml(text, cls, acc, opt) {
   const lk = (opt && opt.lk) || [], gap = !!(opt && opt.gap);
   const headLk = lk.find(o => o.pos !== 'first'), tailLk = lk.find(o => o.pos !== 'last');   // 'mid' is both: the line holds one piece
@@ -1910,7 +1912,14 @@ function rdLinesHtml(text, cls, acc, opt) {
     const segs = line.split(RD_TOKEN), lastTok = segs.length - 2; let second = -1, pending = null;
     return `<p class="rdl${cls ? ' ' + cls : ''}">${segs.map((seg, idx) => {
       if (!seg) return '';
-      if (idx % 2 === 0) return /\S/.test(seg) ? `<span class="pn">${esc(seg)}</span>` : ' ';
+      // the spaces around a mark stay outside its box, where they show (an inline-block drops its own end spaces): "วา, ภิกฺขเว"
+      // a footnote mark of a printed book ("สตฺถารํ ๑- ปญฺโห", "[๑]-" where another edition has more words): a small raised
+      // number against the word before it
+      if (idx % 2 === 0) {
+        if (!/\S/.test(seg)) return ' ';
+        const t = seg.trim(), h = esc(t.replace(RD_FNM, '$1\u0001$2\u0002')).replace(/\u0001(.*?)\u0002/g, '<sup class="fnm">$1</sup>');   // found before esc turns " into &quot;
+        return `${/^\s/.test(seg) && !RD_FNM1.test(t) ? ' ' : ''}<span class="pn">${h}</span>${/\s$/.test(seg) ? ' ' : ''}`;
+      }
       let r;
       if (idx === 1 && headLk && acc.groups.has(headLk.g)) r = acc.groups.get(headLk.g);          // the rest of a word begun on an earlier line
       else if (idx === lastTok && tailLk && (tailLk.pos === 'first' || !acc.groups.has(tailLk.g))) {  // the start of a word that goes on in the next line
@@ -2260,10 +2269,14 @@ const BK = { index: null, indexP: null, books: new Map(), loading: new Map() };
 const bkPhone = window.matchMedia('(max-width:600px),(max-height:500px) and (pointer:coarse)'), BK_FS_MAX = 20, BK_FS_MIN = 12;
 let bkFit = store.get('pali-book-fit', true) !== false;   // phone, printed lines: shrink the text to the screen, or keep it large
 let bkFaith = store.get('pali-book-faith', true) !== false;
-function bkLoadIndex() { return BK.indexP ||= fetchJSON('data/book-index.json').then(x => (BK.index = x)).catch(e => { BK.indexP = null; throw e; }); }
+// the Tipiṭaka (data/tipi-index.json, build/cst_tipitaka.js) joins the list of books; without it the other books still open
+function bkLoadIndex() {
+  return BK.indexP ||= Promise.all([fetchJSON('data/book-index.json'), fetchJSON('data/tipi-index.json').catch(() => null)])
+    .then(([x, tp]) => { BK.tipi = tp; if (tp) x.books = x.books.concat(tp.books); return (BK.index = x); }).catch(e => { BK.indexP = null; throw e; });
+}
 function bkLoad(id) {
   if (BK.books.has(id)) return Promise.resolve(BK.books.get(id));
-  if (!BK.loading.has(id)) BK.loading.set(id, fetchJSON(`data/book-${id}.json`).then(b => { BK.books.set(id, b); BK.loading.delete(id); return b; }).catch(e => { BK.loading.delete(id); throw e; }));
+  if (!BK.loading.has(id)) BK.loading.set(id, fetchJSON(id.startsWith('tp-') ? `data/tipi/${id.slice(3)}.json` : `data/book-${id}.json`).then(b => { BK.books.set(id, b); BK.loading.delete(id); return b; }).catch(e => { BK.loading.delete(id); throw e; }));
   return BK.loading.get(id);
 }
 const bkHere = id => view && view.k === 'book' && view.id === id;   // is the person still looking at this book?
@@ -2276,16 +2289,29 @@ const bkClassName = c => c === 2 ? 'ประโยค ๑-๒' : 'ป.ธ.' + b
 function bkPickHtml(books) {
   const list = bs => `<div class="bk-books">${bs.map(b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`).join('')}</div>`;
   // two zones: the set books of the classes (with the class chips) and the grammar books (group "gram", read as text)
-  const gram = books.filter(b => b.group === 'gram'), study = books.filter(b => b.group !== 'gram');
+  const gram = books.filter(b => b.group === 'gram'), study = books.filter(b => b.group !== 'gram' && b.group !== 'tipi');
   const of = k => study.filter(b => b.use && b.use[k].includes(bkClass)), tr = of('tr'), rev = of('rev');
   const chips = `<div class="bkf" role="group" aria-label="ชั้นเรียน">${[0, ...BK_CLASSES].map(c => `<button type="button" data-bkcls="${c}" aria-pressed="${c === bkClass}">${c ? bkClassName(c) : 'ทั้งหมด'}</button>`).join('')}</div>`;
   const head = `<h2 class="bk-zone">หนังสือเรียน <small>ประโยค ๑-๒ ถึง ป.ธ.๙</small></h2>
     <p class="how" style="margin:0 0 8px">เปิดอ่านทีละหน้าตามฉบับพิมพ์ แตะคำเพื่อดูความหมาย หรือกด “เก็บคำ” ไว้ท่องในหน้าบุ๊กมาร์ก (ปุ่มดาวบนหัวเว็บ)</p>`;
   const gramHtml = gram.length ? `<h2 class="bk-zone">บาลีไวยากรณ์ <small>อ่านเป็นตัวหนังสือ มีสารบัญ</small></h2>
     <p class="how" style="margin:0 0 8px">ตำราภาษาไทยของ อ.เวทย์ (แตะเชิงอรรถ รู. กจฺ. โมค. เพื่อเปิดสูตรนั้น) และต้นฉบับบาลีฉบับฉัฏฐสังคายนา</p>${list(gram)}` : '';
-  if (!bkClass) return head + chips + list(study) + gramHtml;
+  const tipiHtml = bkTipiHtml(books.filter(b => b.group === 'tipi'));
+  if (!bkClass) return head + chips + list(study) + gramHtml + tipiHtml;
   return head + chips + `<h3>แปลมคธเป็นไทย</h3>${tr.length ? list(tr) : ''}`
-    + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml;
+    + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml + tipiHtml;
+}
+// the Tipiṭaka: a fold for each piṭaka or nikāya, and in it the Pāḷi, the aṭṭhakathā and the ṭīkā
+function bkTipiHtml(tp) {
+  if (!tp.length || !BK.tipi) return '';
+  const L = BK.tipi.layers, btn = b => `<button type="button" class="bk-book" data-book="${esc(b.id)}"><b>${esc(b.title)}</b><span class="how">${bkNum(b.count)} หน้า</span></button>`;
+  return `<h2 class="bk-zone">พระไตรปิฎก <small>ฉบับฉัฏฐสังคายนา พร้อมอรรถกถา ฎีกา</small></h2>
+    <p class="how" style="margin:0 0 8px">แตะชื่อหมวดเพื่อดูคัมภีร์ แตะคำในหน้าเพื่อดูความหมาย คัมภีร์ที่เปิดแล้วอ่านออฟไลน์ได้ (โหลดครั้งแรกเล่มละราว ๑๐๐–๓๐๐ KB)</p>`
+    + BK.tipi.sections.map(sec => {
+      const bs = tp.filter(b => b.sec === sec.k); if (!bs.length) return '';
+      const parts = ['m', 'a', 't', 'n'].map(l => { const x = bs.filter(b => b.layer === l); return x.length ? (L[l] ? `<h3>${esc(L[l])}</h3>` : '') + `<div class="bk-books">${x.map(btn).join('')}</div>` : ''; }).join('');
+      return `<details class="bk-tp"><summary>${esc(sec.t)} <small>${bkNum(bs.length)} คัมภีร์</small></summary>${parts}</details>`;
+    }).join('');
 }
 function bookOpen() { homeBarOff();
   view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
@@ -2486,7 +2512,7 @@ function bookRender(book, n) {
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
-      <button type="button" class="btn" id="bkSearch" aria-label="ค้นหาคำ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
+      ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}<button type="button" class="btn" id="bkSearch" aria-label="ค้นหาคำ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
     <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
@@ -2707,7 +2733,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.39.17';
+$('#ver').textContent = 'เวอร์ชัน 1.40.0';
 }
 </script>
 </body>
