@@ -35,3 +35,7 @@ test('paragraph numbers that go back (numbered headings) are not paragraphs', ()
   const m = B.paraPages({ pages: [{ n: 1, t: '    1. idāni\n    2. puna' }, { n: 2, t: '    1. pārājikakaṇḍaṃ\n    3. ito\n    269.' }] });
   assert.deepStrictEqual([...m], [[1, 1], [2, 1], [3, 2], [269, 2]]);
 });
+test('numbered verses of homage before "1. …vaggo" are not paragraphs; a later vaggo heading starts nothing again', () => {
+  const m = B.paraPages({ pages: [{ n: 1, t: '    1.\n    2.\n    10.' }, { n: 2, t: '    1. yamakavaggo\n    1. cakkhupālattheravatthu\n    1.\n    2.' }, { n: 3, t: '    1. dutiyavaggo\n    3.' }] });
+  assert.deepStrictEqual([...m], [[1, 2], [2, 2], [3, 3]]);
+});

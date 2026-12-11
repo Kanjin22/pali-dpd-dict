@@ -227,9 +227,27 @@
   /* The CST Tipiṭaka numbers its paragraphs ("447. …", or "269." alone above a verse); a numbered heading
      ("2. saṅghādisesakaṇḍaṃ") goes back, so only numbers that go on count. A book -> Map(paragraph -> its page). */
   const PARA = /^\s*(\d+)(?:-\d+)?\.(?:\s|$)/;
+  // "1. …vaggo" near the start begins the text: the few numbers before it count verses of homage, not paragraphs
+  // (ธมฺมปท-อฏฺฐกถา numbers its ten 1-10, ปาจิตฺติย-อฏฺฐกถา its five)
+  const PARA_START = /^\s*1\.\s+\S+vaggo\s*$/, HOMAGE_MAX = 12;
+  // walk the lines of a book: each(line, page, the paragraph in force, whether the line begins it)
+  function paraWalk(book, each) {
+    let skip = false, top = 0;
+    find: for (const p of book.pages) for (const line of p.t.split('\n')) {
+      if (PARA_START.test(line)) { skip = top > 0 && top <= HOMAGE_MAX; break find; }
+      const x = line.match(PARA); if (x) top = Math.max(top, +x[1]);
+      if (top > HOMAGE_MAX) break find;
+    }
+    let cur = 0;
+    for (const p of book.pages) for (const line of p.t.split('\n')) {
+      if (skip && PARA_START.test(line)) skip = false;
+      const x = !skip && line.match(PARA); if (x && +x[1] >= cur) cur = +x[1];
+      each(line, p.n, cur, !!x && +x[1] === cur);
+    }
+  }
   function paraPages(book) {
-    const m = new Map(); let cur = 0;
-    for (const p of book.pages) for (const line of p.t.split('\n')) { const x = line.match(PARA); if (x && +x[1] >= cur) { cur = +x[1]; if (!m.has(cur)) m.set(cur, p.n); } }
+    const m = new Map();
+    paraWalk(book, (line, n, cur, at) => { if (at && !m.has(cur)) m.set(cur, n); });
     return m;
   }
   /* A CST reference in brackets, "(dī. ni. 1.447)", "(pārā. aṭṭha. 2.469; ma. ni. 1.20 ādayo)": the volume of the data
@@ -280,6 +298,6 @@
     if (at < line.length) out.push({ t: line.slice(at) });
     return out;
   }
-  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraPages, cstRef, cstRefs };
+  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraWalk, paraPages, cstRef, cstRefs };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);

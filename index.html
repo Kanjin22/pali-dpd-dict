@@ -2560,7 +2560,11 @@ function bkMark(mark) {
     const all = [...el.querySelectorAll('.tk[data-tk]')].filter(b => rdInfo(rdToks[+b.dataset.tk]).hits.some(h => h.i === mark.row));
     all.forEach(b => b.classList.add('hit')); hit = all[0] || null; return hit;
   }
-  else if (mark.para) { const k = String(mark.para); hit = [...el.querySelectorAll('.bk-p,.bk-l,.bk-v,.bk-tx')].find(p => { const m = p.textContent.trim().match(/^([0-9๐-๙]+)(?:-[0-9๐-๙]+)?\s*\./); return m && String(bkInt(m[1])) === k; });
+  else if (mark.para) {
+    const k = String(mark.para), all = [...el.querySelectorAll('.bk-p,.bk-l,.bk-v,.bk-tx')].filter(p => { const m = p.textContent.trim().match(/^([0-9๐-๙]+)(?:-[0-9๐-๙]+)?\s*\./); return m && String(bkInt(m[1])) === k; });
+    // a numbered heading ("1. ยมกวคฺโค", "1. มุสาวาทสิกฺขาปทํ") has the same number: a few words, no stop; the paragraph is long, or bare above a verse
+    const head = p => { const r = p.textContent.trim().replace(/^[0-9๐-๙\-]+\s*\.\s*/, ''); return r && r.length < 40 && !/[.,;:?!ฯ’”]/.test(r); };
+    hit = all.find(p => !head(p)) || all[0];
     // "10." alone above a verse: the verse lines under it too
     if (hit && /^[0-9๐-๙\-]+\s*\.$/.test(hit.textContent.trim())) {
       const box = hit.parentElement.classList.contains('bk-ind') ? hit.parentElement : hit;   // an indented printed line sits in a box of its own
@@ -2653,11 +2657,13 @@ let bkLinksP = null;
 const bkLinksLoad = () => bkLinksP ||= fetchJSON('data/book-links.json').catch(() => { bkLinksP = null; return null; });
 function bkVinHtml(L, id, n) {
   const x = L && L[id] && L[id][n]; if (!x) return '';
-  const [ab, ap, mb, paras] = x, name = bid => { const b = BK.index && BK.index.books.find(b => b.id === bid); return b ? b.short : bid; };
+  const [ab, ap, mb, paras, tks = []] = x, name = bid => { const b = BK.index && BK.index.books.find(b => b.id === bid); return b ? b.short : bid; };
   const tp = (bid, pg, k, t) => `<button type="button" class="bk-ref" data-tpo="${bid}|${pg}|${k || ''}">${t}</button>`;
   const dhp = id.startsWith('dhp');   // the Dhammapada aṭṭhakathā numbers its comments by the verse
   return (mb && paras.length ? `<b>${dhp ? 'อธิบายคาถา' : 'อธิบายพระวินัย'}</b> ${esc(name(mb))} ${paras.map(([k, pg]) => tp(mb, pg, k, (dhp ? 'คาถา ' : 'ข้อ ') + bkNum(k))).join(' ')}<br>` : '')
-    + `<b>${mb ? 'อรรถกถาฉบับฉัฏฐสังคายนา' : 'ฉบับฉัฏฐสังคายนา'}</b> ${tp(ab, ap, mb && paras.length ? paras[0][0] : 0, esc(name(ab)) + ' หน้า ' + bkNum(ap))}`;
+    + `<b>${mb ? 'อรรถกถาฉบับฉัฏฐสังคายนา' : 'ฉบับฉัฏฐสังคายนา'}</b> ${tp(ab, ap, mb && paras.length ? paras[0][0] : 0, esc(name(ab)) + ' หน้า ' + bkNum(ap))}`
+    // the ṭīkā on those paragraphs (สารตฺถทีปนี, the วิสุทฺธิมคฺค-มหาฏีกา): its volume, then the paragraph and its page
+    + [...new Set(tks.map(t => t[1]))].map(tid => `<br><b>ฎีกา</b> ${esc(name(tid))} ${tks.filter(t => t[1] === tid).map(([k, , pg]) => tp(tid, pg, k, `ข้อ ${bkNum(k)} (หน้า ${bkNum(pg)})`)).join(' ')}`).join('');
 }
 function bookRender(book, n) {
   if (book.plain) return bookRenderPlain(book, n);
@@ -2911,7 +2917,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.46.1';
+$('#ver').textContent = 'เวอร์ชัน 1.47.0';
 }
 </script>
 </body>
