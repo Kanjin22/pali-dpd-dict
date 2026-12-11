@@ -235,7 +235,8 @@ ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}ul.gl li{padding
 #rdIn{width:100%;font:500 19px/1.7 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
 .rdro{font-size:14px;display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}.rdro input{width:20px;height:20px;accent-color:var(--robe)}
 .rdtext{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0}
-.rdl{margin:0 0 .4em;font:500 20px/1.9 "Noto Serif Thai",serif;overflow-wrap:anywhere}.pn{display:inline-block;vertical-align:top;line-height:1.35}.fnm{display:inline-block;vertical-align:top;font-size:.72em;line-height:1;font-weight:700;color:var(--saff);margin:0 2px 0 -1px}
+.rdl{margin:0 0 .4em;font:500 20px/1.9 "Noto Serif Thai",serif;overflow-wrap:anywhere}.pn{display:inline-block;vertical-align:top;line-height:1.35}
+.bk-ref.cst{display:inline-block;vertical-align:top;line-height:1.35;min-height:34px}   /* a CST reference in a line: on the line of the words, as .pn and .tk */.fnm{display:inline-block;vertical-align:top;font-size:.72em;line-height:1;font-weight:700;color:var(--saff);margin:0 2px 0 -1px}
 .tk{font:inherit;display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;padding:0 3px;margin:0 1px;border:0;background:none;color:inherit;cursor:pointer;border-radius:6px;min-height:40px;line-height:1.35}
 .tk .r{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .tk:hover,.tk.sel{background:color-mix(in srgb,var(--saff) 22%,transparent)}
@@ -2910,7 +2911,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.46.0';
+$('#ver').textContent = 'เวอร์ชัน 1.46.1';
 }
 </script>
 </body>
