@@ -1971,9 +1971,18 @@ function rdLinesHtml(text, cls, acc, opt) {
     return { n, c };
   };
   const btn = (seg, r) => `<button type="button" class="tk ${r.c}" data-tk="${r.n}"><span class="t">${esc(P.romanToThai(seg))}</span>${rdRo ? `<span class="r">${esc(seg)}</span>` : ''}</button>`;
+  // a CST reference in brackets, "(dī. ni. 1.447)": a link to that paragraph (data-tpo "book||paragraph"), not words to look up
+  const refHtml = x => `<span class="pn">(</span>${x.refs.map(r => r.id ? `<button type="button" class="bk-ref cst" data-tpo="${r.id}||${r.para}">${esc(P.romanToThai(r.t.trim()))}</button>` : `<span class="pn">${esc(P.romanToThai(r.t))}</span>`).join('')}<span class="pn">)</span>`;
   return text.split('\n').map(line => {
+    if (opt && opt.refs && PaliBook.cstRefs && line.includes('(')) {   // PaliBook.cstRefs: an older book.js still cached gives no links
+      const xs = PaliBook.cstRefs(line);
+      if (xs.some(x => x.refs)) return `<p class="rdl${cls ? ' ' + cls : ''}">${xs.map(x => x.refs ? refHtml(x) : lineHtml(x.t)).join('')}</p>`;
+    }
+    return `<p class="rdl${cls ? ' ' + cls : ''}">${lineHtml(line)}</p>`;
+  }).join('');
+  function lineHtml(line) {
     const segs = line.split(RD_TOKEN), lastTok = segs.length - 2; let second = -1, pending = null;
-    return `<p class="rdl${cls ? ' ' + cls : ''}">${segs.map((seg, idx) => {
+    return segs.map((seg, idx) => {
       if (!seg) return '';
       // the spaces around a mark stay outside its box, where they show (an inline-block drops its own end spaces): "วา, ภิกฺขเว"
       // a footnote mark of a printed book ("สตฺถารํ ๑- ปญฺโห", "[๑]-" where another edition has more words): a small raised
@@ -1992,8 +2001,8 @@ function rdLinesHtml(text, cls, acc, opt) {
       else if (gap && idx < lastTok && /^-\s+$/.test(segs[idx + 1])) { r = pending = open(seg + segs[idx + 2]); second = idx + 2; }   // toRoman folds the gap to one space; the data has no other "letter- letter"
       else r = open(seg);
       return btn(seg, r);
-    }).join('')}</p>`;
-  }).join('');
+    }).join('');
+  }
 }
 function readerOpen() { homeBar();
   view = { k: 'read' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
@@ -2550,7 +2559,13 @@ function bkMark(mark) {
     const all = [...el.querySelectorAll('.tk[data-tk]')].filter(b => rdInfo(rdToks[+b.dataset.tk]).hits.some(h => h.i === mark.row));
     all.forEach(b => b.classList.add('hit')); hit = all[0] || null; return hit;
   }
-  else if (mark.para) { const k = String(mark.para); hit = [...el.querySelectorAll('.bk-p,.bk-l,.bk-v,.bk-tx')].find(p => { const m = p.textContent.trim().match(/^([0-9๐-๙]+)(?:-[0-9๐-๙]+)?\s*\./); return m && String(bkInt(m[1])) === k; }); }
+  else if (mark.para) { const k = String(mark.para); hit = [...el.querySelectorAll('.bk-p,.bk-l,.bk-v,.bk-tx')].find(p => { const m = p.textContent.trim().match(/^([0-9๐-๙]+)(?:-[0-9๐-๙]+)?\s*\./); return m && String(bkInt(m[1])) === k; });
+    // "10." alone above a verse: the verse lines under it too
+    if (hit && /^[0-9๐-๙\-]+\s*\.$/.test(hit.textContent.trim())) {
+      const box = hit.parentElement.classList.contains('bk-ind') ? hit.parentElement : hit;   // an indented printed line sits in a box of its own
+      for (let x = box.nextElementSibling, i = 0; x && i < 8 && !/^[0-9๐-๙]+(?:-[0-9๐-๙]+)?\s*\./.test(x.textContent.trim()); x = x.nextElementSibling, i++) x.querySelectorAll('.bk-l,.bk-p,.bk-v').forEach(l => l.classList.add('hit')), x.matches('.bk-l,.bk-p,.bk-v') && x.classList.add('hit');
+    }
+  }
   else if (mark.head) { const k = bkNorm(mark.head); hit = [...el.querySelectorAll('.bk-h')].find(h => bkNorm(h.textContent).startsWith(k) || k.startsWith(bkNorm(h.textContent))); }
   if (hit) hit.classList.add('hit');
   return hit;
@@ -2632,15 +2647,16 @@ function bookRenderPlain(book, n) {
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div${(l.match(/^([๐-๙]+)\./) || [])[1] ? ` data-fnl="${l.match(/^([๐-๙]+)\./)[1]}"` : ''}>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ ${book.perSutta ? 'สูตรก่อน' : 'หน้าก่อน'}</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>${book.perSutta ? 'สูตรถัดไป' : 'หน้าถัดไป'} ›</button></div>`;
 }
-// สมันตฯ: the passage of the Vinaya Pāḷi each page explains, and the same place in the CST aṭṭhakathā (data/book-links.json, build/sp_vinaya.js)
+// a set book (สมันตฯ, ธรรมบท, วิสุทธิมรรค, อภิธัมมัตถสังคหะ): the same place in the CST Tipiṭaka, and the Pāḷi the page explains (data/book-links.json, build/cst_links.js)
 let bkLinksP = null;
 const bkLinksLoad = () => bkLinksP ||= fetchJSON('data/book-links.json').catch(() => { bkLinksP = null; return null; });
 function bkVinHtml(L, id, n) {
   const x = L && L[id] && L[id][n]; if (!x) return '';
   const [ab, ap, mb, paras] = x, name = bid => { const b = BK.index && BK.index.books.find(b => b.id === bid); return b ? b.short : bid; };
   const tp = (bid, pg, k, t) => `<button type="button" class="bk-ref" data-tpo="${bid}|${pg}|${k || ''}">${t}</button>`;
-  return (paras.length ? `<b>อธิบายพระวินัย</b> ${esc(name(mb))} ${paras.map(([k, pg]) => tp(mb, pg, k, 'ข้อ ' + bkNum(k))).join(' ')}<br>` : '')
-    + `<b>อรรถกถาฉบับฉัฏฐสังคายนา</b> ${tp(ab, ap, paras.length ? paras[0][0] : 0, esc(name(ab)) + ' หน้า ' + bkNum(ap))}`;
+  const dhp = id.startsWith('dhp');   // the Dhammapada aṭṭhakathā numbers its comments by the verse
+  return (mb && paras.length ? `<b>${dhp ? 'อธิบายคาถา' : 'อธิบายพระวินัย'}</b> ${esc(name(mb))} ${paras.map(([k, pg]) => tp(mb, pg, k, (dhp ? 'คาถา ' : 'ข้อ ') + bkNum(k))).join(' ')}<br>` : '')
+    + `<b>${mb ? 'อรรถกถาฉบับฉัฏฐสังคายนา' : 'ฉบับฉัฏฐสังคายนา'}</b> ${tp(ab, ap, mb && paras.length ? paras[0][0] : 0, esc(name(ab)) + ' หน้า ' + bkNum(ap))}`;
 }
 function bookRender(book, n) {
   if (book.plain) return bookRenderPlain(book, n);
@@ -2649,7 +2665,7 @@ function bookRender(book, n) {
   rdToks = []; const acc = rdAcc();
   const body = PaliBook.blocks(pg.t, bkFaith).map(b => {
     if (b.k === 'rule') return '<hr class="bkr">';
-    const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc, { lk: b.lk, gap: bkFaith });
+    const h = rdLinesHtml(PaliBook.toRoman(b.t), { p: 'bk-p', v: 'bk-v', line: 'bk-l' }[b.k], acc, { lk: b.lk, gap: bkFaith, refs: book.id.startsWith('tp-') });
     return b.k === 'line' && b.ind ? `<div class="bk-ind" style="--ind:${Math.min(b.ind, 20)}">${h}</div>` : h;
   }).join('');
   const back = BK.back && BK.back.id !== book.id ? BK.back : null, backBook = back && BK.books.get(back.id);
@@ -2659,7 +2675,7 @@ function bookRender(book, n) {
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}<button type="button" class="btn" id="bkSearch" aria-label="ค้นในเล่มนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
     <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
-    ${/^sp\d$/.test(book.id) ? '<div class="bk-vin" id="bkVin"></div>' : ''}
+    ${/^(sp|dhp|vism)\d$|^abhi$/.test(book.id) ? '<div class="bk-vin" id="bkVin"></div>' : ''}
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>
@@ -2701,7 +2717,14 @@ $('#out').addEventListener('click', e => {
     return;
   }
   if (b.dataset.sul) { const [n, key] = b.dataset.sul.split('|'); bookShow(view.id, +n, true, { sutta: key }); return; }
-  if (b.dataset.tpo) { const [id, pg, k] = b.dataset.tpo.split('|'); BK.back = { id: view.id, n: view.n }; bookShow(id, +pg, true, k ? { para: +k } : null); return; }
+  if (b.dataset.tpo) {   // "book|page|paragraph"; a CST reference has no page: the paragraph's page is found in the book
+    const [id, pg, k] = b.dataset.tpo.split('|'), from = { id: view.id, n: view.n };
+    const go = n => { BK.back = from; bookShow(id, n, true, k ? { para: +k } : null); };
+    if (pg) { go(+pg); return; }
+    bkLoad(id).then(bk => { const n = (bk.paraPg ||= PaliBook.paraPages(bk)).get(+k); if (!n) return toast(`ไม่พบข้อ ${bkNum(+k)} ใน ${bk.short || bk.title}`); go(n); })
+      .catch(() => toast('โหลดคัมภีร์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่'));
+    return;
+  }
   if (b.id === 'bkRet') { const r = BK.back; BK.back = null; if (r) bookShow(r.id, r.n, true); return; }
   if (b.dataset.tp) {   // a page of the printed edition: the first sutta on it
     const [id, ed, pg] = b.dataset.tp.split('|'), cur = BK.books.get(view.id), su = PaliBook.thaiPageSutta(cur && cur.pmap && cur.pmap[ed], +pg);
@@ -2887,7 +2910,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.45.0';
+$('#ver').textContent = 'เวอร์ชัน 1.46.0';
 }
 </script>
 </body>

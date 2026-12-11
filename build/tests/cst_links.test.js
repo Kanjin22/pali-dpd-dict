@@ -1,6 +1,6 @@
-// สมันตฯ pages linked to the Vinaya Pāḷi they explain (build/sp_vinaya.js -> data/book-links.json)
+// สมันตฯ pages linked to the Vinaya Pāḷi they explain (build/cst_links.js -> data/book-links.json)
 const test = require('node:test'), assert = require('node:assert');
-const { pageWords, words, PARA } = require('../sp_vinaya.js');
+const { pageWords, words, PARA } = require('../cst_links.js');
 const L = require('../../data/book-links.json');
 
 test('a word broken at the line end is joined, footnote marks dropped', () => {
@@ -24,4 +24,13 @@ test('สมนฺต. ๒ หน้า ๗๔ (kuṭikāra) explains Pārājika
 test('every page of the three volumes is linked but two', () => {
   const n = ['sp1', 'sp2', 'sp3'].reduce((a, id) => a + Object.keys(L[id]).length, 0);
   assert.ok(n >= 1833, n);
+});
+test('ธมฺมปท. ๑ หน้า ๖๐ (Devadatta and the robe) explains verse 10', () => {
+  const [ab, , mb, paras] = L.dhp1[60];
+  assert.strictEqual(ab, 'tp-s0502a'); assert.strictEqual(mb, 'tp-s0502m');
+  assert.deepStrictEqual(paras.map(([k]) => k), [10]);
+});
+test('วิสุทฺธิ. and อภิธมฺมตฺถ. link to the CST text only', () => {
+  assert.strictEqual(L.vism1[100][0], 'tp-e0101n'); assert.strictEqual(L.vism1[100][2], null);
+  assert.strictEqual(L.abhi[50][0], 'tp-abh07t');
 });

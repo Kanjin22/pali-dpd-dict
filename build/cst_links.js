@@ -1,18 +1,25 @@
-/* Link each page of สมนฺตปาสาทิกา ภาค ๑-๓ (the Thai edition, data/book-sp*.json) to the passage of the Vinaya Pāḷi it
-   explains. The page's words are found in the CST aṭṭhakathā (data/tipi/vin0*a*.json); there every comment starts with the
-   number of the Pāḷi paragraph it explains ("364. anāpatti leṇetiādīsu …"), the same number as in the CST Pāḷi
-   (data/tipi/vin0*m*.json), so the page gets those paragraphs and the pages they are on, in the CST aṭṭhakathā and the Pāḷi.
-   Writes data/book-links.json: { sp1: { "<page>": ["tp-vin01a", aṭṭhakathāPage, "tp-vin01m", [[para, pāḷiPage, aṭṭhakathāPage], …]] }, … }
-   Run: node build/sp_vinaya.js */
+/* Link each page of the set books to the same place in the CST Tipiṭaka (data/tipi/), and through it to the Pāḷi the
+   page explains. The page's words are found in the CST text; there every comment starts with the number of the Pāḷi
+   paragraph it explains ("364. anāpatti leṇetiādīsu …", in the Dhammapada aṭṭhakathā the verse), the same number as in
+   the CST Pāḷi, so the page gets those paragraphs and the pages they are on.
+     สมนฺต. ๑-๓  -> the Vinaya aṭṭhakathā and Pāḷi;  ธมฺมปท. ๑-๘ -> the Dhammapada aṭṭhakathā and its verses;
+     วิสุทฺธิ. ๑-๒, อภิธมฺมตฺถ. -> the CST Visuddhimagga, Abhidhammatthasaṅgaha (no Pāḷi under them)
+   Writes data/book-links.json: { sp1: { "<page>": ["tp-vin01a", cstPage, "tp-vin01m" | null, [[para, pāḷiPage, cstPage], …]] }, … }
+   Run: node build/cst_links.js */
 const fs = require('fs'), path = require('path');
 const PaliBook = require('../book.js');
 const DATA = path.join(__dirname, '..', 'data');
-const VOLS = [['vin01a', 'vin01m'], ['vin02a1', 'vin02m1'], ['vin02a2', 'vin02m2'], ['vin02a3', 'vin02m3'], ['vin02a4', 'vin02m4']];
+const GROUPS = [
+  { books: ['sp1', 'sp2', 'sp3'], vols: [['vin01a', 'vin01m'], ['vin02a1', 'vin02m1'], ['vin02a2', 'vin02m2'], ['vin02a3', 'vin02m3'], ['vin02a4', 'vin02m4']] },
+  { books: ['dhp1', 'dhp2', 'dhp3', 'dhp4', 'dhp5', 'dhp6', 'dhp7', 'dhp8'], vols: [['s0502a', 's0502m']] },
+  { books: ['vism1', 'vism2'], vols: [['e0101n', null], ['e0102n', null]] },
+  { books: ['abhi'], vols: [['abh07t', null]] },   // มงฺคลตฺถทีปนี is not in CST
+];
 const SHINGLE = 4, COMMON = 12;
 
 const load = f => JSON.parse(fs.readFileSync(path.join(DATA, f), 'utf8'));
 const words = s => s.toLowerCase().replace(/ṁ/g, 'ṃ').replace(/[‘’'"“”]/g, '').match(/[a-zāīūṃṅñṭḍṇḷ]+/g) || [];
-const PARA = /^\s*(\d+)(?:-\d+)?\.(?:\s|$)/;   // "269." may stand alone above a verse
+const PARA = PaliBook.PARA;
 
 // the words of a Thai page in roman letters: a word broken at the line end ("วีมํสน-\nสมฺปฏิจฺฉเนสุ") joined again, footnote marks dropped
 function pageWords(t) {
@@ -31,18 +38,13 @@ function stream(vol) {
   return { vol, w, pg, para };
 }
 // in a Pāḷi volume: paragraph number -> its page
-function paraPages(vol) {
-  const b = load(`tipi/${vol}.json`), m = new Map(); let cur = 0;
-  for (const p of b.pages) for (const line of p.t.split('\n')) { const x = line.match(PARA); if (x && +x[1] >= cur) { cur = +x[1]; if (!m.has(cur)) m.set(cur, p.n); } }
-  return m;
-}
+const paraPages = vol => PaliBook.paraPages(load(`tipi/${vol}.json`));
 
-function main() {
-  const S = VOLS.map(([a]) => stream(a)), PP = VOLS.map(([, m]) => paraPages(m));
+function linkGroup({ books, vols: VOLS }, out, report) {
+  const S = VOLS.map(([a]) => stream(a)), PP = VOLS.map(([, m]) => (m ? paraPages(m) : new Map()));
   const index = new Map();   // shingle -> [[vol, position]]
   S.forEach((s, v) => { for (let i = 0; i + SHINGLE <= s.w.length; i++) { const k = s.w.slice(i, i + SHINGLE).join(' '); let a = index.get(k); if (!a) index.set(k, a = []); if (a.length <= COMMON) a.push([v, i]); } });
-  const out = {}, report = [];
-  for (const id of ['sp1', 'sp2', 'sp3']) {
+  for (const id of books) {
     const book = load(`book-${id}.json`), links = (out[id] = {});
     let found = 0;
     for (const p of book.pages) {
@@ -60,11 +62,15 @@ function main() {
       const paras = [];
       for (let i = from; i <= to; i++) if (s.para[i] && !paras.some(x => x[0] === s.para[i])) paras.push([s.para[i], s.pg[i]]);
       // the CST aṭṭhakathā page where the page starts, even with no Pāḷi to link (the bāhiranidāna)
-      links[p.n] = ['tp-' + VOLS[v][0], s.pg[from], 'tp-' + VOLS[v][1], paras.filter(([k]) => PP[v].has(k)).map(([k, apg]) => [k, PP[v].get(k), apg])];
+      links[p.n] = ['tp-' + VOLS[v][0], s.pg[from], VOLS[v][1] && 'tp-' + VOLS[v][1], paras.filter(([k]) => PP[v].has(k)).map(([k, apg]) => [k, PP[v].get(k), apg])];
       found++;
     }
     report.push(`${id}: ${found} / ${book.pages.length} pages linked`);
   }
+}
+function main() {
+  const out = {}, report = [];
+  for (const g of GROUPS) linkGroup(g, out, report);
   fs.writeFileSync(path.join(DATA, 'book-links.json'), JSON.stringify(out));
   console.log(report.join('\n'));
 }

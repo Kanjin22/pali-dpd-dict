@@ -224,6 +224,62 @@
     for (const e of map) { if (e[0] === page) return e[1]; if (e[0] > page) break; prev = e; }
     return prev ? prev[2] : 1;
   }
-  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta };
+  /* The CST Tipiṭaka numbers its paragraphs ("447. …", or "269." alone above a verse); a numbered heading
+     ("2. saṅghādisesakaṇḍaṃ") goes back, so only numbers that go on count. A book -> Map(paragraph -> its page). */
+  const PARA = /^\s*(\d+)(?:-\d+)?\.(?:\s|$)/;
+  function paraPages(book) {
+    const m = new Map(); let cur = 0;
+    for (const p of book.pages) for (const line of p.t.split('\n')) { const x = line.match(PARA); if (x && +x[1] >= cur) { cur = +x[1]; if (!m.has(cur)) m.set(cur, p.n); } }
+    return m;
+  }
+  /* A CST reference in brackets, "(dī. ni. 1.447)", "(pārā. aṭṭha. 2.469; ma. ni. 1.20 ādayo)": the volume of the data
+     (data/tipi/<id>.json) and the paragraph each part names. The first number picks the volume where a work has several
+     (a. ni.: the nipāta), the last is the paragraph. Only the Pāḷi, the aṭṭhakathā and the Visuddhimagga: the ṭīkā are
+     cited by the names of their chapters. */
+  const vols = (pre, n) => Array.from({ length: n }, (_, i) => `${pre}${i + 1}`);
+  const CST_WORKS = {
+    'pārā.': ['vin01m'], 'pāci.': ['vin02m1'], 'mahāva.': ['vin02m2'], 'cūḷava.': ['vin02m3'], 'cuḷava.': ['vin02m3'], 'pari.': ['vin02m4'],
+    'pārā. aṭṭha.': ['vin01a'], 'pāci. aṭṭha.': ['vin02a1'], 'mahāva. aṭṭha.': ['vin02a2'], 'cūḷava. aṭṭha.': ['vin02a3'], 'pari. aṭṭha.': ['vin02a4'],
+    'dī. ni.': vols('s010', 3).map(x => x + 'm'), 'dī. ni. aṭṭha.': vols('s010', 3).map(x => x + 'a'),
+    'ma. ni.': vols('s020', 3).map(x => x + 'm'), 'ma. ni. aṭṭha.': vols('s020', 3).map(x => x + 'a'),
+    'saṃ. ni.': vols('s030', 5).map(x => x + 'm'), 'sa. ni.': vols('s030', 5).map(x => x + 'm'), 'saṃ. ni. aṭṭha.': vols('s030', 5).map(x => x + 'a'),
+    'a. ni.': ['s0401m', 's0402m1', 's0402m2', 's0402m3', 's0403m1', 's0403m2', 's0403m3', 's0404m1', 's0404m2', 's0404m3', 's0404m4'],
+    'a. ni. aṭṭha.': ['s0401a', 's0402a', 's0402a', 's0402a', 's0403a', 's0403a', 's0403a', 's0404a', 's0404a', 's0404a', 's0404a'],
+    'khu. pā.': ['s0501m'], 'dha. pa.': ['s0502m'], 'udā.': ['s0503m'], 'itivu.': ['s0504m'], 'su. ni.': ['s0505m'], 'vi. va.': ['s0506m'], 'pe. va.': ['s0507m'],
+    'theragā.': ['s0508m'], 'therīgā.': ['s0509m'], 'apa. thera': ['s0510m1', 's0510m2'], 'apa. therī': ['s0510m2'], 'bu. vaṃ.': ['s0511m'], 'cariyā.': ['s0512m'],
+    'jā.': ['s0513m', 's0514m'], 'mahāni.': ['s0515m'], 'cūḷani.': ['s0516m'], 'paṭi. ma.': ['s0517m'], 'mi. pa.': ['s0518m'], 'netti.': ['s0519m'], 'peṭako.': ['s0520m'],
+    'khu. pā. aṭṭha.': ['s0501a'], 'dha. pa. aṭṭha.': ['s0502a'], 'udā. aṭṭha.': ['s0503a'], 'itivu. aṭṭha.': ['s0504a'], 'su. ni. aṭṭha.': ['s0505a'],
+    'vi. va. aṭṭha.': ['s0506a'], 'pe. va. aṭṭha.': ['s0507a'], 'theragā. aṭṭha.': ['s0508a1', 's0508a2'], 'therīgā. aṭṭha.': ['s0509a'], 'apa. aṭṭha.': ['s0510a'],
+    'bu. vaṃ. aṭṭha.': ['s0511a'], 'cariyā. aṭṭha.': ['s0512a'], 'jā. aṭṭha.': ['s0513a1', 's0513a2', 's0513a3', 's0513a4', 's0514a1', 's0514a2', 's0514a3'],
+    'mahāni. aṭṭha.': ['s0515a'], 'cūḷani. aṭṭha.': ['s0516a'], 'paṭi. ma. aṭṭha.': ['s0517a'], 'netti. aṭṭha.': ['s0519a'],
+    'dha. sa.': ['abh01m'], 'vibha.': ['abh02m'], 'dhātu.': ['abh03m1'], 'pu. pa.': ['abh03m2'], 'kathā.': ['abh03m3'], 'yama.': ['abh03m4', 'abh03m5', 'abh03m6'],
+    'paṭṭhā.': ['abh03m7', 'abh03m8', 'abh03m9', 'abh03m10', 'abh03m11'],
+    'dha. sa. aṭṭha.': ['abh01a'], 'vibha. aṭṭha.': ['abh02a'], 'dhātu. aṭṭha.': ['abh03a'], 'pu. pa. aṭṭha.': ['abh03a'], 'kathā. aṭṭha.': ['abh03a'], 'yama. aṭṭha.': ['abh03a'], 'paṭṭhā. aṭṭha.': ['abh03a'],
+    'visuddhi.': ['e0101n', 'e0102n'], 'visuddhi. mahāṭī.': ['e0103n', 'e0104n'], 'visuddhi. mahā.': ['e0103n', 'e0104n'],
+  };
+  const CST_REF = /\(([^()]*?\d[^()]*)\)/g;
+  function cstRef(part) {
+    const m = part.trim().toLowerCase().match(/^([a-zāīūṃṅñṭḍṇḷ.\s]+?)\s*(\d+(?:\.\d+)*)(?![\d.]*[a-zāīūṃṅñṭḍṇḷ])/);
+    if (!m) return null;
+    let ab = m[1].replace(/\s+/g, ' ').trim(); const nums = m[2].split('.').map(Number);
+    if (!CST_WORKS[ab] && /^cūḷani\./.test(ab)) ab = 'cūḷani.';   // "cūḷani. ajitamāṇavapucchāniddesa 6": the chapter is in the book
+    if (!CST_WORKS[ab] && /^dha\. sa\. [a-z]+mātikā$/.test(ab)) ab = 'dha. sa.';
+    const ids = CST_WORKS[ab]; if (!ids) return null;
+    const vol = nums.length > 1 ? nums[0] : 1, para = nums[nums.length - 1];
+    return { id: 'tp-' + (ids[vol - 1] || ids[0]), para };
+  }
+  // a line of a CST book -> its text and its references: [{ t }, { t: '(…)', refs: [{ t, id, para } | { t }] }, …]
+  function cstRefs(line) {
+    const out = []; let at = 0;
+    for (const m of line.matchAll(CST_REF)) {
+      const parts = m[1].split(/(;\s*)/).map((t, i) => (i % 2 ? { t } : { t, ...cstRef(t) }));
+      if (!parts.some(p => p.id)) continue;
+      if (m.index > at) out.push({ t: line.slice(at, m.index) });
+      out.push({ t: m[0], refs: parts }); at = m.index + m[0].length;
+    }
+    if (at < line.length) out.push({ t: line.slice(at) });
+    return out;
+  }
+  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraPages, cstRef, cstRefs };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);
