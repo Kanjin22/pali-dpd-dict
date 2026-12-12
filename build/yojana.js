@@ -9,6 +9,7 @@
    node build/yojana.js extract <dir of 07/03 unzipped> <dir of 06/02 unzipped>   -> build/pali-books/yoj1.txt, yoj2.txt, build/yojana-books/footers.json
    node build/yojana.js                                                          -> data/yoj-map.json
      { "sp1": { "<page>": [[1, yojPage], …] }, … }   (the yojanā volume and its page that explain that สมนฺต. page)
+   (then node build/tika_map.js adds abhi, vism1, vism2 to the same file.)
    The txt files are built into data/book-yoj1.json, yoj2.json by build/build_books.js like the other volumes. */
 const fs = require('fs'), path = require('path');
 const BOOKS = path.join(__dirname, 'yojana-books'), DATA = path.join(__dirname, '..', 'data');
@@ -49,12 +50,13 @@ function extract(dirs) {
   fs.writeFileSync(FOOT, JSON.stringify(foot));
 }
 
-// the text of the pages of a volume (from build/pali-books/yoj<vol>.txt), by page number
-function pages(vol) {
-  const s = fs.readFileSync(path.join(PALI, `yoj${vol}.txt`), 'utf8').split(/^={10,}\n[^\n]*\n[^\n]*หน้า (\d+) *\n={10,}\n/m), r = [];
+// the text of the pages of a txt of build/pali-books (yoj1 ... ), by page number
+function pagesOfTxt(id) {
+  const s = fs.readFileSync(path.join(PALI, `${id}.txt`), 'utf8').split(/^={10,}\n[^\n]*\n[^\n]*หน้า (\d+) *\n={10,}\n/m), r = [];
   for (let i = 1; i < s.length; i += 2) r[+s[i]] = s[i + 1];
   return r;
 }
+const pages = vol => pagesOfTxt(`yoj${vol}`);
 
 // the numbers after "ส." in the last bracket of a page: [from, to] or null
 function footer(t) {
@@ -149,4 +151,4 @@ function build() {
 if (require.main === module) {
   if (process.argv[2] === 'extract') extract(process.argv.slice(3, 5)); else build();
 }
-module.exports = { footer, straighten, decode, build };
+module.exports = { footer, straighten, decode, build, pagesOfTxt };

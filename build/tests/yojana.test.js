@@ -21,3 +21,11 @@ test('the yojanā volume 2 ends at สมนฺต. ๓ หน้า ๖๓๖',
 test('almost every page of the three volumes is explained by some page', () => {
   for (const [id, total] of [['sp1', 630], ['sp2', 569], ['sp3', 636]]) assert.ok(Object.keys(M[id]).length > total * 0.95, id);
 });
+test('วิสุทฺธิ. ๑ and ๒ are explained by ปรมตฺถมญฺชุสา ๑ and ๒, อภิธมฺมตฺถ. by the yojanā ๑-๓, the pages in order', () => {
+  assert.ok(M.vism1[1].some(([id]) => id === 'vmt1'));
+  assert.ok(M.vism2[288].some(([id]) => id === 'vmt2'));
+  assert.ok(M.abhi[279].some(([id]) => id === 'ayoj3'));
+  for (const [b, total, min] of [['vism1', 291, 0.95], ['vism2', 288, 0.9], ['abhi', 279, 0.75]]) assert.ok(Object.keys(M[b]).length > total * min, b);
+  const first = id => Math.min(...Object.keys(M.abhi).filter(n => M.abhi[n].some(([i]) => i === id)).map(Number));
+  assert.ok(first('ayoj1') < first('ayoj2') && first('ayoj2') < first('ayoj3'));
+});
