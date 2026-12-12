@@ -2724,7 +2724,7 @@ function bookRender(book, n) {
   if ($('#bkVin')) Promise.all([bkLinksLoad(), bkLoadIndex().catch(() => null), bkYojLoad()]).then(([L, , Y]) => {
     const el = $('#bkVin'); if (!el || !bkHere(book.id) || view.n !== n) return;
     const y = bkYojHtml(Y, book.id, n);
-    el.innerHTML = [BK_COMM.test(book.id) ? '' : bkVinHtml(L, book.id, n), y].filter(Boolean).join('<br>');
+    el.innerHTML = [/^a?yoj\d$/.test(book.id) ? '' : bkVinHtml(L, book.id, n), y].filter(Boolean).join('<br>');
   });
   if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(bkApplyFit);   // measured again with the real letters
 }
@@ -2953,7 +2953,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.49.0';
+$('#ver').textContent = 'เวอร์ชัน 1.50.0';
 }
 </script>
 </body>

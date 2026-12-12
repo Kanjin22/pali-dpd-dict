@@ -47,3 +47,7 @@ test('the ṭīkā: สมนฺต. ๓ หน้า ๙๓ -> สารตฺ�
 test('the ṭīkā on the Pārājika comes from สารตฺถทีปนี ๑-๒, never from ๓ (สมนฺต. ๒ หน้า ๗๔)', () => {
   assert.ok(L.sp2[74][4].every(([, id]) => id === 'tp-vin01t1' || id === 'tp-vin01t2'));
 });
+test('ปรมตฺถมญฺชุสา ๑-๒ (the textbook มหาฏีกา) are linked to the CST วิสุทฺธิมคฺค-มหาฏีกา, every page', () => {
+  assert.strictEqual(Object.keys(L.vmt1).length, 415); assert.strictEqual(Object.keys(L.vmt2).length, 350);
+  assert.strictEqual(L.vmt1[1][0], 'tp-e0103n'); assert.strictEqual(L.vmt2[350][0], 'tp-e0104n');
+});

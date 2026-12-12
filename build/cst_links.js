@@ -3,7 +3,8 @@
    paragraph it explains ("364. anāpatti leṇetiādīsu …", in the Dhammapada aṭṭhakathā the verse), the same number as in
    the CST Pāḷi, so the page gets those paragraphs and the pages they are on.
      สมนฺต. ๑-๓  -> the Vinaya aṭṭhakathā and Pāḷi;  ธมฺมปท. ๑-๘ -> the Dhammapada aṭṭhakathā and its verses;
-     วิสุทฺธิ. ๑-๒, อภิธมฺมตฺถ. -> the CST Visuddhimagga, Abhidhammatthasaṅgaha (no Pāḷi under them)
+     วิสุทฺธิ. ๑-๒, อภิธมฺมตฺถ. -> the CST Visuddhimagga, Abhidhammatthasaṅgaha (no Pāḷi under them);
+     ปรมตฺถมญฺชุสา ๑-๒ (the textbook's มหาฏีกา) -> the CST วิสุทฺธิมคฺค-มหาฏีกา
    The ṭīkā (สารตฺถทีปนี for สมนฺต., the มหาฏีกา for วิสุทฺธิ.) number their comments with the same paragraph numbers, but a
    ṭīkā volume may start counting again for each Pāḷi book: among its paragraphs of that number the one is taken whose
    words ("gahapatidānacīvaranti") are most found in that paragraph of the aṭṭhakathā.
@@ -18,7 +19,9 @@ const GROUPS = [
   // (สารตฺถทีปนี ๓ holds the ṭīkā on four books, each counting its paragraphs from 1: its pages by its contents)
   { books: ['dhp1', 'dhp2', 'dhp3', 'dhp4', 'dhp5', 'dhp6', 'dhp7', 'dhp8'], vols: [['s0502a', 's0502m']] },
   { books: ['vism1', 'vism2'], vols: [['e0101n', null, ['e0103n']], ['e0102n', null, ['e0104n']]] },
-  { books: ['abhi'], vols: [['abh07t', null]] },   // มงฺคลตฺถทีปนี is not in CST
+  { books: ['abhi'], vols: [['abh07t', null]] },
+  // ปรมตฺถมญฺชุสา ๑-๒ of the textbooks is the same text as the CST วิสุทฺธิมคฺค-มหาฏีกา (the printed marks are kept there)
+  { books: ['vmt1', 'vmt2'], vols: [['e0103n', null], ['e0104n', null]] },   // มงฺคลตฺถทีปนี is not in CST
 ];
 const SHINGLE = 4, COMMON = 12;
 
