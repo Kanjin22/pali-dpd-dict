@@ -1,7 +1,7 @@
 /* Where a page of a commentary book (ปรมตฺถมญฺชุสา for the Visuddhimagga, โยชนา for the Abhidhammattha-saṅgaha) belongs in the
    book it explains, by the words it quotes.
    Every entry of such a book opens with a word of the explained book ("เสยฺยนฺติ"). The words of the commentary that occur
-   only once or twice in the explained book are anchors (a word with -ti counts for what it quotes: -ti is dropped). The
+   only once or twice in the explained book are anchors (a word closed with -ti, or run on into -tiādi, counts for what it quotes: the ending is dropped). The
    anchors are put in order by the heaviest chain that never goes back (weighted longest increasing run: a word found in 2
    places weighs half), so a word that happens to be elsewhere in the book does not pull a page away. A page of the
    commentary covers the pages of the explained book that its own anchors sit on; a page without an anchor, the pages between
@@ -18,7 +18,7 @@ const ord = t => PaliBook.forms(PaliBook.resolveJoins(t.replace(/<[^>]*>/g, '').
 const EDGE = 1;   // a page whose first (last) anchor is within this many pages of the one before (after) it takes that page too
 const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.codePointAt(0)) >>> 0; return h; };
 const pagesOf = id => JSON.parse(fs.readFileSync(path.join(DATA, 'book-' + id + '.json'))).pages;
-const stems = f => { const s = f.slice(0, -2), o = new Set([s, s.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]); for (const x of [...o]) if (x.endsWith('n')) o.add(x.slice(0, -1) + 'ṃ'); return [...o]; };
+const stems = s => { const o = new Set([s, s.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]); for (const x of [...o]) if (x.endsWith('n')) o.add(x.slice(0, -1) + 'ṃ'); return [...o]; };
 
 // words of the explained books in order, the page (index into `pages`) of each
 function target(into) {
@@ -36,10 +36,10 @@ function anchors(sets, tg) {
       const si = srcPages.length; srcPages.push({ id: s.id, p, from: gi });
       const ws = ord(pg[p]);
       ws.forEach((f, k) => {
-        if (f.length < 6) return;
-        const quote = f.endsWith('ti');
+        if (f.length < 6 && !PaliBook.quoteBase(f)) return;
+        const base = PaliBook.quoteBase(f), quote = base !== null;
         let js = null;
-        if (quote) { const set = new Set(); for (const v of stems(f)) { const a = tg.occ.get(v); if (a && a.length <= 4) for (const j of a) set.add(j); } if (set.size) js = [...set]; }
+        if (quote) { const set = new Set(); for (const v of stems(base)) { const a = tg.occ.get(v); if (a && a.length <= 4) for (const j of a) set.add(j); } if (set.size) js = [...set]; }
         else { const a = tg.occ.get(f); if (a && a.length <= 2) js = a; }
         if (js) out.push({ i: gi + k, si, k, quote, js, id: s.id, p });
       });

@@ -14,3 +14,11 @@ test('every page of the explained books has a commentary page', () => {
   const fs = require('fs'), M = JSON.parse(fs.readFileSync(require('path').join(__dirname, '..', '..', 'data', 'yoj-map.json')));
   assert.ok(Object.keys(M.vism1).length >= 290 && Object.keys(M.vism2).length >= 280 && Object.keys(M.abhi).length >= 270);
 });
+
+test('a quotation closed with iti, or run on into ādi, gives the word it quotes', () => {
+  const B = require('../../book.js');
+  assert.strictEqual(B.quoteBase('seyyanti'), 'seyyan');
+  for (const f of ['seyyantiādi', 'seyyantiādinā', 'seyyantiādīsu', 'seyyantiādīhi', 'seyyantiādayo']) assert.strictEqual(B.quoteBase(f), 'seyyan', f);
+  assert.strictEqual(B.quoteBase('seyyaṃ'), null);
+  assert.strictEqual(B.quoteBase('hoti'), null);   // too short to be a quotation
+});

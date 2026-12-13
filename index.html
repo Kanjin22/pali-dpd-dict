@@ -2558,15 +2558,15 @@ function bkFindMark(el, q) {
   return first;
 }
 // a commentary quotes the words it explains ("เสยฺยนฺติ"). From the commentary to the book: the words of this page that it quotes;
-// from the book to the commentary: the quoted words (-ti) of this page that are words of the page just left
-const bkStems = f => { const s = f.slice(0, -2), o = new Set([s, s.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]); for (const x of [...o]) if (x.endsWith('n')) o.add(x.slice(0, -1) + 'ṃ'); return [...o]; };
+// from the book to the commentary: the quoted words (-ti, -tiādi) of this page that are words of the page just left
+const bkStems = s => { const o = new Set([s, s.replace(/ā$/, 'a').replace(/ī$/, 'i').replace(/ū$/, 'u')]); for (const x of [...o]) if (x.endsWith('n')) o.add(x.slice(0, -1) + 'ṃ'); return [...o]; };
 function bkHlFrom(el, from) {
   const src = BK.books.get(from.id), cur = BK.books.get(view.id); if (!src || !cur) return null;
   const sp = src.pages.find(p => p.n === from.n); if (!sp) return null;
   const sf = PaliBook.forms(PaliBook.resolveJoins(sp.t.replace(/<[^>]*>/g, '').split('\n')).join('\n'));
   let ok;
-  if (BK_COMM.test(from.id)) { const q = new Set(); sf.forEach(f => { if (f.length >= 6 && f.endsWith('ti')) bkStems(f).forEach(x => { if (x.length >= 4) q.add(x); }); }); ok = f => q.has(f); }
-  else { const w = new Set(sf); ok = f => f.length >= 6 && f.endsWith('ti') && bkStems(f).some(x => x.length >= 4 && w.has(x)); }
+  if (BK_COMM.test(from.id)) { const q = new Set(); sf.forEach(f => { const q0 = PaliBook.quoteBase(f); if (q0) bkStems(q0).forEach(x => { if (x.length >= 4) q.add(x); }); }); ok = f => q.has(f); }
+  else { const w = new Set(sf); ok = f => { const q0 = PaliBook.quoteBase(f); return !!q0 && bkStems(q0).some(x => x.length >= 4 && w.has(x)); }; }
   const all = [...el.querySelectorAll('.tk[data-tk]')].filter(b => ok(rdToks[+b.dataset.tk] || ''));
   all.forEach(b => b.classList.add('hit'));
   return all[0] || null;
@@ -2983,7 +2983,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.52.0';
+$('#ver').textContent = 'เวอร์ชัน 1.53.0';
 }
 </script>
 </body>

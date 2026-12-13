@@ -17,6 +17,14 @@
     return toRoman(text).split(RD_TOKEN).filter((_, i) => i % 2).map(normForm);
   }
 
+  // a commentary quotes the word it explains and closes it with iti: "เสยฺยนฺติ", or runs on into ādi: "เสยฺยนฺติอาทิ", "…ติอาทีสุ",
+  // "…ติอาทินา". The word quoted (without -ti), or null when the form is not a quotation.
+  function quoteBase(f) {
+    const m = /^(.{4,}?)ti(?:ādi|ādī|ādayo|ādik).*$/.exec(f);
+    if (m) return m[1];
+    return f.length >= 6 && f.endsWith('ti') ? f.slice(0, -2) : null;
+  }
+
   // dictionary lookup, then DPD spelling fix, then the compound splitter (moved verbatim from the reader's rdInfo)
   // splits (optional): a store with get(form) -> {parts, src} for splits a reader or teacher chose; it wins over everything else
   // spells (optional): a store with get(form) -> {to, src} for a printed typo; the word that was meant is analysed instead (with the
@@ -298,6 +306,6 @@
     if (at < line.length) out.push({ t: line.slice(at) });
     return out;
   }
-  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraWalk, paraPages, cstRef, cstRefs };
+  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, quoteBase, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraWalk, paraPages, cstRef, cstRefs };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);
