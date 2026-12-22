@@ -57,3 +57,8 @@ test('a broken list in the file or on the phone does not stop the import', () =>
 test('the page has the share button, the backup buttons, and LINE keeps the link', () => {
   for (const s of ['id="bkLink"', 'id="bkupSave"', 'id="bkupLoad"', 'data-setshare="1"', 'id="setCards"', 'id="setKeep"', "'?openExternalBrowser=1' + location.hash", 'if (linkWait) linkOpen(location.hash)']) assert.ok(html.includes(s), s);
 });
+test('โหมดสอน: the button on a book page, the keys that turn the page, and Esc that closes a word first', () => {
+  for (const s of ['id="bkTeach"', "k === 'ArrowRight' || k === 'PageDown'", "k === 'ArrowLeft' || k === 'PageUp'", "if (!$('#wsheet').hidden) wsHide(); else teachStop();", 'body.teach #bkText{zoom:var(--tz,1.5)', "document.addEventListener('fullscreenchange'"]) assert.ok(html.includes(s), s);
+  const z = html.match(/const TEACH_Z = \[([^\]]+)\]/)[1].split(',').map(Number);
+  assert.ok(z.every((x, i) => !i || x > z[i - 1]), 'sizes go up'); assert.equal(z[3], 1.5, 'the first size is 1.5');
+});

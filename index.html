@@ -300,6 +300,20 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 .set-t{margin:-2px 0 10px;font:600 18px/1.5 "Noto Serif Thai",serif;color:var(--robe);overflow-wrap:anywhere}.set-acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.set-acts .btn{flex:1 1 180px}.set-acts .btn:disabled{opacity:.6;cursor:default}
 .bm-bk{margin:28px 0 8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bm-bk h3{margin:0 0 4px;font-size:16px;color:var(--robe)}.bm-bk p{margin:0 0 10px;font-size:15px;color:var(--mute)}
 .bm-bkb{display:flex;flex-wrap:wrap;gap:8px}.bm-bkb .btn{flex:1 1 160px}
+/* โหมดสอน (teachStart): only the page, enlarged; a small bar at the bottom right */
+.bk-teach{min-height:44px;margin-left:6px;font-size:15px}
+body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
+body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-vin,.bk-link,.bk-teach,#bkFit){display:none!important}
+body.teach .bk-head{margin:4px 0}body.teach #bkTitle{font-size:17px;color:var(--mute)}
+body.teach #bkText{zoom:var(--tz,1.5);margin:0 0 80px}
+body.teach .tk:hover,body.teach .tk.sel{background:color-mix(in srgb,var(--saff) 32%,transparent);box-shadow:0 0 0 2px var(--saff)}
+#teachBar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 8px 24px -12px rgba(40,20,0,.5);opacity:.55;transition:opacity .2s}
+#teachBar:hover,#teachBar:focus-within{opacity:1}
+#teachBar button{font:inherit;font-size:16px;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
+#teachBar button:disabled{opacity:.4;cursor:default}
+#teachPg{font-size:14px;color:var(--mute);padding:0 8px;white-space:nowrap}
+@media(max-width:700px),(pointer:coarse){.bk-teach{display:none}}
+@media(prefers-reduced-motion:reduce){#teachBar{transition:none}}
 .bk-head .bk-link{width:44px;height:44px;margin-left:4px}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 /* a book page looks like a sheet of paper: warm, matte, a soft edge; dimmed paper (not black) at night */
@@ -1489,6 +1503,51 @@ window.addEventListener('popstate', e => {
   if (e.state && e.state.paliQ) { srchRestore(e.state.paliQ); return; }   // back to search results left for a word
   if (!retInHist()) retBack();
 });
+/* ---------- โหมดสอน: a book page on a projector. Full screen, the menus hidden, the page enlarged (A− A+, kept), the word under
+   the mouse marked clearly; ← → (or a presenter remote: PageUp/PageDown) turn the page; Esc or ออก leaves ---------- */
+const TEACH_Z = [1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.6];
+let teachZ = Math.max(0, Math.min(TEACH_Z.length - 1, store.get('pali-teach-z', 3)));
+const teachOn = () => document.body.classList.contains('teach');
+function teachBar() {
+  let b = $('#teachBar');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'teachBar'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'โหมดสอน');
+    b.innerHTML = `<button type="button" data-teach="prev" aria-label="หน้าก่อน">‹</button><span id="teachPg" aria-live="polite"></span><button type="button" data-teach="next" aria-label="หน้าถัดไป">›</button>
+      <button type="button" data-teach="zo" aria-label="ตัวเล็กลง">A−</button><button type="button" data-teach="zi" aria-label="ตัวใหญ่ขึ้น">A+</button><button type="button" data-teach="off">ออก</button>`;
+    document.body.appendChild(b);
+  }
+  const t = $('#bkTitle'); $('#teachPg').textContent = t ? t.textContent : '';
+  const p = $('#bkPrev'), n = $('#bkNext'); b.querySelector('[data-teach="prev"]').disabled = !p || p.disabled; b.querySelector('[data-teach="next"]').disabled = !n || n.disabled;
+}
+function teachZoom(d) { teachZ = Math.max(0, Math.min(TEACH_Z.length - 1, teachZ + d)); store.set('pali-teach-z', teachZ); document.body.style.setProperty('--tz', TEACH_Z[teachZ]); }
+function teachStart() {
+  if (!view || view.k !== 'book') return;
+  document.body.classList.add('teach'); wsHide(); teachZoom(0); teachBar();
+  const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  window.scrollTo({ top: 0 });
+}
+function teachStop() {
+  if (!teachOn()) return; document.body.classList.remove('teach'); const b = $('#teachBar'); if (b) b.remove();
+  if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+}
+function teachStep(d) { const b = $(d < 0 ? '#bkPrev' : '#bkNext'); if (b && !b.disabled) { wsHide(); b.click(); } }
+document.addEventListener('click', e => {
+  if (e.target.closest('#bkTeach')) { teachStart(); return; }
+  const b = e.target.closest('[data-teach]'); if (!b) return;
+  ({ prev: () => teachStep(-1), next: () => teachStep(1), zo: () => teachZoom(-1), zi: () => teachZoom(1), off: teachStop })[b.dataset.teach]();
+});
+document.addEventListener('keydown', e => {
+  if (!teachOn() || e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
+  const k = e.key;
+  if (k === 'ArrowRight' || k === 'PageDown') { e.preventDefault(); teachStep(1); }
+  else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); teachStep(-1); }
+  else if (k === '+' || k === '=') { e.preventDefault(); teachZoom(1); }
+  else if (k === '-') { e.preventDefault(); teachZoom(-1); }
+  else if (k === 'Escape') { if (!$('#wsheet').hidden) wsHide(); else teachStop(); }   // Esc closes an open word first
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && teachOn()) teachStop(); });   // Esc in full screen
+// a new page while teaching: to its top, the bar follows; leaving the book ends the mode
+new MutationObserver(() => { if (!teachOn()) return; if (!view || view.k !== 'book' || !$('#bkTitle')) { teachStop(); return; } teachBar(); window.scrollTo({ top: 0 }); }).observe($('#out'), { childList: true });
 /* ---------- links: the address shows the book page or the word on screen (#b=dhp3&p=45, #w=ธมฺมํ), so a teacher can copy
    it into a LINE group; opening such a link goes straight there ---------- */
 const SET_MAX = 150;   // words in one set link: a longer link may be cut by a chat app
@@ -2559,6 +2618,7 @@ async function bookShow(id, n, jump, mark, back) { homeBarOff();   // back: goin
 }
 /* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
    and in the footnotes the references รู. กจฺ. โมค. page/sutta open that sutta in the CST book (book.sutta: sutta -> page) */
+const BK_TEACH = `<button type="button" class="btn bk-teach" id="bkTeach" title="เต็มจอ ตัวใหญ่ พลิกหน้าด้วยลูกศร ← →">โหมดสอน</button>`;
 const BK_LINK = `<button type="button" class="ib bk-link" id="bkLink" aria-label="แชร์ลิงก์หน้านี้" title="แชร์ลิงก์หน้านี้">${ICON.share}</button>`;
 const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–⁽⁾]/g, '');
 // a footnote mark in the text (⁽๑⁾, build/thaibook.js): a small raised number; a tap shows that footnote
@@ -2809,7 +2869,7 @@ function bookRenderPlain(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}${BK_SEARCH_BTN}</div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_TEACH}</div>
     <div id="bkText">${bkPlainBody(book, pg)}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div${(l.match(/^([๐-๙]+)\./) || [])[1] ? ` data-fnl="${l.match(/^([๐-๙]+)\./)[1]}"` : ''}>${bkNoteHtml(l.replace(/^@\s*/, ''))}</div>`).join('')}</div>` : ''}
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ ${book.perSutta ? 'สูตรก่อน' : 'หน้าก่อน'}</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>${book.perSutta ? 'สูตรถัดไป' : 'หน้าถัดไป'} ›</button></div>`;
@@ -2869,7 +2929,7 @@ function bookRender(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}<button type="button" class="btn" id="bkSearch" aria-label="ค้นในเล่มนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_TEACH}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
     ${/^(sp|dhp|vism|yoj|ayoj|vmt)\d$|^abhi$/.test(book.id) ? '<div class="bk-vin" id="bkVin"></div>' : ''}
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
@@ -3124,7 +3184,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.56.0';
+$('#ver').textContent = 'เวอร์ชัน 1.57.0';
 }
 </script>
 </body>
