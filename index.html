@@ -2270,6 +2270,10 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
   }
   if (!info.split) return null;
   const sp = info.split, seps = sepsOf(sp.parts, sp.seps);
+  if (sp.src === 'upa') {
+    const h = dpd.lookup(sp.parts[1]).hits[0], pos = h ? dpd.get(h.i, 'pos') : '', wk = upaWhole(info)[0];
+    return { key: 'f:' + eff, kind: BKW_AKH.has(pos) ? 'akhyata' : 'kita', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), ['+']), tag: splitTag('auto'), ok: false, mean: wk ? bkwShort(thaiEntries(wk)[0][2]) : mean(['+']) };
+  }
   return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), seps), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: mean(seps) };
 }
 function bkwGroups() {             // kind -> [{ n, th, more, ...bkwOf }]: a row for each headword, its other forms on the page in more
@@ -2443,9 +2447,11 @@ const altPick = new Map();                    // form -> headword picked
 // The word sheet and the book word list have two sections that are kept apart: the Thai dictionaries first, then DPD.
 // Thai: each part of the word is looked up as it stands, in every dictionary, whatever its word class; the headwords it may come from
 // follow, folded when the form itself was found.
+// an upasagga cut (aticirāyante = ati + cirāyante): the full stems a Thai dictionary has (อติจิรายนฺต in อินสันฯ)
+const upaWhole = info => info.split && info.split.src === 'upa' ? (info.split.whole || []).filter(k => thaiEntries(k).length) : [];
 function thaiParts(info, eff) {
   const look = f => ({ form: f, hits: dpd.lookup(f).hits });
-  if (!info.hits.length) return info.split ? info.split.parts.map(look) : [look(eff)];
+  if (!info.hits.length) return info.split ? [...upaWhole(info).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)] : [look(eff)];
   const hs = pickedHits(info).filter(h => h.set || !info.hits[0].set), t = hs[0];
   const open = altOpen(info), picked = altPick.has(info.form);
   if (t.how !== 'sandhi') return [{ form: info.fix || eff, hits: hs, open, picked }];
@@ -2574,7 +2580,7 @@ function wsShow(n) {
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : '')) + ptsSection(shown.map(h => h.i));
   } else if (info.split) {
-    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}${info.split.src === 'auto' ? SP_UNSURE : `<span class="bk-b ok">${splitTag(info.split.src)}</span>`}</div>
+    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}${info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE : `<span class="bk-b ok">${splitTag(info.split.src)}</span>`}</div>
       ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}${ptsSection(info.split.parts.map(p => (dpd.lookup(p).hits[0] || {}).i).filter(i => i !== undefined))}`;
   } else {
     html = `${thaiSection(info, eff)}${dpdSection(`<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
@@ -3391,7 +3397,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.62.1';
+$('#ver').textContent = 'เวอร์ชัน 1.63.0';
 }
 </script>
 </body>

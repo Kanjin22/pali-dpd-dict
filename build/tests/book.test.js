@@ -275,3 +275,13 @@ test('the new books: a paragraph that opens with a deep indent is prose, and a v
   assert.equal(kind('dhp1', 3, 'มโนปุพฺพงฺคมา ธมฺมา'), 'v');
   assert.equal(kind('mg1', 261, 'เอวํ มนุสฺสตฺตคตา สตฺตา'), 'v');
 });
+
+test('a word DPD has not got that starts with an upasagga, whose rest DPD has as a verb or its participle: cut there', () => {
+  const r = B.analyse(dpd, decon, 'aticirāyante');
+  assert.equal(r.hits.length, 0);
+  assert.deepEqual(r.split.parts, ['ati', 'cirāyante']); assert.deepEqual(r.split.seps, ['+']); assert.equal(r.split.src, 'upa');
+  assert.ok(r.split.whole.includes('aticirāyanta'), 'the full stem, for a Thai dictionary');
+  assert.equal(B.upaSplit(dpd, 'panetā'), null, 'pana + etā, not pa + netā');
+  assert.equal(B.upaSplit(dpd, 'dhammo'), null);
+  const s = B.upaSplit(dpd, 'sañcarituṃ'); assert.ok(s && s.parts[0] === 'saṃ', 'sañ is saṃ');
+});

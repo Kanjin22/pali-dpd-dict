@@ -25,6 +25,26 @@
     return f.length >= 6 && f.endsWith('ti') ? f.slice(0, -2) : null;
   }
 
+  /* a word DPD has not got that starts with an upasagga (อุปสัค), whose rest DPD has: aticirāyante = ati + cirāyante (DPD has
+     cirāyanta). The prefix as written: saṃ before a consonant may be written saṅ sañ saṇ san sam. whole: the full stems
+     (ati + cirāyanta = aticirāyanta, ati + cirāyati), which a Thai dictionary may have. Longest prefix first; the rest is a verb
+     or a word made from one (a tense, a participle, ตฺวา, ตุํ) as DPD has it (an exact form or an inflection, not a guess), of four
+     letters or more. pa before n or r is left alone: pana, para (panetā = pana - etā) */
+  const UPA = [['abhi'], ['adhi'], ['anu'], ['apa'], ['api'], ['ati'], ['ava'], ['upa'], ['pari'], ['pati'], ['parā'], ['vi'], ['ni'], ['pa'],
+    ['saṃ', 'saṃ'], ['sam', 'saṃ'], ['saṅ', 'saṃ'], ['sañ', 'saṃ'], ['saṇ', 'saṃ'], ['san', 'saṃ']].map(([w, as]) => ({ w, as: as || w })).sort((a, b) => b.w.length - a.w.length);
+  const UPA_HOW = new Set(['exact', 'inflect']), UPA_POS = new Set(['pr', 'imp', 'opt', 'aor', 'fut', 'cond', 'perf', 'prp', 'pp', 'ptp', 'abs', 'inf', 'ger']);
+  function upaSplit(dpd, form) {
+    for (const u of UPA) {
+      if (!form.startsWith(u.w)) continue;
+      const rest = form.slice(u.w.length);
+      if (rest.length < 4 || (u.as === 'saṃ' && u.w !== 'saṃ' && !/^[kgcjṭḍtdnpbm]/.test(rest)) || (u.w === 'pa' && /^[nr]/.test(rest))) continue;
+      const hits = dpd.lookup(rest).hits.filter(h => UPA_HOW.has(h.how) && UPA_POS.has(dpd.get(h.i, 'pos')));
+      if (!hits.length) continue;
+      const whole = [...new Set(hits.map(h => u.as + P.cleanLemma(dpd.get(h.i, 'lemma_1'))))];
+      return { parts: [u.as, rest], seps: ['+'], src: 'upa', w: -1, whole };
+    }
+    return null;
+  }
   // dictionary lookup, then DPD spelling fix, then the compound splitter (moved verbatim from the reader's rdInfo)
   // splits (optional): a store with get(form) -> {parts, src} for splits a reader or teacher chose; it wins over everything else
   // spells (optional): a store with get(form) -> {to, src} for a printed typo; the word that was meant is analysed instead (with the
@@ -39,8 +59,9 @@
     if (!hits.length && decon && decon.spell[form]) { const h2 = dpd.lookup(decon.spell[form]).hits; if (h2.length) { hits = h2; fix = decon.spell[form]; } }
     const r = { form, hits, split: null, fix };
     if (!hits.length && decon) {
-      const s = decon.split(form);
-      if (s.length) {   // an automatic cut is read in two levels: words joined by sandhi (-), then compound members (+)
+      const s = decon.split(form), up = !(s.length && s[0].src === 'manual') && upaSplit(dpd, form);   // a lexicographer's split wins
+      if (up) r.split = up;
+      else if (s.length) {   // an automatic cut is read in two levels: words joined by sandhi (-), then compound members (+)
         const t = s[0].src === 'auto' && decon.twoLevel ? decon.twoLevel(form, s[0].parts) : null;
         r.split = t ? { ...s[0], parts: t.parts, seps: t.seps } : s[0];
       }
@@ -306,6 +327,6 @@
     if (at < line.length) out.push({ t: line.slice(at) });
     return out;
   }
-  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, quoteBase, analyse, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraWalk, paraPages, cstRef, cstRefs };
+  const api = { ABBR, abbrOf, RD_TOKEN, toRoman, forms, quoteBase, analyse, upaSplit, seps, lemmaKeys, resolveJoins, joinPasted, markVerse, blocks, clampPage, pageOf, nearPage, firstPages, pagesFor, thaiNum, noteRefs, thaiPageMap, thaiPageSutta, PARA, paraWalk, paraPages, cstRef, cstRefs };
   if (typeof module !== 'undefined') module.exports = api; else root.PaliBook = api;
 })(this);

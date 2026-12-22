@@ -99,7 +99,7 @@ test('ศัพท์ในหน้านี้: one group at a time on tabs, t
   assert.ok(/\.bkw-tabs\{[^}]*position:sticky/.test(html), 'the tabs stay in view');
 });
 test('ไม่แน่ใจ is a button to แก้การแยกคำ, on the word card and in ศัพท์ในหน้านี้', () => {
-  for (const s of ["${info.split.src === 'auto' ? SP_UNSURE :", 'data-spgo="${w.n}"', 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
+  for (const s of ["${info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE :", 'data-spgo="${w.n}"', 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
 });
 test('the phone\'s back button stays in the app: a new screen gets an entry, back closes the sheet and the settings first', () => {
   for (const s of ["function navCheck()", "window.history.pushState({ paliS: 1 }, '');", "async function navRestore(s)", "function ovPush(n)", "function ovDone(n)", "ovPush('ws');", "ovDone('ws'); }", "ovPush('set'); };", "function drawerClose()", "if (retInHist()) navBack();", "if (ovOpen) { const n = ovOpen; ovOpen = null;"]) assert.ok(html.includes(s), s);
@@ -127,4 +127,7 @@ test('pieces are joined as the split joins them: + between the members of a ส�
   assert.equal(f(['ก', 'ข', 'ค'], ['+', '-']), 'ก + ข - ค'); assert.equal(f(['ก'], []), 'ก');
   assert.ok(html.includes("how: ps.map(x => P.romanToThai(x)).join(' - ')"), 'a DPD sandhi with -');
   assert.ok(html.includes("how: `${P.romanToThai(h.form)} - ${P.romanToThai(h.part)}`"), 'a word with its enclitic with -');
+});
+test('an upasagga cut: the full stem\'s Thai entries first, the app\'s guess (ไม่แน่ใจ · แยกเอง), a verb in ศัพท์ในหน้านี้', () => {
+  for (const s of ["const upaWhole = info =>", "[...upaWhole(info).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)]", "info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE", "if (sp.src === 'upa') {"]) assert.ok(html.includes(s), s);
 });
