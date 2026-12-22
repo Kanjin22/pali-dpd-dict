@@ -2257,7 +2257,8 @@ const BKW_CT = [['kammadhāraya', 'กัมมธารยะ'], ['dutiyā tapp
 const bkwCt = ct => BKW_CT.reduce((t, [a, b]) => t.split(a).join(b), ct);
 // a construction in Thai letters, √ kept. DPD marks the case ending kept in a compound with <b> (dhamm<b>assa</b> + desanā):
 // the tags go and the word is written whole (ธมฺมสฺส + เทสนา), never the tag spelt out or the word in two halves (ธมฺมฺ อสฺส)
-const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => arTh(w));
+// a root keeps its own letters (√kar = √กรฺ, not the -ar stem rule's กุ)
+const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, (w, at, s) => s[at - 1] === '√' ? P.romanToThai(w) : arTh(w));
 const bkwHow = t => esc(t);
 // a Thai entry cut to a gloss: the grammar code in front ("ก. (ตฺวํ อ. ท่าน) ", "นิ. ") dropped, then about 40 letters to a space
 function bkwShort(t) {
@@ -3423,7 +3424,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.65.1';
+$('#ver').textContent = 'เวอร์ชัน 1.65.2';
 }
 </script>
 </body>

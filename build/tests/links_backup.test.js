@@ -163,5 +163,13 @@ test('a stem in -ar written as the Thai school books write it in a compound\'s a
   const dpd = { wordThai: w => P.romanToThai(w.replace(/ar$/, 'u')) };
   const arTh = new Function('P', 'dpd', html.match(/const arTh = [^\n]*/)[0] + '; return arTh;')(P, dpd);
   assert.equal(arTh('pitar'), 'ปิตุ'); assert.equal(arTh('satthar'), 'สตฺถุ'); assert.equal(arTh('ca'), 'จ');
-  for (const s of ["/^\\s+$/.test(t) ? ' ' : arTh(t)).join('')", "w => arTh(w))"]) assert.ok(html.includes(s), s);
+  for (const s of ["/^\\s+$/.test(t) ? ' ' : arTh(t)).join('')", ": arTh(w))"]) assert.ok(html.includes(s), s);
+});
+test('ศัพท์ในหน้านี้: a root in -ar keeps its letters (√kar + i = √กรฺ + อิ, not √กุ), a stem in -ar still reads -u', () => {
+  const P = require('../../pali.js');
+  const dpd = { wordThai: w => P.romanToThai(w.replace(/ar$/, 'u')) };
+  const f = new Function('P', 'dpd', html.match(/const arTh = [^\n]*/)[0] + '\n' + html.match(/const bkwTh = [^\n]*/)[0] + '; return bkwTh;')(P, dpd);
+  assert.equal(f('√kar + i'), '√กรฺ + อิ');
+  assert.equal(f('√car + a'), '√จรฺ + อ');
+  assert.equal(f('mātā + pitar'), 'มาตา + ปิตุ');
 });
