@@ -121,3 +121,10 @@ test('names a newcomer understands: ☰ เล่ม, the size switch, the icons
   assert.ok(!html.includes('aria-label="เลือกเล่มอื่น">☰</button>'));
   assert.ok(/\.hbtns \.ml\{display:block;font-size:13px/.test(html), 'menu names 13px on a phone');
 });
+test('pieces are joined as the split joins them: + between the members of a สมาส, - between the words of a สนธิ', () => {
+  const f = new Function(html.match(/const sepJoin = .*?\.join\(''\);/)[0] + '; return sepJoin;')();
+  assert.equal(f(['มหา', 'ปุริโส'], ['+']), 'มหา + ปุริโส'); assert.equal(f(['อถ', 'อสฺส'], ['-']), 'อถ - อสฺส');
+  assert.equal(f(['ก', 'ข', 'ค'], ['+', '-']), 'ก + ข - ค'); assert.equal(f(['ก'], []), 'ก');
+  assert.ok(html.includes("how: ps.map(x => P.romanToThai(x)).join(' - ')"), 'a DPD sandhi with -');
+  assert.ok(html.includes("how: `${P.romanToThai(h.form)} - ${P.romanToThai(h.part)}`"), 'a word with its enclitic with -');
+});

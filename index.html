@@ -1100,7 +1100,7 @@ function bmThai(form) {
   const whole = info.hits.length ? one(form) : '';
   if (whole || !info.split) return whole;
   const ps = info.split.parts.map(x => one(x));
-  return ps.some(Boolean) ? info.split.parts.map((x, k) => ps[k] || P.romanToThai(x)).join(' + ') : '';
+  return ps.some(Boolean) ? sepJoin(info.split.parts.map((x, k) => ps[k] || P.romanToThai(x)), sepsOf(info.split.parts, info.split.seps)) : '';
 }
 /* บุ๊กมาร์ก: a page of its own (the header button), so the home page stays a clean search page */
 function bmOpen() { homeBarOff();
@@ -2251,15 +2251,16 @@ function bkwShort(t) {
   if (t.length <= 44) return t;
   const cut = t.lastIndexOf(' ', 40); return t.slice(0, cut > 20 ? cut : 40).replace(/[,;\s]+$/, '') + '…';
 }
+const sepJoin = (xs, seps) => xs.map((x, k) => x + (k < xs.length - 1 ? (seps[k] === '+' ? ' + ' : ' - ') : '')).join('');   // + สมาส, - สนธิ
 function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word of the page, or null for a plain word
   const info = rdInfo(form), eff = info.typo ? info.typo.to : form;
-  const mean = () => thaiParts(info, eff).map(p => bkwShort(thaiFirst(p)) || (p.hits[0] ? String(dpd.get(p.hits[0].i, 'meaning')).split(';')[0] : '')).filter(Boolean).join(' + ');
+  const mean = (seps = []) => sepJoin(thaiParts(info, eff).map(p => bkwShort(thaiFirst(p)) || (p.hits[0] ? String(dpd.get(p.hits[0].i, 'meaning')).split(';')[0] : '')).filter(Boolean), seps);
   if (info.hits.length) {
     const h = pickedHits(info)[0], i = h.i, key = h.how === 'sandhi' ? 'f:' + eff : 'i:' + i, pos = dpd.get(i, 'pos'), ct = dpd.get(i, 'compound_type'), dv = dpd.get(i, 'derivative'), con = String(dpd.get(i, 'construction') || '').split('\n');
     const r = (() => {
-    if (h.how === 'sandhi' && h.part) return { kind: 'sandhi', how: `${P.romanToThai(h.form)} + ${P.romanToThai(h.part)}`, mean: mean() };
-    if (pos === 'sandhi') { const ps = dpdSandhiParts(i); return ps ? { kind: 'sandhi', how: ps.map(x => P.romanToThai(x)).join(' + '), mean: mean() } : null; }
-    if (ct) return { kind: 'samasa', how: bkwTh(dpd.get(i, 'compound_construction') || con[0]), sub: bkwCt(ct), mean: mean() };
+    if (h.how === 'sandhi' && h.part) return { kind: 'sandhi', how: `${P.romanToThai(h.form)} - ${P.romanToThai(h.part)}`, mean: mean() };
+    if (pos === 'sandhi') { const ps = dpdSandhiParts(i); return ps ? { kind: 'sandhi', how: ps.map(x => P.romanToThai(x)).join(' - '), mean: mean() } : null; }
+    if (ct) return { kind: 'samasa', how: bkwTh(dpd.get(i, 'compound_construction') || con[0]), sub: bkwCt(ct), mean: mean(['+', '+', '+', '+', '+', '+']) };
     if (dv === 'taddhita') return { kind: 'taddhita', how: bkwTh(con[con.length - 1]), mean: mean() };
     if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
     if (BKW_AKH.has(pos)) return { kind: 'akhyata', how: bkwTh(con[0]), mean: mean() };
@@ -2269,7 +2270,7 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
   }
   if (!info.split) return null;
   const sp = info.split, seps = sepsOf(sp.parts, sp.seps);
-  return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sp.parts.map((x, k) => P.romanToThai(x) + (k < seps.length ? (seps[k] === '+' ? ' + ' : ' - ') : '')).join(''), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: mean() };
+  return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), seps), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: mean(seps) };
 }
 function bkwGroups() {             // kind -> [{ n, th, more, ...bkwOf }]: a row for each headword, its other forms on the page in more
   const g = new Map(BKW_KINDS.map(([k]) => [k, []])), seen = new Set(), rows = new Map();
@@ -2596,8 +2597,9 @@ function tkStarItem(form) {
   const info = rdInfo(form), eff = info.typo ? info.typo.to : form, h = info.hits.length ? pickedHits(info)[0] : null;
   const from = view && view.k === 'book' && BK.books.get(view.id) ? `${BK.books.get(view.id).short} หน้า ${bkNum(view.n)}` : '';
   if (h) { const l = dpd.get(h.i, 'lemma_1'); return { k: 'D:' + l, type: 'd', lemma: l, th: dpd.lemmaThai(h.i), mean: thaiFirst(thaiParts(info, eff)[0]) || dpd.get(h.i, 'meaning'), from }; }
-  const mean = info.split ? info.split.parts.map(x => { const p = { form: x, hits: dpd.lookup(x).hits }, hh = p.hits[0]; return thaiFirst(p) || (hh ? dpd.get(hh.i, 'meaning').split(';')[0] : x); }).join(' + ') : '';
-  return { k: 'W:' + eff, type: 'w', head: P.romanToThai(eff), mean, from };
+  const mean = info.split ? info.split.parts.map(x => { const p = { form: x, hits: dpd.lookup(x).hits }, hh = p.hits[0]; return thaiFirst(p) || (hh ? dpd.get(hh.i, 'meaning').split(';')[0] : x); }) : null;
+  if (mean) return { k: 'W:' + eff, type: 'w', head: P.romanToThai(eff), mean: sepJoin(mean, sepsOf(info.split.parts, info.split.seps)), from };
+  return { k: 'W:' + eff, type: 'w', head: P.romanToThai(eff), mean: '', from };
 }
 function tkMenuOpen(t) {
   const n = +t.dataset.tk, form = rdToks[n]; if (form === undefined) return;
@@ -3389,7 +3391,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.62.0';
+$('#ver').textContent = 'เวอร์ชัน 1.62.1';
 }
 </script>
 </body>
