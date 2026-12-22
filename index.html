@@ -41,7 +41,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Sarabun","Not
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
 h1{font:700 22px/1.2 "Noto Serif Thai",serif;margin:0;color:var(--robe)}
 .btn{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.btn:focus-visible,input:focus-visible{outline:3px solid var(--saff);outline-offset:2px}
+:is(button,a,summary,select,textarea,[tabindex]):focus-visible,input:focus-visible{outline:3px solid var(--saff);outline-offset:2px}
 .btn.pri{background:var(--robe);color:var(--bg);border-color:var(--robe)}
 .leaf{position:relative;background:linear-gradient(180deg,var(--leaf),var(--leaf2));border-radius:14px 40px 14px 40px;padding:18px 18px 14px 46px;box-shadow:0 1px 0 rgba(255,255,255,.4) inset,0 8px 24px -14px rgba(60,30,0,.5)}
 .leaf::before,.leaf::after{content:"";position:absolute;left:18px;width:12px;height:12px;border-radius:50%;background:var(--bg);box-shadow:inset 0 1px 2px rgba(0,0,0,.35)}
@@ -85,7 +85,7 @@ h2 small{font-weight:400}
 .th{border-left:4px solid var(--c,var(--robe))}
 .thh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .th b{font:700 20px "Noto Serif Thai",serif;color:var(--robe)}
-.rvv{display:flex;gap:6px;margin:-2px 0 8px}.rvv button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:3px 12px;cursor:pointer}.rvv button[aria-pressed="true"]{background:var(--robe);border-color:var(--robe);color:#fff}
+.rvv{display:flex;gap:6px;margin:-2px 0 8px}.rvv button{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--card);color:inherit;border-radius:20px;padding:3px 12px;cursor:pointer}.rvv button[aria-pressed="true"]{background:var(--robe);border-color:var(--robe);color:var(--bg)}
 .rvb{margin:14px 0 6px;border-left:4px solid var(--c);padding-left:12px}.rvb h3{margin:0 0 4px;font-size:15px;font-weight:600}.rvb h3 .tag{font-size:14px;padding:2px 10px}.rvb h3 small{color:var(--mute);font-weight:400;font-size:13.5px;margin-left:4px}
 .rve{display:block;width:100%;text-align:start;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:8px 0}.rve:first-of-type{border-top:0}button.rve{cursor:pointer}button.rve:hover{background:var(--card)}
 .rveh b{font:700 18px "Noto Serif Thai",serif;color:var(--robe)}.rveh .ro{font:italic 14.5px "Noto Serif",serif;color:var(--mute);margin-left:8px}.rveh .tpn{margin-left:8px}.rveh{display:flex;align-items:center;flex-wrap:wrap}.rveh .ib{margin-left:auto}.tpk .thh .ib{margin-left:auto}.rve .tpb{line-height:1.75}.rve .tpb>div+div{margin-top:2px}
@@ -138,10 +138,10 @@ button.wl{min-height:30px}
 .cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
 header{flex-wrap:wrap}h1{white-space:nowrap}.hicons{display:flex;gap:0;flex:none}
 .hbtns{margin-left:auto}header .ib{width:44px;height:44px}
-.hbtns .mi{display:none;width:24px;height:24px}   /* the menu: names on a computer, icons on a phone */
-@media(max-width:600px){.hbtns .ml{display:none}.hbtns .mi{display:block;margin:auto}}
+.hbtns .mi{display:none;width:24px;height:24px}   /* the menu: names on a computer, icons with small names on a phone */
+@media(max-width:600px){.hbtns .ml{display:block;font-size:12px;line-height:1.2;margin-top:2px}.hbtns .mi{display:block;margin:0 auto;width:22px;height:22px}.hbtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center}}   /* a phone: the icon with its name under it */
 @media(min-width:601px){header{gap:8px}.hbtns{gap:4px}}
-@media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:14px;padding:0 4px;min-height:44px;white-space:nowrap}}
+@media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:14px;padding:4px 2px;min-height:54px;white-space:nowrap}}
 .acts{margin-left:auto;display:flex;gap:2px}
 .th,.entry{position:relative}
 .thh:has(>.acts){padding-right:126px}.hw:has(>.acts){padding-right:84px}.tpk .thh{padding-right:44px}
@@ -155,14 +155,14 @@ header{flex-wrap:wrap}h1{white-space:nowrap}.hicons{display:flex;gap:0;flex:none
 .th .more{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:1;font:inherit;font-size:15px;min-height:40px;padding:0 18px;border-radius:20px;border:1px solid var(--line);background:var(--bg);color:var(--saff);cursor:pointer}
 @media(max-width:600px){.hbtns{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.hbtns::-webkit-scrollbar{display:none}.hbtns .btn{flex:1 0 auto}}
 @media(max-width:600px){.jump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-right:-16px;padding-right:16px}.jump::-webkit-scrollbar{display:none}.jump button{flex:none;white-space:nowrap}}
-@media(max-width:400px){.hbtns .btn{font-size:13.5px;padding:0 4px}}
+@media(max-width:400px){.hbtns .btn{font-size:13.5px;padding:4px 2px}.hbtns .ml{font-size:12px}}
 @media(max-width:350px){.mode button{font-size:12.5px;padding:0 8px}.hbtns{gap:4px}.hbtns .btn{font-size:12px;padding:0 2px}}
 .ib{width:40px;height:40px;display:inline-grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mute);cursor:pointer}
 .ib:hover{background:var(--card)}.ib svg{width:21px;height:21px}.ib[aria-pressed=true]{color:var(--saff)}
 .ib:focus-visible{outline:3px solid var(--saff);outline-offset:1px}
 [data-copy]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 #toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
-  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:22px;font-size:15px;max-width:min(90vw,520px);transition:.2s;z-index:20;text-align:center}
+  background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:22px;font-size:15px;max-width:min(90vw,520px);transition:opacity .2s,transform .2s;z-index:20;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 .home h2,h2.nosrch{justify-content:space-between}.home h2 button,h2.nosrch button{font:inherit;font-size:14px;border:0;background:none;color:var(--saff);cursor:pointer;min-height:36px}
 .bm{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}
@@ -215,7 +215,7 @@ table.inf th,table.inf td{border:1px solid var(--line);padding:6px 8px;vertical-
 table.inf thead th{background:var(--card);color:var(--mute);font-weight:600;font-size:13.5px}
 table.inf tbody th{background:var(--card);font-weight:600;white-space:nowrap;color:var(--ink)}
 table.inf tr.tg th{background:color-mix(in srgb,var(--leaf) 55%,var(--bg));color:var(--robe)}
-table.inf .f{display:block;margin-bottom:4px}table.inf .gl{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:-1px 0 6px;font-size:12px}table.inf .gl:last-child{margin-bottom:0}.gln{font:inherit;font-size:12px;line-height:1;padding:3px 6px;border:1px dashed var(--saff);border-radius:6px;background:none;color:var(--robe);cursor:pointer}.gnotes{margin:12px 0 4px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;line-height:1.6}.gnotes h4{margin:8px 0 2px;font-size:15px;color:var(--robe)}.gnote{padding:10px 0 6px;border-top:1px solid var(--line);margin-top:8px;border-radius:6px}.gnote:first-of-type{border-top:0;margin-top:0}.gnh{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px}.gnn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--robe);color:#fff;font-size:13px}.gnote p{margin:6px 0 4px 30px}.gnote ul{margin:2px 0 8px 30px;padding-left:18px}.gnote li{margin:4px 0}.gnotes .glb{font-size:13px;padding:3px 6px}.abbr{margin-top:10px;font-size:14px}.abbr summary{cursor:pointer;color:var(--robe);font-weight:700}.abbr dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 4px}.abbr dt{font-weight:700;color:var(--robe)}.abbr dd{margin:0}.bk-abbr{margin:18px 0 6px}
+table.inf .f{display:block;margin-bottom:4px}table.inf .gl{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:-1px 0 6px;font-size:12px}table.inf .gl:last-child{margin-bottom:0}.gln{font:inherit;font-size:12px;line-height:1;padding:3px 6px;border:1px dashed var(--saff);border-radius:6px;background:none;color:var(--robe);cursor:pointer}.gnotes{margin:12px 0 4px;padding:4px 14px 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:15px;line-height:1.6}.gnotes h4{margin:8px 0 2px;font-size:15px;color:var(--robe)}.gnote{padding:10px 0 6px;border-top:1px solid var(--line);margin-top:8px;border-radius:6px}.gnote:first-of-type{border-top:0;margin-top:0}.gnh{display:flex;align-items:center;gap:8px;font-weight:700;margin-bottom:4px}.gnn{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:22px;border-radius:11px;background:var(--robe);color:var(--bg);font-size:13px}.gnote p{margin:6px 0 4px 30px}.gnote ul{margin:2px 0 8px 30px;padding-left:18px}.gnote li{margin:4px 0}.gnotes .glb{font-size:13px;padding:3px 6px}.abbr{margin-top:10px;font-size:14px}.abbr summary{cursor:pointer;color:var(--robe);font-weight:700}.abbr dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 4px}.abbr dt{font-weight:700;color:var(--robe)}.abbr dd{margin:0}.bk-abbr{margin:18px 0 6px}
 .gnote.flash{animation:gnf 1.6s}@keyframes gnf{0%,40%{background:var(--leaf)}100%{background:none}}
 .glb{font:inherit;font-size:12px;line-height:1;padding:3px 5px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--robe);cursor:pointer}table.inf .f:last-child{margin-bottom:0}
 table.inf .f .tt{display:block;font:500 17px/1.35 "Noto Serif Thai",serif}
@@ -369,7 +369,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
     <div class="qbox">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg>
       <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำบาลี เช่น ธมฺมํ" enterkeyhint="search">
-      <button type="button" id="qClear" aria-label="ล้างช่องค้นหา"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+      <button type="button" id="qClear" aria-label="ล้างช่องค้นหา"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
     </div>
     <div class="keys" aria-label="อักษรโรมันพิเศษ">
       <span class="how">อักษรโรมัน</span>
@@ -451,7 +451,7 @@ const HOW = {exact:'', inflect:'รูปแจกของคำนี้', san
 
 const SOURCES = [
   { id: 'insan14', label: 'พจนานุกรมธรรมบท ภาค ๑-๔ (อ.บุญสืบ อินสาร)', short: 'ธรรมบท ๑-๔', color: '#c0570f', mb: 6.9 },
-  { id: 'insan58', label: 'พจนานุกรมธรรมบท ภาค ๕-๘ (อ.บุญสืบ อินสาร)', short: 'ธรรมบท ๕-๘', color: '#d9822b', mb: 6.6 },
+  { id: 'insan58', label: 'พจนานุกรมธรรมบท ภาค ๕-๘ (อ.บุญสืบ อินสาร)', short: 'ธรรมบท ๕-๘', color: '#a8621a', mb: 6.6 },
   { id: 'general', label: 'พจนานุกรมทั่วไป (พระไตรปิฎก)', short: 'ทั่วไป', color: '#2f7d4a', mb: 5.0 },
   { id: 'bhumibalo', label: 'พจนานุกรมฉบับภูมิพโลภิกขุ', short: 'ภูมิพโล', color: '#7d3c98', mb: 11.1 },
   { id: 'jina', label: 'ปทานุกรมชินกาลมาลินี', short: 'ชินกาลมาลินี', color: '#5b2c83', mb: 2.2 },
@@ -934,11 +934,11 @@ function reverseHtml(q) {
 
 /* ---------- bookmarks, history, share, copy ---------- */
 const ICON = {
-  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
-  starOn: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
-  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>',
-  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  star: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  starOn: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+  share: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3.5M7.5 8L12 3.5 16.5 8"/><path d="M5 12.5v6a2 2 0 002 2h10a2 2 0 002-2v-6"/></svg>',
+  flag: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 21V4"/><path d="M5.5 4.5h11l-2.2 4 2.2 4h-11"/></svg>',
+  x: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } },
@@ -1415,7 +1415,7 @@ function rootsTable() { homeBar();
         <span class="g">${x.m && x.m.th ? esc(x.m.th) : x.m ? '<span class="unc">มีเฉพาะความหมายเมื่อมีอุปสรรค</span>' : '<span class="unc">ยังไม่มีความหมายไทยที่ยืนยัน</span>'}${x.m && x.m.prefixed.length ? ` <span class="how">· ${x.m.prefixed.map(p => esc(p.pre.join('+')) + '+').join(' ')}</span>` : ''} <span class="wt" lang="en">· ${esc(dpd.roots[x.rk][0])}</span></span></button>`).join('');
   }).join('');
   $('#out').innerHTML = `<h2 class="tp"><span>ตารางธาตุ <small>${shown} จาก ${Object.keys(dpd.roots).length} ธาตุ (DPD)</small></span>${TSRCH}</h2>
-    <div class="rt-tools"><input id="rtq" type="search" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
+    <div class="rt-tools"><input id="rtq" type="search" aria-label="ค้นธาตุหรือความหมาย" autocomplete="off" placeholder="ค้นธาตุหรือความหมาย เช่น คม, ไป, go" value="${esc(rtFilter)}">
     <label><input type="checkbox" id="rtu" ${rtUnsure ? 'checked' : ''}> เฉพาะที่ยังไม่มีความหมายไทย</label></div>
     <p class="empty">ความหมายไทยมาจากฐานข้อมูลธาตุของ Pali Dhatu App แสดงเฉพาะที่นิยามบาลีหรือคณะตรงกับ DPD แตะที่ธาตุเพื่อดูคำทั้งหมดที่มาจากธาตุนั้น</p>
     <p class="kmnote"><b>สกัมม / อกัมม</b> ธาตุเดียวกันอาจเป็นได้ทั้งสกัมมและอกัมม ขึ้นอยู่กับความหมายที่ใช้ ตารางนี้จึงไม่ระบุที่ตัวธาตุ แต่นับกริยาและกิตก์ของธาตุนั้นตามที่ DPD ระบุ: <span class="km km-s">สกัมม</span> กี่คำ <span class="km km-a">อกัมม</span> กี่คำ และที่ DPD ยังไม่ระบุกี่คำ <b>แตะที่ธาตุเพื่อดูว่าคำไหนเป็นแบบไหน</b></p>` + body;
@@ -1433,7 +1433,7 @@ const ifMeans = x => [...new Set(x.all.map(i => String(dpd.get(i, 'meaning')).sp
 function inflOpen() { homeBar();
   wsHide(); view = { k: 'infl' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ตารางแจกวิภัตติ / อาขยาต</span>${TSRCH}</h2>
-    <div class="rt-tools"><input id="ifq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ หรือ กร+โอ" value="${esc(ifQ)}"></div>
+    <div class="rt-tools"><input id="ifq" type="search" aria-label="ค้นศัพท์ในตารางแจก" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ปุริส, ธมฺมสฺส, คจฺฉติ หรือ กร+โอ" value="${esc(ifQ)}"></div>
     <p class="empty" style="margin:2px 0">พิมพ์ศัพท์ตั้งหรือรูปที่แจกแล้วก็ได้ (อักษรไทยมีพินทุ หรืออักษรโรมัน) รูปที่พิมพ์จะเน้นสีในตาราง หรือประกอบเองด้วย + ธาตุกับปัจจัย เช่น กร+โอ, คมุ+อ, จุร+เณ, อธิ+กร+โอ (กิตก์ก็ได้ เช่น กร+ต) แล้วจะแจกวิภัตติให้ทั้งหมด ข้อมูลจาก DPD</p>
     <div id="ifOut"></div>`;
   const q = $('#ifq'); let tm;
@@ -1498,7 +1498,7 @@ function vgIndex() {      // every วิเคราะห์ once, built when 
 function vigOpen() { homeBar();
   wsHide(); view = { k: 'vig' }; setMode('fwd'); $('#conv').textContent = '';
   $('#out').innerHTML = `<h2 class="tp"><span>ศัพท์วิเคราะห์</span>${TSRCH}</h2>
-    <div class="rt-tools"><input id="vgq" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ภิกฺขุ, กุสคฺค, ธมฺมจกฺก" value="${esc(vgQ)}"></div>
+    <div class="rt-tools"><input id="vgq" type="search" aria-label="ค้นศัพท์วิเคราะห์" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="พิมพ์ศัพท์ เช่น ภิกฺขุ, กุสคฺค, ธมฺมจกฺก" value="${esc(vgQ)}"></div>
     <p class="empty" style="margin:2px 0">รูปวิเคราะห์จากหนังสือศัพท์วิเคราะห์ (พระธรรมกิตติวงศ์) พจนานุกรมธรรมบท ๑-๔, ๕-๘ และพจนานุกรมทั่วไป กับการแยกสมาสของ DPD</p>
     <div id="vgOut"></div>`;
   const q = $('#vgq'); let tm;
@@ -2519,7 +2519,7 @@ function bkFindOpen(book, from) {
   const unit = book.perSutta ? 'สูตร' : 'หน้า';
   $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkFindBack">‹ กลับไป${unit} ${bkNum(from)}</button></div>
     <h2>ค้นในเล่ม <small>${esc(book.title)}</small></h2>
-    <input id="bkFindQ" type="search" autocomplete="off" placeholder="พิมพ์คำหรือประโยค อักษรไทยหรือโรมัน" value="${esc(BK.findQ || '')}">
+    <input id="bkFindQ" type="search" aria-label="ค้นคำในเล่ม" autocomplete="off" placeholder="พิมพ์คำหรือประโยค อักษรไทยหรือโรมัน" value="${esc(BK.findQ || '')}">
     <p class="how">หาตามตัวอักษร: “อยุตฺต” พบทั้ง อยุตฺตํ อยุตฺเต อยุตฺตนฺติ · ไม่สนใจจุด จุลภาค และการขึ้นบรรทัด</p>
     <div id="bkFindRes"></div>`;
   const inp = $('#bkFindQ'); inp.focus(); inp.select(); window.scrollTo({ top: 0 });
@@ -2990,7 +2990,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.54.0';
+$('#ver').textContent = 'เวอร์ชัน 1.54.1';
 }
 </script>
 </body>
