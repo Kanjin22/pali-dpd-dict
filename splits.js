@@ -23,12 +23,14 @@
     return input.split(MARK).filter((_, k) => k % 2 === 1).map(m => /[+＋]/.test(m) ? '+' : '-');
   }
   const okParts = p => Array.isArray(p) && p.length >= 2 && p.length <= MAX_PARTS && p.every(x => typeof x === 'string' && WORD.test(x));
+  // "ไม่แยก": the reader keeps the word whole (a Thai dictionary may have it as printed); kept as the word itself: {form: 'form'}
+  const isWhole = (key, parts) => Array.isArray(parts) && parts.length === 1 && norm(parts[0]) === key;
   // object {form: 'a + b'} -> Map(form -> parts), keeping only the valid entries
   // explicit: the marks are as written, '+' where none (the teacher's list); else a split with no '-' gets the app's guess
   function readMap(obj, explicit) {
     const m = new Map();
     if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return m;
-    for (const k of Object.keys(obj)) { const key = norm(k), parts = parse(obj[k]); if (WORD.test(key) && parts) m.set(key, { parts, seps: marks(obj[k]) || (explicit ? parts.slice(1).map(() => '+') : null) }); }
+    for (const k of Object.keys(obj)) { const key = norm(k), parts = typeof obj[k] === 'string' && norm(obj[k].trim()) === key ? [key] : parse(obj[k]); if (WORD.test(key) && parts) m.set(key, { parts, seps: marks(obj[k]) || (explicit ? parts.slice(1).map(() => '+') : null) }); }
     return m;
   }
 
@@ -46,7 +48,7 @@
         return null;
       },
       setMine(form, parts, seps) {
-        const k = norm(form); if (!WORD.test(k) || !okParts(parts)) return false;
+        const k = norm(form); if (!WORD.test(k) || !(okParts(parts) || isWhole(k, parts))) return false;
         mine.set(k, { parts: parts.map(norm), seps: Array.isArray(seps) && seps.length === parts.length - 1 ? seps.map(m => m === '-' ? '-' : '+') : null }); persist(); return true;
       },
       clearMine(form) { if (mine.delete(norm(form))) persist(); },
@@ -65,6 +67,8 @@
     if (direct) return 'คำนี้มีในพจนานุกรมแล้ว โดยทั่วไปไม่ต้องแยก รายการข้างล่างเป็นแบบที่โปรแกรมเดา';
     if (!info.hits.length && (src === 'teacher' || src === 'manual')) return 'คำนี้<b>ตรวจแล้ว</b> ใช้แบบที่แสดงด้านบน แบบอื่นในรายการข้างล่างเป็นเพียงแบบที่โปรแกรมเดา';
     if (!info.hits.length && src === 'mine') return 'คุณเลือกแบบด้านบนไว้เอง แบบอื่นในรายการข้างล่างเป็นแบบที่โปรแกรมเดา <b>ไม่ได้ถูกทุกแบบ</b>';
+    if (!info.hits.length && info.whole) return 'คุณเลือก<b>ไม่แยก</b>คำนี้ไว้เอง ถ้าจะแยก เลือกแบบข้างล่างหรือพิมพ์เอง';
+    if (!n) return 'โปรแกรมเดาวิธีแยกคำนี้ไม่ได้ ถ้าคำนี้ไม่ต้องแยก เลือก <b>ไม่แยก</b> หรือพิมพ์การแยกเอง';
     if (n === 1) return 'โปรแกรมเดาวิธีแยกไว้ ๑ แบบ <b>อาจไม่ถูก</b> โปรดตรวจกับความหมายในประโยค หรือพิมพ์เอง';
     return `โปรแกรมเดาวิธีแยกไว้ ${String(n).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ <b>ไม่ได้ถูกทุกแบบ</b> และอาจไม่มีแบบที่ถูกเลย โปรดดูความหมายในประโยคแล้วเลือกแบบที่ถูก หรือพิมพ์เอง`;
   }

@@ -96,3 +96,15 @@ test('a long compound may be split into up to 16 pieces', () => {
   assert.equal(parse(p).length, 10);
   assert.equal(parse('a+'.repeat(15) + 'b').length, 16);
 });
+test('ไม่แยก: a reader keeps a word whole; saved as the word itself and read back; not for another word', () => {
+  let saved = null;
+  const s = S.create({ load: () => ({}), save: o => { saved = o; } });
+  assert.strictEqual(s.setMine('vivaresuṃ', ['vivaresuṃ']), true);
+  assert.deepStrictEqual(s.get('vivaresuṃ').parts, ['vivaresuṃ']);
+  assert.deepStrictEqual(saved, { vivaresuṃ: 'vivaresuṃ' });
+  const s2 = S.create({ load: () => saved, save() {} });
+  assert.deepStrictEqual(s2.get('vivaresuṃ').parts, ['vivaresuṃ']);
+  assert.strictEqual(s.setMine('vivaresuṃ', ['dhamma']), false);
+  assert.match(S.note({ hits: [], whole: true }, 4), /ไม่แยก/);
+  assert.match(S.note({ hits: [], split: null }, 0), /ไม่แยก/);
+});

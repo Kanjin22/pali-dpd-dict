@@ -54,6 +54,7 @@
     const fixed = spells && spells.get(form), to = fixed && normForm(fixed.to);
     if (fixed && to !== form) return { ...analyse(dpd, decon, to, splits), form, typo: { to, src: fixed.src } };
     const mine = splits && splits.get(form);
+    if (mine && mine.parts.length === 1) return { form, hits: [], split: null, fix: '', whole: true };   // the reader keeps it whole (ไม่แยก)
     if (mine) return { form, hits: [], split: { parts: mine.parts, seps: mine.seps || null, src: mine.src, w: -2 }, fix: '' };
     let hits = dpd.lookup(form).hits, fix = '';
     if (!hits.length && decon && decon.spell[form]) { const h2 = dpd.lookup(decon.spell[form]).hits; if (h2.length) { hits = h2; fix = decon.spell[form]; } }

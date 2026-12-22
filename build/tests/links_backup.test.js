@@ -129,7 +129,7 @@ test('pieces are joined as the split joins them: + between the members of a ส�
   assert.ok(html.includes("how: `${P.romanToThai(h.form)} - ${P.romanToThai(h.part)}`"), 'a word with its enclitic with -');
 });
 test('an upasagga cut: the full stem\'s Thai entries first, the app\'s guess (ไม่แน่ใจ · แยกเอง), a verb in ศัพท์ในหน้านี้', () => {
-  for (const s of ["const upaWhole = info =>", "[...upaWhole(info).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)]", "info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE", "if (sp.src === 'upa') {"]) assert.ok(html.includes(s), s);
+  for (const s of ["const upaWhole = info =>", "[...thaiWhole(info, eff).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)]", "info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE", "if (sp.src === 'upa') {"]) assert.ok(html.includes(s), s);
 });
 test('the suffix of a กิตก์ named as the school books name it, next to DPD\'s construction; none for a finite verb or a suffix not in the list', () => {
   const src = html.match(/const SFX_TH = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const sfxTh = [^\n]*/)[0];
@@ -151,4 +151,10 @@ test('ศัพท์ในหน้านี้: DPD\'s <b> in a compound goes,
   assert.equal(f('dhamm<b>assa</b> + desanā'), 'ธมฺมสฺส + เทสนา');
   assert.equal(f('ek<b>aṃ</b> + divas<b>aṃ</b>'), 'เอกํ + ทิวสํ');
   assert.equal(f('ni + √vas > vās + *a'), 'นิ + √วสฺ > วาสฺ + อ');
+});
+test('a word DPD has not got that a Thai dictionary has as printed (วิวเรสุํ in อินสันฯ): its entry, not the app\'s guess; found, not dotted', () => {
+  for (const s of ["const thaiWhole = (info, eff) =>", "พจนานุกรมไทยมีคำนี้", "if (own && sp.src === 'auto') return /^ก\\./.test(own[2])", "((!info.split || info.split.src === 'auto') && thaiEntries(info.form).length) ? 'ok'"]) assert.ok(html.includes(s), s);
+});
+test('แก้การแยกคำ: ไม่แยก is a choice for a word DPD has not got', () => {
+  for (const s of ['data-whole="1"', 'ไม่แยก · ${esc(P.romanToThai(form))}', "SPL.setMine(wsForm, [wsForm])", "(!info.split || info.split.src === 'auto') && thaiEntries(eff).length"]) assert.ok(html.includes(s), s);
 });

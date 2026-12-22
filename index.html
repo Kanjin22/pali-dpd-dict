@@ -2284,12 +2284,13 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
     return r && { ...r, key };
   }
   if (!info.split) return null;
-  const sp = info.split, seps = sepsOf(sp.parts, sp.seps);
+  const sp = info.split, seps = sepsOf(sp.parts, sp.seps), own = thaiEntries(eff)[0];
   if (sp.src === 'upa') {
     const h = dpd.lookup(sp.parts[1]).hits[0], pos = h ? dpd.get(h.i, 'pos') : '', wk = upaWhole(info)[0];
-    return { key: 'f:' + eff, kind: BKW_AKH.has(pos) ? 'akhyata' : 'kita', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), ['+']), tag: splitTag('auto'), ok: false, mean: wk ? bkwShort(thaiEntries(wk)[0][2]) : mean(['+']) };
+    return { key: 'f:' + eff, kind: BKW_AKH.has(pos) ? 'akhyata' : 'kita', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), ['+']), tag: splitTag('auto'), ok: false, mean: own ? bkwShort(own[2]) : wk ? bkwShort(thaiEntries(wk)[0][2]) : mean(['+']) };
   }
-  return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), seps), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: mean(seps) };
+  if (own && sp.src === 'auto') return /^ก\./.test(own[2]) ? { key: 'f:' + eff, kind: 'akhyata', how: '', tag: '', ok: true, mean: bkwShort(own[2]) } : null;
+  return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sepJoin(sp.parts.map(x => P.romanToThai(x)), seps), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: own ? bkwShort(own[2]) : mean(seps) };
 }
 function bkwGroups() {             // kind -> [{ n, th, more, ...bkwOf }]: a row for each headword, its other forms on the page in more
   const g = new Map(BKW_KINDS.map(([k]) => [k, []])), seen = new Set(), rows = new Map();
@@ -2361,7 +2362,7 @@ function rdLinesHtml(text, cls, acc, opt) {
   const lk = (opt && opt.lk) || [], gap = !!(opt && opt.gap);
   const headLk = lk.find(o => o.pos !== 'first'), tailLk = lk.find(o => o.pos !== 'last');   // 'mid' is both: the line holds one piece
   const open = form => {   // a new word: one index, one class, counted once
-    const info = rdInfo(form), n = rdToks.push(info.form) - 1, c = info.hits.length ? 'ok' : info.split ? 'cp' : 'no';
+    const info = rdInfo(form), n = rdToks.push(info.form) - 1, c = info.hits.length || ((!info.split || info.split.src === 'auto') && thaiEntries(info.form).length) ? 'ok' : info.split ? 'cp' : 'no';   // a word a Thai dictionary has as printed is found
     c === 'ok' ? acc.nOk++ : c === 'cp' ? acc.nSplit++ : acc.nNo++;
     if (!acc.seen.has(info.form)) acc.seen.set(info.form, info);
     return { n, c };
@@ -2448,8 +2449,10 @@ function splitEditor(form, info) {
   const J = PaliSplits.join, thaiJoin = (parts, seps) => J(parts.map(p => P.romanToThai(p)), sepsOf(parts, seps));
   const cur = info.split ? info.split.parts.join() : '', cands = decon ? decon.split(form).slice(0, 4) : [];
   const chips = cands.map(c => { const sp = sepsOf(c.parts); return `<button type="button" class="spc${c.parts.join() === cur ? ' on' : ''}" data-parts="${esc(J(c.parts, sp))}"><span class="tt">${esc(thaiJoin(c.parts, sp))}</span><span class="ro">${esc(J(c.parts, sp))}</span></button>`; }).join('');
+  // ไม่แยก: the word as printed is a choice too (a Thai dictionary may have it though DPD has not)
+  const whole = info.hits.length ? '' : `<button type="button" class="spc${info.whole ? ' on' : ''}" data-whole="1"><span class="tt">ไม่แยก · ${esc(P.romanToThai(form))}</span><span class="ro">${thaiEntries(form).length ? 'มีในพจนานุกรมไทย' : 'ใช้คำเดิม'}</span></button>`;
   return `<details class="spl"${info.hits.length ? '' : ' open'}><summary>แก้การแยกคำ</summary>
-    ${chips ? `<p class="how spn">${PaliSplits.note(info, cands.length)}</p><div class="spcs">${chips}</div>` : ''}
+    ${chips || whole ? `<p class="how spn">${PaliSplits.note(info, cands.length)}</p><div class="spcs">${whole}${chips}</div>` : ''}
     <input id="spIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="พิมพ์ส่วนที่แยก: + คั่นศัพท์ในสมาส, - คั่นบทที่ต่อสนธิ" placeholder="เช่น อาคมน + เวลา - อิติ" value="${esc(info.split ? thaiJoin(info.split.parts, info.split.seps) : P.romanToThai(form))}">
     <p class="how">ใช้ <b>+</b> คั่นศัพท์ในสมาส (ศัพท์ข้างหน้ายังไม่มีวิภัตติ เช่น อาคมน + เวลา) และ <b>-</b> คั่นบทที่ต่อสนธิกัน (บทข้างหน้ามีวิภัตติแล้ว หรือเป็นนิบาต อาขยาต เช่น มตฺตํ - เอว) แตะเครื่องหมายด้านล่างเพื่อสลับ + กับ - ได้ ถ้าเครื่องหมายน่าจะผิด แอปจะเตือน</p>
     <div id="spPrev"></div>
@@ -2464,9 +2467,12 @@ const altPick = new Map();                    // form -> headword picked
 // follow, folded when the form itself was found.
 // an upasagga cut (aticirāyante = ati + cirāyante): the full stems a Thai dictionary has (อติจิรายนฺต in อินสันฯ)
 const upaWhole = info => info.split && info.split.src === 'upa' ? (info.split.whole || []).filter(k => thaiEntries(k).length) : [];
+// a word DPD has not got, split: a Thai dictionary that has the word as printed comes first (วิวเรสุํ in อินสันฯ), then the full
+// stem of an upasagga cut, then the pieces
+const thaiWhole = (info, eff) => [...new Set([...(thaiEntries(eff).length ? [eff] : []), ...upaWhole(info)])];
 function thaiParts(info, eff) {
   const look = f => ({ form: f, hits: dpd.lookup(f).hits });
-  if (!info.hits.length) return info.split ? [...upaWhole(info).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)] : [look(eff)];
+  if (!info.hits.length) return info.split ? [...thaiWhole(info, eff).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)] : [look(eff)];
   const hs = pickedHits(info).filter(h => h.set || !info.hits[0].set), t = hs[0];
   const open = altOpen(info), picked = altPick.has(info.form);
   if (t.how !== 'sandhi') return [{ form: info.fix || eff, hits: hs, open, picked }];
@@ -2594,12 +2600,14 @@ function wsShow(n) {
         ${v && tableBox(h)}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : '')) + ptsSection(shown.map(h => h.i));
+  } else if ((!info.split || info.split.src === 'auto') && thaiEntries(eff).length) {   // วิวเรสุํ: อินสันฯ has it; the guess (วิวร + เอสุํ) would mislead
+    html = `<p class="how">ไม่พบ “${esc(eff)}” ใน DPD · พจนานุกรมไทยมีคำนี้</p>${thaiSection({ hits: [], split: null }, eff)}`;
   } else if (info.split) {
     html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}${info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE : `<span class="bk-b ok">${splitTag(info.split.src)}</span>`}</div>
       ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}${ptsSection(info.split.parts.map(p => (dpd.lookup(p).hits[0] || {}).i).filter(i => i !== undefined))}`;
   } else {
     html = `${thaiSection(info, eff)}${dpdSection(`<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
-      <p class="empty">ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ</p>
+      <p class="empty">${info.whole ? 'ไม่พบคำนี้ใน DPD (คุณเลือกไม่แยกคำนี้ไว้ ล้างได้ที่ “แก้การแยกคำ” ข้างล่าง)' : 'ไม่พบคำนี้ใน DPD และแยกสนธิไม่ได้ อาจสะกดต่างจาก DPD หรือเป็นรูปที่แจกหรือเชื่อมไม่ปกติ'}</p>
       <button type="button" class="wl" data-w="${esc(eff)}">ลองค้นด้วยตนเอง →</button></div>`)}`;
   }
   wsN = n; wsForm = eff; wsPrinted = form;
@@ -2687,6 +2695,7 @@ function splitSave(form, text) {       // text: the split as typed, 'a + b - c'
 const SPLIT_HINT = 'พิมพ์ส่วนที่แยกอย่างน้อย ๒ ส่วน คั่นด้วย + หรือ - เช่น อาคมน + เวลา - อิติ';
 $('#wsheet').addEventListener('click', e => {
   const c = e.target.closest('button.spc');
+  if (c && wsForm !== null && c.dataset.whole) { if (SPL.setMine(wsForm, [wsForm])) { splitsChanged(); toast('จดไว้แล้วว่าไม่แยกคำนี้'); } return; }
   if (c && wsForm !== null) { if (splitSave(wsForm, c.dataset.parts)) { splitsChanged(); toast('จดการแยกนี้ไว้แล้ว'); } return; }
   const m = e.target.closest('button.spm');
   if (m) {   // flip one mark in the typed split: + <-> -
@@ -3412,7 +3421,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.64.1';
+$('#ver').textContent = 'เวอร์ชัน 1.65.0';
 }
 </script>
 </body>
