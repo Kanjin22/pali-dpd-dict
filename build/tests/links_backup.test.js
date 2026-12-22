@@ -176,12 +176,12 @@ test('ศัพท์ในหน้านี้: a root in -ar keeps its letter
 test('ศัพท์ในหน้านี้: the ending of an ākhyāta verb named as the school books name it, วิภัตติ only (วสิ = √วสฺ + อิ (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ))', () => {
   const src = html.match(/const VIB_TH = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const vibNote = [^\n]*/)[0] + '; return vibNote;';
   const f = new Function(src)();
-  assert.equal(f('√vas + i', 'aor'), ' (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)');
-  assert.equal(f('√kar + o + ti', 'pr'), ' (ติ วิภัตติ วัตตมานา)');
-  assert.equal(f('√gam + issa + ti', 'fut'), ' (สฺสติ วิภัตติ ภวิสสันติ)');
+  assert.equal(f('√vas + i', 'aor'), ' (อี อัช., รัสสะเป็น อิ)');
+  assert.equal(f('√kar + o + ti', 'pr'), ' (ติ วัต.)');
+  assert.equal(f('√gam + issa + ti', 'fut'), ' (สฺสติ ภวิ.)');
   assert.equal(f('√bandh + iṃsu', 'aor'), '', 'not in the list: no guess');
   assert.equal(f('kālaṃ akāsi', 'aor'), '', 'no pieces');
-  assert.ok(html.includes("if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: bkwTh(con[0]) + vibNote(con[0], pos)"), 'the headword itself');
+  assert.ok(html.includes("if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: akhTh(rootIn(i, con[0])) + vibNote(con[0], pos)"), 'the headword itself');
   assert.ok(!html.includes('อัชชตนี'), 'spelt อัชชัตตนี throughout');
 });
 test('ศัพท์ในหน้านี้: a form kept in another headword\'s table takes the ending of its own cell (พนฺธิํสุ = √พนฺธฺ + อิํสุ (อุํ วิภัตติ…), not พนฺธิ\'s √พนฺธฺ + อิ)', () => {
@@ -193,10 +193,25 @@ test('ศัพท์ในหน้านี้: a form kept in another headwor
     for (const [label, cells] of tab[rows[i].pattern]) { const [tense, person] = label.split(' ');
       cells.forEach((c, k) => { if (c.split(/,\s*/).some(e => st + e === form)) out.push({ tense, person, num: k ? 'pl' : 'sg', refl: false }); }); }
     return out; } };
-  const src = [/const arTh = [^\n]*/, /const bkwTh = [^\n]*/, /const VIB_CELL = [\s\S]*?\]\]\]\);/, /const VIB_HEAD = [^\n]*/, /function vibCell[\s\S]*?\n\}/].map(r => html.match(r)[0]).join('\n');
+  const src = [/const arTh = [^\n]*/, /const bkwTh = [^\n]*/, /const VIB_CELL = [\s\S]*?\]\]\]\);/, /const VIB_HEAD = [^\n]*/, /const akhTh = [^\n]*/, /function vibCell[\s\S]*?\n\}/].map(r => html.match(r)[0]).join('\n');
   const f = new Function('P', 'dpd', src + '; return vibCell;')(P, dpd);
-  assert.deepEqual(f(1, 'bandhiṃsu', '√bandh + i'), { how: '√พนฺธฺ + อิํสุ', note: ' (อุํ วิภัตติ อัชชัตตนี, อิ อาคม, แปลง อุํ เป็น อํสุ)' });
-  assert.deepEqual(f(1, 'bandhi', '√bandh + i'), { how: '√พนฺธฺ + อิ', note: ' (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)' }, '3rd and 2nd sg: both อี, said once');
-  assert.deepEqual(f(2, 'gacchanti', 'gaccha + ti'), { how: 'คจฺฉ + อนฺติ', note: ' (อนฺติ วิภัตติ วัตตมานา)' });
+  assert.deepEqual(f(1, 'bandhiṃsu', '√bandh + i'), { how: 'พนฺธ + อิํสุ', note: ' (อุํ อัช., อิ อาคม, แปลง อุํ เป็น อํสุ)' });
+  assert.deepEqual(f(1, 'bandhi', '√bandh + i'), { how: 'พนฺธ + อิ', note: ' (อี อัช., รัสสะเป็น อิ)' }, '3rd and 2nd sg: both อี, said once');
+  assert.deepEqual(f(2, 'gacchanti', 'gaccha + ti'), { how: 'คจฺฉ + อนฺติ', note: ' (อนฺติ วัต.)' });
   assert.equal(f(2, 'gacchanti', 'gaccha'), null, 'headword not ending in + ti: no guess');
+});
+test('ศัพท์ในหน้านี้: an ākhyāta as ธาตุ + ปัจจัย + วิภัตติ (สํ + ปท + ย + ติ, พนฺธ + อ + อิ), the root with no √ or final พินทุ', () => {
+  const P = require('../../pali.js');
+  const row = { 1: { root_base: '√pad + ya > pajja' }, 2: { root_base: '√gam + a > gama > gaccha (irreg)' }, 3: { grammar: 'aor of bandhati' },
+    4: { root_base: '√bandh + a > bandha' }, 5: {}, 6: { root_base: '√kar + o > karo' } };
+  const dpd = { wordThai: w => P.romanToThai(w), get: (i, k) => row[i][k] || '', lemma: new Map([['bandhati', [4]]]) };
+  const src = [/const arTh = [^\n]*/, /const bkwTh = [^\n]*/, /function rootIn\(i, con\)[\s\S]*?\n\}/, /const akhTh = [^\n]*/].map(r => html.match(r)[0]).join('\n');
+  const f = new Function('P', 'dpd', src + '; return (i, c) => akhTh(rootIn(i, c));')(P, dpd);
+  assert.equal(f(1, 'saṃ + pajja + ti'), 'สํ + ปท + ย + ติ');
+  assert.equal(f(2, 'gaccha + ti'), 'คม + อ + ติ');
+  assert.equal(f(3, '√bandh + i'), 'พนฺธ + อ + อิ', 'an aorist takes the วิกรณปัจจัย of its present verb');
+  assert.equal(f(6, 'karo + ti'), 'กร + โอ + ติ');
+  assert.equal(f(5, 'ho + ti'), 'โห + ติ', 'no ฐานธาตุ');
+  assert.equal(f(5, 'a + √kar > kā + si'), 'อ + กร > กา + สิ', 'DPD\'s own ">" kept; the root still as the books write it');
+  assert.ok(html.includes("const VIB_TH = new Map([['pr ti', 'ติ วัต.']"));
 });

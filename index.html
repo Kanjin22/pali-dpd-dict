@@ -1922,23 +1922,40 @@ const sfxNote = (con, pos) => { const t = sfxTh(con, pos); return t ? ` (${t})` 
 /* the ending of an ākhyāta verb, named as the Thai school books name it: วสิ = √วสฺ + อิ (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ).
    Only the วิภัตติ, no person or number (the teacher: the students need the main pieces only). The last piece of DPD's
    construction, keyed with the tense; checked by the teacher; an ending not in the list gets no name rather than a guess */
-const VIB_TH = new Map([['pr ti', 'ติ วิภัตติ วัตตมานา'], ['aor i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ'], ['aor si', 'อี วิภัตติ อัชชัตตนี, ส อาคม, รัสสะเป็น อิ'],
-  ['aor uṃ', 'อุํ วิภัตติ อัชชัตตนี'], ['aor ṃsu', 'อุํ วิภัตติ อัชชัตตนี (แปลง อุํ เป็น อํสุ)'], ['aor aṃsu', 'อุํ วิภัตติ อัชชัตตนี (แปลง อุํ เป็น อํสุ)'],
-  ['fut ti', 'สฺสติ วิภัตติ ภวิสสันติ'], ['opt eyya', 'เอยฺย วิภัตติ สัตตมี'], ['imp tu', 'ตุ วิภัตติ ปัญจมี'], ['cond issa', 'สฺสา วิภัตติ กาลาติปัตติ']]);
+const VIB_TH = new Map([['pr ti', 'ติ วัต.'], ['aor i', 'อี อัช., รัสสะเป็น อิ'], ['aor si', 'อี อัช., ส อาคม, รัสสะเป็น อิ'],
+  ['aor uṃ', 'อุํ อัช.'], ['aor ṃsu', 'อุํ อัช., แปลง อุํ เป็น อํสุ'], ['aor aṃsu', 'อุํ อัช., แปลง อุํ เป็น อํสุ'],
+  ['fut ti', 'สฺสติ ภวิ.'], ['opt eyya', 'เอยฺย สัต.'], ['imp tu', 'ตุ ปัญ.'], ['cond issa', 'สฺสา กาลา.']]);
 const vibNote = (con, pos) => { const l = String(con || '').split('\n')[0]; if (!l.includes('+')) return ''; const t = VIB_TH.get(pos + ' ' + l.split('+').pop().split('>')[0].trim()); return t ? ` (${t})` : ''; };
 /* a form DPD keeps in the table of another headword (พนฺธิํสุ under พนฺธิ = √bandh + i): the headword's last piece gives way to
    the ending of the form's own cell, named as the school books name it: √พนฺธฺ + อิํสุ (อุํ วิภัตติ อัชชัตตนี, อิ อาคม,
    แปลง อุํ เป็น อํสุ). Keyed by the table, the cell (ปรัสสบท) and the ending; checked by the teacher. Only the tables whose
    headword ends in that piece (ati pr: ... + ti, i aor: ... + i); a form that fits two cells with two names says so */
 const VIB_CELL = new Map([
-  ['i aor|aor 3rd sg|i', ['i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ']], ['i aor|aor 3rd sg|ī', ['ī', 'อี วิภัตติ อัชชัตตนี']],
-  ['i aor|aor 3rd pl|iṃsu', ['iṃsu', 'อุํ วิภัตติ อัชชัตตนี, อิ อาคม, แปลง อุํ เป็น อํสุ']], ['i aor|aor 3rd pl|uṃ', ['uṃ', 'อุํ วิภัตติ อัชชัตตนี']],
-  ['i aor|aor 2nd sg|o', ['o', 'โอ วิภัตติ อัชชัตตนี']], ['i aor|aor 2nd sg|i', ['i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ']],
-  ['i aor|aor 2nd pl|ittha', ['ittha', 'ตฺถ วิภัตติ อัชชัตตนี, อิ อาคม']], ['i aor|aor 1st sg|iṃ', ['iṃ', 'อึ วิภัตติ อัชชัตตนี']],
-  ['i aor|aor 1st pl|imha', ['imha', 'มฺหา วิภัตติ อัชชัตตนี, อิ อาคม']], ['i aor|aor 1st pl|imhā', ['imhā', 'มฺหา วิภัตติ อัชชัตตนี, อิ อาคม']],
-  ['ati pr|pr 3rd sg|ati', ['ti', 'ติ วิภัตติ วัตตมานา']], ['ati pr|pr 3rd pl|anti', ['anti', 'อนฺติ วิภัตติ วัตตมานา']],
-  ['ati pr|pr 2nd sg|asi', ['si', 'สิ วิภัตติ วัตตมานา']], ['ati pr|pr 2nd pl|atha', ['tha', 'ถ วิภัตติ วัตตมานา']],
-  ['ati pr|pr 1st sg|āmi', ['mi', 'มิ วิภัตติ วัตตมานา']], ['ati pr|pr 1st pl|āma', ['ma', 'ม วิภัตติ วัตตมานา']]]);
+  ['i aor|aor 3rd sg|i', ['i', 'อี อัช., รัสสะเป็น อิ']], ['i aor|aor 3rd sg|ī', ['ī', 'อี อัช.']],
+  ['i aor|aor 3rd pl|iṃsu', ['iṃsu', 'อุํ อัช., อิ อาคม, แปลง อุํ เป็น อํสุ']], ['i aor|aor 3rd pl|uṃ', ['uṃ', 'อุํ อัช.']],
+  ['i aor|aor 2nd sg|o', ['o', 'โอ อัช.']], ['i aor|aor 2nd sg|i', ['i', 'อี อัช., รัสสะเป็น อิ']],
+  ['i aor|aor 2nd pl|ittha', ['ittha', 'ตฺถ อัช., อิ อาคม']], ['i aor|aor 1st sg|iṃ', ['iṃ', 'อึ อัช.']],
+  ['i aor|aor 1st pl|imha', ['imha', 'มฺหา อัช., อิ อาคม']], ['i aor|aor 1st pl|imhā', ['imhā', 'มฺหา อัช., อิ อาคม']],
+  ['ati pr|pr 3rd sg|ati', ['ti', 'ติ วัต.']], ['ati pr|pr 3rd pl|anti', ['anti', 'อนฺติ วัต.']],
+  ['ati pr|pr 2nd sg|asi', ['si', 'สิ วัต.']], ['ati pr|pr 2nd pl|atha', ['tha', 'ถ วัต.']],
+  ['ati pr|pr 1st sg|āmi', ['mi', 'มิ วัต.']], ['ati pr|pr 1st pl|āma', ['ma', 'ม วัต.']]]);
+/* an ākhyāta verb as the teacher wants it: ธาตุ + ปัจจัย + วิภัตติ (วส + อ + ติ, สํ + ปท + ย + ติ). DPD's construction has the
+   stem (saṃ + pajja + ti); its root_base (√pad + ya > pajja) gives the root and the วิกรณปัจจัย, before the first ">", put in
+   the stem's place. An aorist has none of its own (√bandh + i): the one of the present verb it is the aorist of (bandhati:
+   √bandh + a). A construction DPD already writes with ">" (a + √kar > kā + si), or with no root_base to go by, stays as it is */
+function rootIn(i, con) {
+  const l = String(con || ''); if (l.includes('>')) return l;
+  const ps = l.split('+').map(x => x.trim()); if (ps.length < 2) return l;
+  let rb = String(dpd.get(i, 'root_base') || '');
+  if (!rb) { const m = /^aor of (\S+)/.exec(dpd.get(i, 'grammar')), ids = m && dpd.lemma.get(m[1]); if (ids) rb = ids.map(j => String(dpd.get(j, 'root_base') || '')).find(Boolean) || ''; }
+  rb = rb.replace(/\s*\([^)]*\)\s*$/, ''); if (!rb.includes('>')) return l;
+  const src = rb.split('>')[0].trim(), res = rb.split('>').pop().trim(), root = src.split('+')[0].trim();
+  const k = ps.findIndex((x, n) => n < ps.length - 1 && (x === res || x === root));
+  if (k < 0) return l;
+  ps[k] = src; return ps.join(' + ');
+}
+// the root as the Thai school books write it in an ākhyāta: วส, ปท, กร (no √, no final พินทุ)
+const akhTh = t => bkwTh(t).replace(/√(\S+?)\u0E3A?(?=\s|$)/g, '$1');
 const VIB_HEAD = { 'i aor': 'i', 'ati pr': 'ti' };   // the last piece of the headword's construction in that table
 function vibCell(i, form, con) {   // { how, note } or null
   const pat = dpd.get(i, 'pattern'), st = dpd.get(i, 'stem'), ps = String(con || '').split('+');
@@ -1948,7 +1965,7 @@ function vibCell(i, form, con) {   // { how, note } or null
   if (!got.length || got.some(g => !g)) return null;
   const pieces = [...new Set(got.map(g => g[0]))], names = [...new Set(got.map(g => g[1]))];
   if (pieces.length > 1) return null;
-  return { how: bkwTh(ps.slice(0, -1).join('+') + '+ ' + pieces[0]), note: names.length > 1 ? ` (เป็นได้ ${String(names.length).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ ต้องดูประโยค: ${names.join(' / ')})` : ` (${names[0]})` };
+  return { how: akhTh(ps.slice(0, -1).join('+') + '+ ' + pieces[0]), note: names.length > 1 ? ` (เป็นได้ ${String(names.length).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ ต้องดูประโยค: ${names.join(' / ')})` : ` (${names[0]})` };
 }
 const sfxParts = (con, pos) => { const p = parts(con), t = sfxTh(con, pos); return p && t ? { html: p.html.replace('</span> <span class="rom">', `</span> <span class="sfx">(${esc(t)})</span> <span class="rom">`) } : p; };   // next to the Thai, before the Roman
 const parts = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
@@ -2313,9 +2330,9 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
     if (dv === 'taddhita') return { kind: 'taddhita', how: bkwTh(con[con.length - 1]), mean: mean() };
     if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]) + sfxNote(con[0], pos), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
     if (BKW_AKH.has(pos)) {
-      if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: bkwTh(con[0]) + vibNote(con[0], pos), mean: mean() };
-      const vc = vibCell(i, eff, con[0]);   // พนฺธิํสุ under พนฺธิ: the ending of its own cell
-      return { kind: 'akhyata', how: vc ? vc.how + vc.note : `${bkwTh(con[0])} (รูปหนึ่งในตารางแจกของ ${dpd.lemmaThai(i)})`, mean: mean() };
+      if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: akhTh(rootIn(i, con[0])) + vibNote(con[0], pos), mean: mean() };
+      const vc = vibCell(i, eff, rootIn(i, con[0]));   // พนฺธิํสุ under พนฺธิ: the ending of its own cell
+      return { kind: 'akhyata', how: vc ? vc.how + vc.note : `${akhTh(rootIn(i, con[0]))} (รูปหนึ่งในตารางแจกของ ${dpd.lemmaThai(i)})`, mean: mean() };
     }
     return null;
     })();
@@ -3459,7 +3476,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.66.0';
+$('#ver').textContent = 'เวอร์ชัน 1.67.0';
 }
 </script>
 </body>
