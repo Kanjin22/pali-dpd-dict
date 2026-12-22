@@ -2253,7 +2253,10 @@ const BKW_KINDS = [['sandhi', 'สนธิ'], ['samasa', 'สมาส'], ['tad
 const BKW_AKH = new Set(['pr', 'aor', 'opt', 'imp', 'fut', 'perf', 'cond']);
 const BKW_CT = [['kammadhāraya', 'กัมมธารยะ'], ['dutiyā tappurisa', 'ทุติยาตัปปุริสะ'], ['tatiyā tappurisa', 'ตติยาตัปปุริสะ'], ['catutthī tappurisa', 'จตุตถีตัปปุริสะ'], ['pañcamī tappurisa', 'ปัญจมีตัปปุริสะ'], ['chaṭṭhī tappurisa', 'ฉัฏฐีตัปปุริสะ'], ['sattamī tappurisa', 'สัตตมีตัปปุริสะ'], ['tappurisa', 'ตัปปุริสะ'], ['dvanda', 'ทวันทวะ'], ['digu', 'ทิคุ'], ['bahubbīhi', 'พหุพพีหิ'], ['abyayībhāva', 'อัพยยีภาวะ']];
 const bkwCt = ct => BKW_CT.reduce((t, [a, b]) => t.split(a).join(b), ct);
-const bkwTh = t => String(t).replace(/\*/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => P.romanToThai(w));   // a construction in Thai letters, √ kept
+// a construction in Thai letters, √ kept. DPD marks the case ending kept in a compound with <b> (dhamm<b>assa</b> + desanā):
+// the tags go and the word is written whole (ธมฺมสฺส + เทสนา), never the tag spelt out or the word in two halves (ธมฺมฺ อสฺส)
+const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => P.romanToThai(w));
+const bkwHow = t => esc(t);
 // a Thai entry cut to a gloss: the grammar code in front ("ก. (ตฺวํ อ. ท่าน) ", "นิ. ") dropped, then about 40 letters to a space
 function bkwShort(t) {
   t = String(t || '').replace(/\s*\(หน้า[^)]*\)/g, '').replace(/\s+/g, ' ').replace(/\s*\([^)]*$/, '');
@@ -2307,7 +2310,7 @@ function bkwHtml() {
   const has = BKW_KINDS.filter(([k]) => g.get(k).length), cur = has.some(([k]) => k === bkwTab) ? bkwTab : has[0][0];
   const nav = `<div class="bkw-tabs" role="tablist" aria-label="กลุ่มศัพท์">${has.map(([k, t]) => `<button type="button" role="tab" id="bkwt-${k}" aria-controls="bkw-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}" data-bkwt="${k}">${t} <small>${g.get(k).length}</small></button>`).join('')}</div>`;
   return nav + has.map(([k, t]) => `<section class="bkw-g" id="bkw-${k}" role="tabpanel" aria-labelledby="bkwt-${k}"${k === cur ? '' : ' hidden'}><ul class="bkw">${g.get(k).map(w =>
-    `<li><button type="button" class="bkw-w" data-wtk="${w.n}">${esc(w.th)}</button>${w.more.map(m => `<button type="button" class="bkw-w bkw-o" data-wtk="${m.n}">${esc(m.th)}</button>`).join('')}<span class="bkw-h">${esc(w.how)}</span>${w.sub ? `<span class="pos">${esc(w.sub)}</span>` : ''}${w.tag ? (w.ok ? `<span class="bk-b ok">${esc(w.tag)}</span>` : `<button type="button" class="bk-b sp-go" data-spgo="${w.n}" title="ระบบแยกให้เอง ยังไม่มีผู้รู้ตรวจ กดเพื่อแยกเอง">ไม่แน่ใจ · แยกเอง ›</button>`) : ''}${w.mean ? `<span class="bkw-m">${esc(w.mean)}</span>` : ''}</li>`).join('')}</ul></section>`).join('') +
+    `<li><button type="button" class="bkw-w" data-wtk="${w.n}">${esc(w.th)}</button>${w.more.map(m => `<button type="button" class="bkw-w bkw-o" data-wtk="${m.n}">${esc(m.th)}</button>`).join('')}<span class="bkw-h">${bkwHow(w.how)}</span>${w.sub ? `<span class="pos">${esc(w.sub)}</span>` : ''}${w.tag ? (w.ok ? `<span class="bk-b ok">${esc(w.tag)}</span>` : `<button type="button" class="bk-b sp-go" data-spgo="${w.n}" title="ระบบแยกให้เอง ยังไม่มีผู้รู้ตรวจ กดเพื่อแยกเอง">ไม่แน่ใจ · แยกเอง ›</button>`) : ''}${w.mean ? `<span class="bkw-m">${esc(w.mean)}</span>` : ''}</li>`).join('')}</ul></section>`).join('') +
     '<p class="how">จัดกลุ่มตาม DPD ซึ่งบางคำต่างจากตำราไทย (เช่น DPD จัด ภิกฺขุ เป็นกิตก์ กถํ เป็นตัทธิต) · คำที่ DPD ไม่มีแยกด้วยระบบของเรา ป้าย “ไม่แน่ใจ” คือยังไม่มีผู้รู้ตรวจ กดป้ายเพื่อแยกเองได้</p>';
 }
 let bkwOpen = store.get('pali-bkw-open', false), bkwTab = store.get('pali-bkw-tab', 'sandhi');   // kept open from page to page, as a student reads on
@@ -3409,7 +3412,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.64.0';
+$('#ver').textContent = 'เวอร์ชัน 1.64.1';
 }
 </script>
 </body>

@@ -145,3 +145,10 @@ test('the suffix of a กิตก์ named as the school books name it, next to
   assert.equal(f('sahāya + ka', 'masc'), '', 'no root');
   for (const s of ["sfxParts(g('construction'), pos)", "bkwTh(con[0]) + sfxNote(con[0], pos)", '.sfx{']) assert.ok(html.includes(s), s);
 });
+test('ศัพท์ในหน้านี้: DPD\'s <b> in a compound goes, the word is written whole (ธมฺมสฺส + เทสนา)', () => {
+  const P = require('../../pali.js');
+  const f = new Function('P', html.match(/const bkwTh = [^\n]*/)[0] + '; return bkwTh;')(P);
+  assert.equal(f('dhamm<b>assa</b> + desanā'), 'ธมฺมสฺส + เทสนา');
+  assert.equal(f('ek<b>aṃ</b> + divas<b>aṃ</b>'), 'เอกํ + ทิวสํ');
+  assert.equal(f('ni + √vas > vās + *a'), 'นิ + √วสฺ > วาสฺ + อ');
+});
