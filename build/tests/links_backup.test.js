@@ -140,7 +140,7 @@ test('the suffix of a กิตก์ named as the school books name it, next to
   assert.equal(f('ni + √vas + a', 'masc'), 'อ ปัจจัย');
   assert.equal(f('√gam + tuṃ', 'inf'), 'ตุํ ปัจจัย');
   assert.equal(f('√ruh + ta > rūḍha > rūḷha', 'pp'), 'ต ปัจจัย');
-  assert.equal(f('√dā + *aka', 'masc'), 'ณฺวุ ปัจจัย (แปลง ณฺวุ เป็น อก)');
+  assert.equal(f('√dā + *aka', 'masc'), 'ณฺวุ ปัจจัย, แปลง ณฺวุ เป็น อก');
   assert.equal(f('√gam + a + ti', 'pr'), '', 'ti of a finite verb is a วิภัตติ');
   assert.equal(f('√dā + na', 'nt'), '', 'not in the list: no guess');
   assert.equal(f('sahāya + ka', 'masc'), '', 'no root');
@@ -215,4 +215,17 @@ test('ศัพท์ในหน้านี้: an ākhyāta as ธาตุ +
   assert.equal(f(5, 'ho + ti'), 'โห + ติ', 'no ฐานธาตุ');
   assert.equal(f(5, 'a + √kar > kā + si'), 'อ + กร > กา + สิ', 'DPD\'s own ">" kept; the root still as the books write it');
   assert.ok(html.includes("const VIB_TH = new Map([['pr ti', 'ติ วัต.']"));
+});
+test('ฐานธาตุ: DPD\'s suffix and its Thai name after it, √กรฺ + *เอ (เณ ปัจจัย) > กาเร; a tag of two words in Thai; ( ) not said of a tag', () => {
+  for (const s of ["['*e', 'เณ ปัจจัย']", "parts(g('root_base'), BASE_TH)", "names && plus && names.has(t.trim())"]) assert.ok(html.includes(s), s);
+  const re = new Function('return ' + html.match(/\[(\/\\\((?!\(\?!\\\*)[^\n]*?\/), '\( \) = อักษรที่ถูกลบ'\]/)[1])();
+  assert.ok(re.test('√dhā > (da)h + ita'), 'letters dropped'); assert.ok(!re.test('√kar + *e > kāre (caus)')); assert.ok(!re.test('√vac > vuc + ya > vucca (pass, irreg)'));
+});
+test('the word card names, after DPD\'s letters, what the school books call otherwise: the group\'s suffixes, a verb\'s วิภัตติ, a กิตก์ suffix', () => {
+  const P = require('../../pali.js');
+  const g = new Function('P', html.match(/const GROUP_SFX = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const groupSfx = [^\n]*/)[0] + '; return groupSfx;')(P);
+  assert.equal(g('e, aya'), 'เอ (เณ), อย (ณย)'); assert.equal(g('ya'), 'ย'); assert.equal(g('ṇo, ṇā'), 'โณ (ณุ), ณา');
+  const v = new Function(html.match(/const VIB_FULL = [^\n]*/)[0] + '\n' + html.match(/const vibFull = [^\n]*/)[0] + '; return vibFull;')();
+  assert.equal(v('ติ วัต.'), 'ติ วิภัตติ วัตตมานา'); assert.equal(v('อี อัช., รัสสะเป็น อิ'), 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ');
+  for (const s of ["verbParts(g('construction'), h.i, pos)", "if (sl === `${thLetters(sf)} ปัจจัย`) sl = '';"]) assert.ok(html.includes(s), s);
 });
