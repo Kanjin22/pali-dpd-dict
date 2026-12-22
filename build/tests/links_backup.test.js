@@ -92,7 +92,7 @@ test('ศัพท์ในหน้านี้: a short Thai gloss from a dict
   assert.ok(f('ก'.repeat(80)).endsWith('…'));
 });
 test('ศัพท์ในหน้านี้: the button, the panel kept open from page to page, hidden in teach mode', () => {
-  for (const s of ['id="bkWordsGo"', '<details class="bk-wds" id="bkWords"${bkwOpen ? \' open\' : \'\'}>', "store.get('pali-bkw-open', false)", "bkMarkStars(); bkApplyFit(); bkwFill();", ".bk-words,.bk-wds,#bkFit", "['sandhi', 'สนธิ'], ['samasa', 'สมาส'], ['taddhita', 'ตัทธิต'], ['kita', 'กิตก์'], ['akhyata', 'อาขยาต']"]) assert.ok(html.includes(s), s);
+  for (const s of ['id="bkWordsGo"', '<details class="bk-wds" id="bkWords"${bkwOpen ? \' open\' : \'\'}>', "store.get('pali-bkw-open', false)", "bkMarkStars(); bkApplyFit(); bkwFill();", ".bk-words,.bk-wds,.bk-hint,#bkFit", "['sandhi', 'สนธิ'], ['samasa', 'สมาส'], ['taddhita', 'ตัทธิต'], ['kita', 'กิตก์'], ['akhyata', 'อาขยาต']"]) assert.ok(html.includes(s), s);
 });
 test('ศัพท์ในหน้านี้: one group at a time on tabs, the last one kept, ← → between them', () => {
   for (const s of ['role="tablist" aria-label="กลุ่มศัพท์"', 'role="tabpanel"', "store.get('pali-bkw-tab', 'sandhi')", "function bkwPick(k, focus)", "['ArrowLeft', 'ArrowRight', 'Home', 'End']", '.bkw-tabs{display:flex']) assert.ok(html.includes(s), s);
@@ -100,4 +100,24 @@ test('ศัพท์ในหน้านี้: one group at a time on tabs, t
 });
 test('ไม่แน่ใจ is a button to แก้การแยกคำ, on the word card and in ศัพท์ในหน้านี้', () => {
   for (const s of ["${info.split.src === 'auto' ? SP_UNSURE :", 'data-spgo="${w.n}"', 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
+});
+test('the phone\'s back button stays in the app: a new screen gets an entry, back closes the sheet and the settings first', () => {
+  for (const s of ["function navCheck()", "window.history.pushState({ paliS: 1 }, '');", "async function navRestore(s)", "function ovPush(n)", "function ovDone(n)", "ovPush('ws');", "ovDone('ws'); }", "ovPush('set'); };", "function drawerClose()", "if (retInHist()) navBack();", "if (ovOpen) { const n = ovOpen; ovOpen = null;"]) assert.ok(html.includes(s), s);
+  const navKey = new Function(html.match(/const navKey = [^\n]*;/)[0] + '; return navKey;')();
+  assert.equal(navKey(null), 'home'); assert.equal(navKey({ k: 'book' }), 'book:lib'); assert.equal(navKey({ k: 'book', id: 'dhp1', n: 4 }), navKey({ k: 'book', id: 'dhp1', n: 5 }), 'a page turned is the same screen');
+  assert.notEqual(navKey({ k: 'root', rk: 'a' }), navKey({ k: 'root', rk: 'b' })); assert.equal(navKey({ k: 'roots' }), 'roots');
+});
+test('a Thai word in the Pali box: รร and letters Pali never uses are Thai; nothing found offers both ways out', () => {
+  const looks = new Function('P', html.match(/const looksThaiWord = [^\n]*;/)[0] + '; return looksThaiWord;')({ isThai: q => /[\u0E00-\u0E7F]/.test(q) });
+  assert.ok(looks('ธรรม')); assert.ok(looks('ซื่อ')); assert.ok(looks('ภิกษุ'));
+  assert.ok(!looks('ธมฺม')); assert.ok(!looks('ภิกขุ')); assert.ok(!looks('ธมม'));
+  for (const s of ['class="nf-help"', 'หมายถึง <b>', 'เป็นคำไทย: หาศัพท์บาลีที่แปลว่า', "e[0] !== 'tp' && e[0] !== 'sd'"]) assert.ok(html.includes(s), s);
+});
+test('one tap on a book\'s word opens its meaning; เก็บคำ is on the sheet; teach mode keeps its small menu', () => {
+  for (const s of ["if (teachOn()) tkMenuOpen(t); else wsShow(+t.dataset.tk);", 'id="wsStar"', 'function wsStarSync()', '.ws-star{']) assert.ok(html.includes(s), s);
+});
+test('names a newcomer understands: ☰ เล่ม, the size switch, the icons\' names, what each menu does, what the lines under words mean', () => {
+  for (const s of ['☰ <span class="bl">เล่ม</span>', "'ขยายตัวอักษร' : 'ย่อให้พอดีจอ'", '<span class="il">บุ๊กมาร์ก</span>', '<span class="il">พจนานุกรม</span>', 'แต่ละเมนูใช้ทำอะไร', 'data-open="${id}"', 'const BK_HINT =', "store.get('pali-bk-hint', true)", '.bk-hint,#bkFit', '.tk.star .t,.lg.st{text-decoration:underline solid']) assert.ok(html.includes(s), s);
+  assert.ok(!html.includes('aria-label="เลือกเล่มอื่น">☰</button>'));
+  assert.ok(/\.hbtns \.ml\{display:block;font-size:13px/.test(html), 'menu names 13px on a phone');
 });

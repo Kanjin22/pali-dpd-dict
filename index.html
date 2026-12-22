@@ -143,8 +143,9 @@ button.wl{min-height:30px}
 .cand li{margin:4px 0}.cand ul{margin:6px 0 0;padding-left:20px}
 header{flex-wrap:wrap}h1{white-space:nowrap}.hicons{display:flex;gap:0;flex:none}
 .hbtns{margin-left:auto}header .ib{width:44px;height:44px}
+.hicons .ib{width:auto;min-width:56px;height:auto;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px 4px}.hicons .ib svg{width:22px;height:22px}.hicons .il{font-size:12.5px;line-height:1.15;white-space:nowrap}
 .hbtns .mi{display:none;width:24px;height:24px}   /* the menu: names on a computer, icons with small names on a phone */
-@media(max-width:600px){.hbtns .ml{display:block;font-size:12px;line-height:1.2;margin-top:2px}.hbtns .mi{display:block;margin:0 auto;width:22px;height:22px}.hbtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center}}   /* a phone: the icon with its name under it */
+@media(max-width:600px){.hbtns .ml{display:block;font-size:13px;line-height:1.2;margin-top:2px}.hbtns .mi{display:block;margin:0 auto;width:22px;height:22px}.hbtns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center}}   /* a phone: the icon with its name under it */
 @media(min-width:601px){header{gap:8px}.hbtns{gap:4px}}
 @media(max-width:600px){.hbtns{order:3;flex:1 0 100%;flex-wrap:nowrap}.hbtns .btn{flex:1;font-size:14px;padding:4px 2px;min-height:54px;white-space:nowrap}}
 .acts{margin-left:auto;display:flex;gap:2px}
@@ -251,6 +252,7 @@ ul.gl{list-style:none;margin:8px 0 0;padding:0;font-size:15.5px}ul.gl li{padding
 .lg{font-family:"Noto Serif Thai",serif}
 #wsheet{position:fixed;left:0;right:0;bottom:0;z-index:8;max-height:50vh;overflow:auto;background:var(--bg);border-top:3px solid var(--saff);box-shadow:0 -10px 30px -12px rgba(40,20,0,.45);padding:10px max(16px,calc((100vw - 728px)/2)) max(16px,env(safe-area-inset-bottom))}
 #wsheet #wsClose{position:sticky;top:0;float:right;font-size:26px;line-height:1;background:var(--bg)}
+.ws-star{position:sticky;top:6px;float:right;display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:14.5px;min-height:40px;padding:0 12px;margin:2px 6px 0 0;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);cursor:pointer}.ws-star svg{width:18px;height:18px}.ws-star[aria-pressed=true]{border-color:var(--saff);color:var(--saff)}
 body:has(#wsheet:not([hidden])) .wrap{padding-bottom:52vh}
 .vn{margin:4px 0 8px;padding:8px 12px;border-inline-start:3px solid var(--saff);background:var(--card);line-height:1.6}.vn .tt{font-size:1.2em;color:var(--robe)}.vn ul{margin:2px 0;padding-inline-start:20px}.vm{display:block}
 .wc{padding:6px 0 10px;border-bottom:1px solid var(--line)}.wc:last-child{border-bottom:0}
@@ -309,7 +311,7 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 /* โหมดสอน (teachStart): only the page, enlarged; a small bar at the bottom right */
 .bk-teach,.bk-words{min-height:44px;margin-left:6px;font-size:15px}
 body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
-body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-link,.bk-teach,.bk-words,.bk-wds,#bkFit,#bkRep,#bkRepBox){display:none!important}
+body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-link,.bk-teach,.bk-words,.bk-wds,.bk-hint,#bkFit,#bkRep,#bkRepBox){display:none!important}
 .bk-wds{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}.bk-wds>summary{min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;color:var(--robe);cursor:pointer}
 .bk-wds[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}
 .bkw-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--robe) 10%,var(--card));margin-bottom:4px;position:sticky;top:max(6px,env(safe-area-inset-top));z-index:3;box-shadow:0 2px 8px color-mix(in srgb,var(--ink) 10%,transparent)}   /* stays in view down a long group */
@@ -358,14 +360,18 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bkf button[aria-pressed=true]{background:var(--robe);color:var(--leaf);border-color:var(--robe)}
 .hm-try{align-items:center;margin:4px 0 12px}
 .bk-w{overflow-wrap:anywhere}.bk-w .hw{align-items:center}.bk-w .tt{font:600 19px "Noto Serif Thai",serif;color:var(--robe)}.bk-m{font-size:15.5px}
-.bk-b{font-size:12.5px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
+.bk-b{font-size:13px;padding:1px 8px;border-radius:20px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}.bk-b.new{border-color:var(--saff);color:var(--saff)}.bk-b.no{border-color:#c0392b;color:#c0392b}
 #tkMenu{position:fixed;z-index:9;display:flex;gap:6px;padding:6px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px -8px rgba(40,20,0,.45)}
 #tkMenu[hidden]{display:none}
 #tkMenu button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #tkMenu button svg{width:18px;height:18px}#tkMenu button[aria-pressed=true]{color:var(--robe);border-color:var(--robe)}
-.rdtext .tk.star{text-decoration:underline dotted var(--saff) 2px;text-underline-offset:4px}
+.rdtext .tk.star .t,.lg.st{text-decoration:underline solid var(--saff) 2.5px;text-underline-offset:5px}
 .rv .bmg{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
+#bkBack{white-space:nowrap}#bkBack .bl{font-size:15px}
+.bk-hint{font-size:15px;line-height:1.9;margin:4px 0 10px;padding:6px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}.bk-hint .lg{font-family:inherit;font-weight:600}
+.guide{margin:6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}.guide>summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--robe);cursor:pointer}.guide ul{list-style:none;margin:0 0 10px;padding:0}.guide li{padding:6px 0;border-top:1px dashed var(--line);font-size:15.5px;line-height:1.5}.guide .lnk{font-weight:700;font-size:16px;min-height:32px}
+.nf-help{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}.nf-help .btn{text-align:start;min-height:48px;line-height:1.4;padding:8px 14px;border-color:color-mix(in srgb,var(--saff) 45%,transparent)}
 .bk-b.sp-go{font:inherit;font-size:13px;min-height:32px;padding:2px 10px;background:color-mix(in srgb,var(--saff) 10%,var(--card));border-color:color-mix(in srgb,var(--saff) 55%,transparent);color:var(--saff);cursor:pointer}.bk-b.sp-go:hover{background:color-mix(in srgb,var(--saff) 18%,var(--card))}
 details.spl,details.scx{margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
 details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--saff);font-size:14.5px}
@@ -388,7 +394,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
   <header>
     <h1><button type="button" id="goHome" title="หน้าแรก">พจนานุกรมบาลี</button></h1>
     <span class="hbtns"><button class="btn" id="openRead" aria-label="ตัวช่วยอ่าน" title="ตัวช่วยอ่าน"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 10h7M4 14h5"/><circle cx="16" cy="15" r="3.5"/><path d="M18.6 17.6 21 20"/></svg><span class="ml">ตัวช่วยอ่าน</span></button><button class="btn" id="openRoots" aria-label="ตารางธาตุ" title="ตารางธาตุ"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21v-8"/><path d="M12 13c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 11c0-4 3-6 7-6 0 4-3 6-7 6z"/></svg><span class="ml">ตารางธาตุ</span></button><button class="btn" id="openInfl" aria-label="ตารางแจก" title="ตารางแจก"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/></svg><span class="ml">ตารางแจก</span></button><button class="btn" id="openVig" aria-label="วิเคราะห์" title="วิเคราะห์"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v4.5M12 10l-6 6M12 10l6 6"/><circle cx="12" cy="4" r="1.6"/><circle cx="6" cy="17.5" r="1.6"/><circle cx="18" cy="17.5" r="1.6"/></svg><span class="ml">วิเคราะห์</span></button><button class="btn" id="openBook" aria-label="หนังสือ" title="หนังสือ"><svg class="mi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5c-3.5-.5-6.5 0-8.5 1.5z"/><path d="M12 6.5v13"/></svg><span class="ml">หนังสือ</span></button></span>
-    <span class="hicons"><button class="ib" id="openBm" aria-label="บุ๊กมาร์ก" title="บุ๊กมาร์ก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg></button><button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></span>
+    <span class="hicons"><button class="ib" id="openBm" aria-label="บุ๊กมาร์ก" title="บุ๊กมาร์ก"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg><span class="il">บุ๊กมาร์ก</span></button><button class="ib" id="openSet" aria-haspopup="dialog" aria-label="เลือกพจนานุกรม" title="เลือกพจนานุกรม"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span class="il">พจนานุกรม</span></button></span>
   </header>
 
   <div id="retBar" hidden><button type="button" class="btn pri" id="retGo"></button></div>
@@ -465,7 +471,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 </div>
 
 <div id="tkMenu" role="menu" hidden><button type="button" role="menuitem" id="tkMean">ดูความหมาย</button><button type="button" role="menuitem" id="tkStar"></button></div>
-<div id="wsheet" role="region" aria-label="ความหมายของคำที่เลือก" hidden><button type="button" class="ib" id="wsClose" aria-label="ปิด">×</button><div id="wsBody"></div></div>
+<div id="wsheet" role="region" aria-label="ความหมายของคำที่เลือก" hidden><button type="button" class="ib" id="wsClose" aria-label="ปิด">×</button><button type="button" class="ws-star" id="wsStar" aria-pressed="false"></button><div id="wsBody"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <button type="button" id="toSearch" class="fab" hidden aria-label="ค้นคำใหม่"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg><span>ค้นคำใหม่</span></button>
 <script src="pali.js"></script>
@@ -764,10 +770,11 @@ $('#file').addEventListener('change', async e => {
   e.target.value = ''; search();
 });
 $('#clearTh').onclick = async () => { setUser([]); try { await idb.del('dict'); } catch (e) {} updateThaiCount(); $('#impMsg').textContent = 'ลบแล้ว'; search(); };
-$('#openSet').onclick = () => { $('#drawer').classList.add('on'); $('#closeSet').focus(); };
-$('#closeSet').onclick = () => $('#drawer').classList.remove('on');
-$('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') $('#drawer').classList.remove('on'); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#drawer').classList.remove('on'); $('#fixDlg').classList.remove('on'); } });
+function drawerClose() { $('#drawer').classList.remove('on'); ovDone('set'); }
+$('#openSet').onclick = () => { $('#drawer').classList.add('on'); $('#closeSet').focus(); ovPush('set'); };
+$('#closeSet').onclick = drawerClose;
+$('#drawer').addEventListener('click', e => { if (e.target.id === 'drawer') drawerClose(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if ($('#drawer').classList.contains('on')) drawerClose(); $('#fixDlg').classList.remove('on'); } });
 
 /* ---------- data loading with progress ---------- */
 async function fetchJSON(url, approx, onProg) {
@@ -837,7 +844,7 @@ async function boot() {
 
 /* ---------- reverse search (Thai / English -> Pali) ---------- */
 let mode = 'fwd', autoMode = true, rev = null, revLoading = null;
-const looksThaiWord = q => P.isThai(q) && !/[\u0E3A\u0E4D]/.test(q) && /[\u0E48-\u0E4C\u0E31\u0E33\u0E30\u0E41\u0E43\u0E44\u0E24\u0E28\u0E29\u0E47]/.test(q);
+const looksThaiWord = q => P.isThai(q) && !/[\u0E3A\u0E4D]/.test(q) && (/[\u0E48-\u0E4C\u0E31\u0E33\u0E30\u0E41\u0E43\u0E44\u0E24\u0E28\u0E29\u0E47\u0E0B\u0E1D\u0E1F\u0E2E\u0E03\u0E05]/.test(q) || /รร/.test(q));
 function loadRev() { loadTp(); return revLoading ||= fetchJSON('data/th-reverse.json').then(x => { rev = x; search(true); }).catch(() => { revLoading = null; }); }
 function setMode(m, auto) {
   mode = m; if (!auto) autoMode = false;
@@ -1259,13 +1266,16 @@ $('#openBm').onclick = () => { if (!dpd) return toast('รอโหลดข้�
 function homeHtml(intro) {
   const pos = store.get('pali-book-pos', null), at = pos && typeof pos === 'object' && typeof pos.id === 'string' && Number.isInteger(pos.n) && pos.n > 0 ? pos : null;
   const bk = at && BK.index && BK.index.books.find(b => b.id === at.id);
+  const guide = [['openBook', 'หนังสือ', 'อ่านหนังสือเรียน ป.ธ. แตะคำไหนก็เห็นความหมาย'], ['openRead', 'ตัวช่วยอ่าน', 'วางข้อความบาลีของตัวเอง แล้วแตะคำเพื่อดูความหมาย'], ['openInfl', 'ตารางแจก', 'พิมพ์ศัพท์ ดูตารางแจกวิภัตติหรืออาขยาตทั้งตาราง'], ['openRoots', 'ตารางธาตุ', 'ดูธาตุทั้งหมด และคำที่มาจากธาตุนั้น'], ['openVig', 'วิเคราะห์', 'ดูรูปวิเคราะห์ของศัพท์ (ศัพท์วิเคราะห์ และการแยกสมาสของ DPD)'], ['openBm', 'บุ๊กมาร์ก', 'คำที่เก็บไว้ ท่องเป็นบัตรคำ ส่งชุดศัพท์ให้เพื่อน']];
   return `<div class="home"><p class="empty">${intro}</p>
     <button type="button" class="btn pri bk-resume" id="homeBook"${at ? ` data-rid="${esc(at.id)}" data-rn="${at.n}"` : ''}>${at ? `อ่านต่อ${bk ? ' ' + esc(bk.title) : 'หนังสือ'} ${bk && bk.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(at.n)}` : 'เปิดอ่านหนังสือ'}</button>
     ${history.length ? `<h2>ค้นล่าสุด <button type="button" data-clear="hist">ล้าง</button></h2><div class="hist">${history.map(h => `<button type="button" data-h="${esc(h)}">${esc(h)}</button>`).join('')}</div>` : ''}
     ${fixes.length ? `<h2><span>คำที่แจ้งแก้ <small>${fixes.length}</small></span><span class="fxa"><a class="fxl" href="${esc(fixLineUrl())}" target="_blank" rel="noopener">ส่งเข้าไลน์ครู</a><button type="button" data-sendfix="1">แชร์ทางอื่น</button><button type="button" data-clear="fix">ลบทั้งหมด</button></span></h2>
       ${fixes.map(f => `<div class="fxi"><div><b>${esc(f.head)}</b> <span class="tag" style="--c:${(SRC[f.src] || {}).color || 'var(--mute)'}">${esc((SRC[f.src] || {}).short || f.src)}</span><span class="how">${esc(f.note)}</span></div><button type="button" class="ib x" data-unfix="${f.t}" aria-label="ลบรายการนี้">${ICON.x}</button></div>`).join('')}` : ''}
+    <details class="guide"${history.length ? '' : ' open'}><summary>แต่ละเมนูใช้ทำอะไร</summary><ul>${guide.map(([id, t, d]) => `<li><button type="button" class="lnk" data-open="${id}">${t}</button> ${d}</li>`).join('')}</ul></details>
     <p class="empty" style="margin-top:18px">แตะค้างที่คำศัพท์ (หรือคลิกขวาบนคอมพิวเตอร์) เพื่อคัดลอก · บุ๊กมาร์กและประวัติเก็บไว้ในเครื่องนี้เท่านั้น</p></div>`;
 }
+document.addEventListener('click', e => { const g = e.target.closest('[data-open]'); if (g) { const m = document.getElementById(g.dataset.open); if (m) m.click(); } });
 $('#out').addEventListener('click', e => {
   const b = e.target.closest('#homeBook'); if (!b) return;
   if (!dpd) return toast('รอโหลดข้อมูลสักครู่');
@@ -1468,12 +1478,12 @@ let rtFilter = '', rtUnsure = false, view = null;   // view: null (search), {k:'
 // from search results to a word they list: the results are kept with this place in the browser's history, so the phone's
 // back button (or the browser's) brings them back, scrolled as they were
 document.addEventListener('click', e => {
-  const menu = e.target.closest('#openRoots,#openInfl,#openVig');   // a table page opened from the search page: back returns to it too
-  if (view || !(menu || ($('#q').value.trim() && e.target.closest('#out,#wsheet') && e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc],[data-ifo]')))) return;
+  // a word from the search results: back returns to them (a new screen is the watcher's, below)
+  if (view || !($('#q').value.trim() && e.target.closest('#out,#wsheet') && e.target.closest('[data-s],[data-w],[data-h],[data-root],[data-kacc],[data-ifo]'))) return;
   try {
     const snap = { q: $('#q').value, mode, auto: autoMode, pinned, y: window.scrollY };
     window.history.replaceState(Object.assign({}, window.history.state, { paliQ: snap }), '');
-    window.history.pushState({ paliS: 1 }, '');
+    window.history.pushState({ paliS: 1 }, ''); navPushed = true;
   } catch (err) {}
 }, true);
 // the reader and the table pages (ตารางแจก, ตารางธาตุ, a root, วิเคราะห์): the bar at the top goes to the home page;
@@ -1491,18 +1501,20 @@ document.addEventListener('click', e => { if (e.target.closest('[data-s],[data-w
 // going from a book page or the reader to the dictionary: remember the place, so the bar at the top or the phone's back button returns to it
 let ret = null, retSkip = false;   // ret: {k, id?, n?, tk, y}
 const retInHist = () => !!(window.history.state && window.history.state.paliDict);
-try { window.history.scrollRestoration = 'manual'; if (retInHist()) window.history.replaceState(null, ''); } catch (e) {}
+try { window.history.scrollRestoration = 'manual'; const st = window.history.state; if (st && (st.paliDict || st.paliOv)) window.history.replaceState(null, ''); } catch (e) {}
 const retLabel = r => r.k === 'read' ? '← กลับไปตัวช่วยอ่าน' : `← กลับไปหนังสือ หน้า ${bkNum(r.n)}`;
 function retLeave() {
   if (!view || !(view.k === 'read' || (view.k === 'book' && view.id))) return;
   ret = { k: view.k, id: view.id, n: view.n, tk: $('#wsheet').hidden ? null : wsN, y: window.scrollY };
   barHome = false; $('#retGo').textContent = retLabel(ret); $('#retBar').hidden = false;
-  if (!retInHist()) window.history.pushState({ paliDict: 1 }, '');
+  if (window.history.state && window.history.state.paliOv) { ovOpen = null; window.history.replaceState({ paliDict: 1 }, ''); }   // the word's sheet was open: its entry is reused
+  else if (!retInHist()) window.history.pushState({ paliDict: 1 }, '');
+  navPushed = true;
 }
 // the person opened a book or the reader some other way: the remembered place no longer applies
 function retClear() {
   if (!ret) return; ret = null; if (!barHome) $('#retBar').hidden = true;
-  if (retInHist()) { retSkip = true; window.history.back(); }
+  if (retInHist()) navBack();
 }
 async function retBack() {
   const r = ret; if (!r) return; ret = null; $('#retBar').hidden = true; barHome = false; clearTimeout(t); clearTimeout(ht);
@@ -1518,10 +1530,49 @@ async function retBack() {
 }
 $('#retGo').onclick = () => { if (barHome) $('#goHome').click(); else if (retInHist()) window.history.back(); else retBack(); };
 window.addEventListener('popstate', e => {
-  if (retSkip) { retSkip = false; return; }
-  if (e.state && e.state.paliQ) { srchRestore(e.state.paliQ); return; }   // back to search results left for a word
-  if (!retInHist()) retBack();
+  if (navSkip) { navSkip--; if (!navSkip && navDeferred) { navDeferred = false; navCheck(); } return; }   // a back the app made itself
+  if (ovOpen) { const n = ovOpen; ovOpen = null; if (n === 'ws') wsHide(); else if (n === 'set') drawerClose(); return; }   // back closes the sheet or the settings first
+  navHold = true;
+  const done = () => requestAnimationFrame(() => { navHold = false; navPrev = { k: navKey(view), s: navSnap() }; });
+  if (e.state && e.state.paliQ) { Promise.resolve(navRestore(e.state.paliQ)).finally(done); return; }   // back to the screen before
+  if (!retInHist()) Promise.resolve(retBack()).finally(done); else done();
 });
+/* ---------- the phone's back button stays in the app: a new screen (a book, its list, a menu page, a root, a set) gets an entry
+   in the browser's history, which keeps the screen left (navSnap); back shows it again, scrolled as it was. A page turned in a book
+   is the same screen. The word's sheet and the settings get an entry too, so back closes them first ---------- */
+let navSkip = 0, navHold = false, navDeferred = false, navPushed = false, navPrev = null, ovOpen = null;
+const navKey = v => !v ? 'home' : v.k === 'book' ? 'book:' + (v.id || 'lib') : v.k === 'root' ? 'root:' + v.rk + ':' + (v.kf || '') : v.k;
+const navSnap = () => ({ q: $('#q').value, mode, auto: autoMode, pinned, y: window.scrollY, v: view });
+function navBack() { navSkip++; try { window.history.back(); } catch (e) { navSkip--; } }   // the app's own back (a sheet closed by its ✕): popstate lets it pass
+function navCheck() {
+  if (navHold || !dpd) return;
+  if (navSkip) { navDeferred = true; return; }   // after the app's own back has landed
+  const k = navKey(view);
+  if (!navPrev) { navPrev = { k, s: navSnap() }; return; }
+  if (k === navPrev.k) { const y = navPrev.s.y; navPrev.s = navSnap(); navPrev.s.y = y; navPushed = false; return; }
+  if (!navPushed) try { window.history.replaceState(Object.assign({}, window.history.state, { paliQ: navPrev.s }), ''); window.history.pushState({ paliS: 1 }, ''); } catch (e) {}
+  navPushed = false; navPrev = { k, s: navSnap() };
+}
+new MutationObserver(navCheck).observe($('#out'), { childList: true });
+window.addEventListener('scroll', () => { if (navPrev && !navHold && navKey(view) === navPrev.k) navPrev.s.y = window.scrollY; }, { passive: true });
+async function navRestore(s) {
+  const v = s.v; wsHide();
+  if (!v) { srchRestore(s); return; }
+  foldLeaf(); clearTimeout(t); clearTimeout(ht); $('#q').value = ''; lastQ = '';
+  if (v.k === 'book' && v.id) await bookShow(v.id, v.list ? undefined : v.n);
+  else if (v.k === 'book') bookOpen();
+  else if (v.k === 'roots') rootsTable();
+  else if (v.k === 'infl') inflOpen();
+  else if (v.k === 'vig') vigOpen();
+  else if (v.k === 'read') readerOpen();
+  else if (v.k === 'bm' || v.k === 'cards') bmOpen();
+  else if (v.k === 'set' && v.set) setShow(v.set);
+  else if (v.k === 'root') rootView(v.rk, v.kf);
+  else { srchRestore(Object.assign({}, s, { q: '', v: null })); return; }
+  const y = s.y || 0; window.scrollTo({ top: y }); requestAnimationFrame(() => window.scrollTo({ top: y }));
+}
+function ovPush(n) { if (ovOpen) return; ovOpen = n; try { window.history.pushState({ paliOv: n }, ''); } catch (e) { ovOpen = null; } }
+function ovDone(n) { if (ovOpen !== n) return; ovOpen = null; if (window.history.state && window.history.state.paliOv === n) navBack(); }
 /* ---------- โหมดสอน: a book page on a projector. Full screen, the menus hidden, the page enlarged (A− A+, kept), the word under
    the mouse marked clearly; ← → (or a presenter remote: PageUp/PageDown) turn the page; Esc or ออก leaves ---------- */
 const TEACH_Z = [1, 1.15, 1.3, 1.5, 1.75, 2, 2.3, 2.6];
@@ -2533,7 +2584,11 @@ function wsShow(n) {
   $('#wsBody').innerHTML = typoLine + html + splitEditor(eff, info) + spellEditor(form, info); spPreview(); $('#wsheet').hidden = false; $('#wsheet').scrollTop = 0;      // the choices are at the top
   document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel'));
   document.querySelectorAll(`.tk[data-tk="${n}"]`).forEach(b => b.classList.add('sel'));
+  wsStarSync();
+  ovPush('ws');   // the phone's back closes it
 }
+function wsStarSync() { const b = $('#wsStar'), f = rdToks[wsN]; if (!b) return; b.hidden = f === undefined; if (f === undefined) return; const on = isBm(tkStarItem(f).k); b.innerHTML = on ? `${ICON.starOn} เก็บแล้ว` : `${ICON.star} เก็บคำ`; b.setAttribute('aria-pressed', on); }
+$('#wsStar').onclick = () => { const f = rdToks[wsN]; if (f === undefined) return; toggleBm(tkStarItem(f)); bkMarkStars(); wsStarSync(); };
 /* a word tapped in a book: a small menu, "ดูความหมาย" (the sheet as before) or the star (the word goes to the bookmarks on the
    home page, with the book and page it was starred on); starred words are underlined on the page */
 let tkAt = null;
@@ -2568,7 +2623,7 @@ $('#tkMean').onclick = () => { const n = tkAt; tkMenuClose(); if (n !== null) ws
 $('#tkStar').onclick = () => { const n = tkAt; tkMenuClose(); if (n === null) return; toggleBm(tkStarItem(rdToks[n])); bkMarkStars(); };
 document.addEventListener('click', e => { if (!$('#tkMenu').hidden && !e.target.closest('#tkMenu,.tk')) tkMenuClose(); });
 window.addEventListener('scroll', () => { if (!$('#tkMenu').hidden) tkMenuClose(); }, { passive: true });
-function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); }
+function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); ovDone('ws'); }
 $('#wsClose').onclick = wsHide;
 $('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retClear(); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
 document.addEventListener('toggle', e => { if (e.target.id !== 'bkWords') return; bkwOpen = e.target.open; store.set('pali-bkw-open', bkwOpen); bkwFill(); }, true);
@@ -2576,7 +2631,7 @@ $('#out').addEventListener('click', e => {
   if (e.target.closest('#bkWordsGo')) { const d = $('#bkWords'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return; }
   const tb = e.target.closest('[data-bkwt]'); if (tb) { bkwPick(tb.dataset.bkwt); return; }
   const w = e.target.closest('[data-wtk]'); if (w) { const n = +w.dataset.wtk; wsShow(n); const b = $(`#bkText .tk[data-tk="${n}"]`); if (b) b.scrollIntoView({ block: 'center' }); return; }
-  const t = e.target.closest('.tk'); if (t) { if (view && view.k === 'book') tkMenuOpen(t); else wsShow(+t.dataset.tk); return; }
+  const t = e.target.closest('.tk'); if (t) { if (teachOn()) tkMenuOpen(t); else wsShow(+t.dataset.tk); return; }   // one tap: the meaning (เก็บคำ is on the sheet); teach mode keeps its small menu
   if (e.target.id === 'rdGo') { readerRefresh(); return; }
   if (e.target.id === 'rdSample') { $('#rdIn').value = RD_SAMPLE; readerRefresh(); return; }
   if (e.target.id === 'rdClear') { $('#rdIn').value = ''; wsHide(); readerRefresh(); $('#rdIn').focus(); return; }
@@ -2760,6 +2815,8 @@ async function bookShow(id, n, jump, mark, back) { homeBarOff();   // back: goin
 /* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
    and in the footnotes the references รู. กจฺ. โมค. page/sutta open that sutta in the CST book (book.sutta: sutta -> page) */
 const BK_WORDS = `<button type="button" class="btn bk-words" id="bkWordsGo" title="สนธิ สมาส ตัทธิต กิตก์ อาขยาต ในหน้านี้">ศัพท์ในหน้า</button>`;
+const BK_HINT = `<p class="bk-hint" id="bkHint">แตะคำไหนก็ได้เพื่อดูความหมาย · <span class="lg cp">เส้นประ</span> ระบบแยกสนธิ/สมาสให้ · <span class="lg no">เส้นหยัก</span> ไม่พบในพจนานุกรม · <span class="lg st">เส้นทึบ</span> คำที่เก็บไว้ <button type="button" class="lnk" id="bkHintX">เข้าใจแล้ว ✕</button></p>`;
+document.addEventListener('click', e => { if (!e.target.closest('#bkHintX')) return; store.set('pali-bk-hint', false); const h = $('#bkHint'); if (h) h.remove(); });
 const BK_TEACH = `<button type="button" class="btn bk-teach" id="bkTeach" title="เต็มจอ ตัวใหญ่ พลิกหน้าด้วยลูกศร ← →">โหมดสอน</button>`;
 const BK_LINK = `<button type="button" class="ib bk-link" id="bkLink" aria-label="แชร์ลิงก์หน้านี้" title="แชร์ลิงก์หน้านี้">${ICON.share}</button>`;
 const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–⁽⁾]/g, '');
@@ -2986,7 +3043,7 @@ function bkSuList(book) {
     return false;
   });
   view = { k: 'book', id: book.id, list: 1 }; BK.list = book.id;
-  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button><button type="button" class="btn" id="bkToc">สารบัญ</button></div>
+  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰ <span class="bl">เล่ม</span></button><button type="button" class="btn" id="bkToc">สารบัญ</button></div>
     <h2>ท่องสูตร <small>${esc(book.title)}</small></h2><p class="how">สูตรล้วน ${bkNum(list.filter(x => x.no).length)} สูตร${book.id === 'kacc' ? ' (เลข กจฺ.-รู.)' : ''} แตะสูตรเพื่อเปิดคำอธิบาย</p>
     <ol class="bk-sul${book.id === 'kacc' ? ' kc' : book.perSutta ? '' : ' mg'}">${list.map(x => x.end ? `<li class="end">${esc(x.end)}</li>` : x.h ? `<li class="h lv${x.lv}">${esc(x.h)}</li>`
       : `<li><button type="button" data-sul="${x.n}|${esc(x.key)}"><b class="sn">${x.no}</b><span>${esc(x.t)}</span></button></li>`).join('')}</ol>`;
@@ -2994,7 +3051,7 @@ function bkSuList(book) {
 function bkTocRender(book, from) {
   const { kr, suNo } = bkSuNo(book); BK.list = null;
   view = { k: 'book', id: book.id, n: from, toc: 1 };
-  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>${bkSuttas(book).length ? '<button type="button" class="btn" id="bkSuList">ท่องสูตร</button>' : ''}${from ? `<button type="button" class="btn" data-tocn="${from}">‹ กลับไป${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(from)}</button>` : `<button type="button" class="btn" data-tocn="${book.pages[0].n}">เริ่มอ่านหน้าแรก ›</button>`}</div>
+  $('#out').innerHTML = `<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰ <span class="bl">เล่ม</span></button>${bkSuttas(book).length ? '<button type="button" class="btn" id="bkSuList">ท่องสูตร</button>' : ''}${from ? `<button type="button" class="btn" data-tocn="${from}">‹ กลับไป${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(from)}</button>` : `<button type="button" class="btn" data-tocn="${book.pages[0].n}">เริ่มอ่านหน้าแรก ›</button>`}</div>
     <h2>สารบัญ <small>${esc(book.title)}</small></h2>${book.id === 'kacc' ? '<p class="how">ช่องเลขสูตร เช่น <b>๖-๘</b> คือ กัจจายนะสูตรที่ ๖ ซึ่งเป็นปทรูปสิทธิสูตรที่ ๘ (กจฺ.-รู.) ในตารางสูตรในหน้าก็เช่นกัน ช่อง <b>กจฺ.</b> และช่อง <b>รู.</b></p>' : book.sutta ? '<p class="how">เลขหน้าชื่อสูตร คือ ลำดับสูตรในคัมภีร์นี้</p>' : ''}${book.trSource ? `<p class="how">มีคำแปลใต้แต่ละสูตร: ${esc(book.trSource)}</p>` : ''}
     <ol class="bk-toc${kr.size ? ' kc' : ''}">${book.toc.some(e => e.su) ? `<li class="bk-toch"><b class="sn">เลขสูตร</b><span>สูตร</span><em>หน้า</em></li>` : ''}${book.toc.map(e => `<li class="lv${e.lv}${e.su ? ' su' : ''}"><button type="button" data-tocn="${e.n}" data-toch="${esc(e.t)}">${e.su ? `<b class="sn">${suNo(e.n)}</b>` : ''}<span>${esc(e.t)}</span><em>${bkNum(e.n)}</em></button></li>`).join('')}</ol>`;
 }
@@ -3006,7 +3063,7 @@ function bookRenderPlain(book, n) {
   $('#out').innerHTML = `${back ? `<button type="button" class="btn bk-ret" id="bkRet">‹ กลับไป ${esc(backBook ? backBook.short : back.id)} หน้า ${bkNum(back.n)}</button>` : ''}
     ${BK.list === book.id ? '<button type="button" class="btn bk-ret" id="bkSuList">‹ กลับไปหน้าท่องสูตร</button>' : ''}
     ${BK.infl && BK.infl.bk === book.id ? `<button type="button" class="btn bk-ret" id="bkInfl">‹ กลับไปตารางแจก ${esc(BK.infl.q)}</button>` : ''}
-    <div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
+    <div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰ <span class="bl">เล่ม</span></button>
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
@@ -3066,13 +3123,14 @@ function bookRender(book, n) {
     return b.k === 'line' && b.ind ? `<div class="bk-ind" style="--ind:${Math.min(b.ind, 20)}">${h}</div>` : h;
   }).join('');
   const back = bkBackTop(book.id), backBook = back && BK.books.get(back.id);
-  $('#out').innerHTML = `${back ? `<button type="button" class="btn bk-ret" id="bkRet">‹ กลับไป ${esc(backBook ? backBook.short : back.id)} หน้า ${bkNum(back.n)}</button>` : ''}${BK.infl && BK.infl.bk === book.id ? `<button type="button" class="btn bk-ret" id="bkInfl">‹ กลับไปตารางแจก ${esc(BK.infl.q)}</button>` : ''}<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰</button>
+  $('#out').innerHTML = `${back ? `<button type="button" class="btn bk-ret" id="bkRet">‹ กลับไป ${esc(backBook ? backBook.short : back.id)} หน้า ${bkNum(back.n)}</button>` : ''}${BK.infl && BK.infl.bk === book.id ? `<button type="button" class="btn bk-ret" id="bkInfl">‹ กลับไปตารางแจก ${esc(BK.infl.q)}</button>` : ''}<div class="bk-nav"><button type="button" class="btn" id="bkBack" aria-label="เลือกเล่มอื่น">☰ <span class="bl">เล่ม</span></button>
       <button type="button" class="btn" id="bkPrev" aria-label="หน้าก่อนหน้า" ${n <= firstN ? 'disabled' : ''}>‹</button>
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}<button type="button" class="btn" id="bkSearch" aria-label="ค้นในเล่มนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_WORDS}${BK_TEACH}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_WORDS}${BK_TEACH}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ขยายตัวอักษร' : 'ย่อให้พอดีจอ'}</button>` : ''}</div>
     ${/^(sp|dhp|vism|yoj|ayoj|vmt)\d$|^abhi$/.test(book.id) ? '<div class="bk-vin" id="bkVin"></div>' : ''}
+    ${store.get('pali-bk-hint', true) ? BK_HINT : ''}
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
     <details class="bk-wds" id="bkWords"${bkwOpen ? ' open' : ''}><summary>ศัพท์ในหน้านี้ <span class="how">สนธิ · สมาส · ตัทธิต · กิตก์ · อาขยาต</span></summary><div id="bkWordsB"></div></details>
@@ -3248,13 +3306,17 @@ function search(force) {
   if (!r.hits.length) { const sc = SPE.get(r.roman), r2 = sc && dpd.lookup(sc.to); if (r2 && r2.hits.length) { typo = { from: r.roman, src: sc.src }; r = { ...r2, query: r.query }; } }
   if (!r.hits.length && decon && decon.spell[r.roman]) { const r2 = dpd.lookup(decon.spell[r.roman]); if (r2.hits.length) { alt = r.roman; r = { ...r2, query: r.query }; } }
   // Thai spelling of a Pali word (ธัมมะ, นิพพาน): when the Pali-script reading finds nothing anywhere, read it the way Thai spells it
-  if (!r.hits.length && !alt && P.isThai(qc) && !(thai.get(r.roman) || []).some(e => !off.has(e[0]))) {
+  if (!r.hits.length && !alt && P.isThai(qc) && !(thai.get(r.roman) || []).some(e => !off.has(e[0]) && e[0] !== 'tp' && e[0] !== 'sd')) {   // a Thai–Pali book's headword is a Thai word (ภิกขุ there is not the Pali ภิกฺขุ)
     const sr = dpd.styleRead(qc);
     if (sr) { r = dpd.lookup(sr); style = sr; conv = sr; }
   }
   convLine(conv, ins, !!style);
   const keys = [r.roman, ...r.hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))];
   let html = style ? `<p class="empty">อ่าน “${esc(qc)}” ตามการสะกดแบบไทยเป็น <b>${esc(P.romanToThai(style))}</b> (${esc(style)}) · ไม่ใช่คำนี้? <button type="button" class="lnk" data-go="rev">ค้นเป็นคำไทย</button></p>` : '';
+  if (!r.hits.length && !style && P.isThai(qc)) {
+    const sr = dpd.styleRead(qc);
+    html += `<div class="nf-help">${sr ? `<button type="button" class="btn" data-s="${esc(sr)}">หมายถึง <b>${esc(P.romanToThai(sr))}</b> (${esc(sr)}) ใช่ไหม? →</button>` : ''}<button type="button" class="btn" data-go="rev">ถ้า “${esc(qc)}” เป็นคำไทย: หาศัพท์บาลีที่แปลว่า “${esc(qc)}” →</button></div>`;
+  }
   html += thaiBlock([...new Set(keys)], r.hits.length);
   html += `<h2 id="j-dpd" class="srch s-dpd"><span class="srcl">DPD</span> Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
   if (typo) html += `<p class="empty">“${esc(typo.from)}” เป็นคำพิมพ์ผิดในหนังสือ <span class="bk-b ok">${typoTag(typo.src)}</span> เป็น “${esc(r.roman)}” จึงแสดงผลของคำนี้แทน</p>`;
@@ -3327,7 +3389,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.61.0';
+$('#ver').textContent = 'เวอร์ชัน 1.62.0';
 }
 </script>
 </body>
