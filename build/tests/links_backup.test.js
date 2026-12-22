@@ -216,16 +216,25 @@ test('ศัพท์ในหน้านี้: an ākhyāta as ธาตุ +
   assert.equal(f(5, 'a + √kar > kā + si'), 'อ + กร > กา + สิ', 'DPD\'s own ">" kept; the root still as the books write it');
   assert.ok(html.includes("const VIB_TH = new Map([['pr ti', 'ติ วัต.']"));
 });
-test('ฐานธาตุ: DPD\'s suffix and its Thai name after it, √กรฺ + *เอ (เณ ปัจจัย) > กาเร; a tag of two words in Thai; ( ) not said of a tag', () => {
-  for (const s of ["['*e', 'เณ ปัจจัย']", "parts(g('root_base'), BASE_TH)", "names && plus && names.has(t.trim())"]) assert.ok(html.includes(s), s);
+test('the word card: each row DPD\'s Roman line, and under it the สนามหลวง one in Thai (√dhar + *e > dhāre / √ธรฺ + เณ > ธาเร)', () => {
+  const P = require('../../pali.js');
+  const src = [/const VERB_POS = [^\n]*/, /const SFX_TH = [\s\S]*?\]\]\);/, /const VIB_TH = [\s\S]*?\]\]\);/, /const VIB_FULL = [^\n]*/, /const vibFull = [^\n]*/,
+    /const vibNote = [^\n]*/, /const BASE_SL = [\s\S]*?\]\]\);/, /const baseSub = [^\n]*/, /const sfxSub = [\s\S]*?\n\};/, /const verbSub = [^\n]*/,
+    /const GROUP_SFX = [\s\S]*?\]\]\);/, /const groupSfx = [^\n]*/].map(r => html.match(r)[0]).join('\n');
+  const f = new Function('P', src + '\n; return { baseSub, sfxSub, verbSub, groupSfx };')(P);
+  assert.equal(f.baseSub('*e', '+'), 'เณ'); assert.equal(f.baseSub('iya', '+'), 'อิย (ย ปัจจัย, อิ อาคม)'); assert.equal(f.baseSub('īya', '+'), 'อีย (ย ปัจจัย, อี อาคม)'); assert.equal(f.baseSub('ṃa', '+'), 'ํอ (อ ปัจจัย, นิคคหิต อาคม)');
+  assert.equal(f.baseSub('kāre', '>'), null, 'what it makes stays'); assert.equal(f.baseSub('ṭhā', '+'), null, 'no checked name: DPD\'s letters');
+  const k = f.sfxSub('pa + √dhā > (da)h + ita', 'pp'); assert.equal(k('ita', '+', true), 'อิต (ต ปัจจัย, อิ อาคม)'); assert.equal(k('pa', '', false), null);
+  assert.equal(f.sfxSub('√dā + ana', 'nt')('ana', '+', true), 'ยุ (แปลง ยุ เป็น อน)'); assert.equal(f.sfxSub('√kar > kā + tabba', 'ptp')('tabba', '+', true), 'ตพฺพ');
+  assert.equal(f.sfxSub('dhamma + ika', 'adj'), null, 'no root: not a กิตก์ line');
+  assert.equal(f.verbSub('dhāre + ti', 'pr')('ti', '+', true), 'ติ (ติ วิภัตติ วัตตมานา)');
+  assert.equal(f.verbSub('√kar + i', 'aor')('i', '+', true), 'อี (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)');
+  assert.equal(f.groupSfx('e, aya'), 'เณ, ณย'); assert.equal(f.groupSfx('ṇo, ṇā'), 'ณุ, ณา');
+  for (const s of ["['หมวด/ปัจจัย', root ?", "parts(g('root_base'), () => baseSub, true)", 'const slTwo = ', ".dl-sl{", "8: 'curādigaṇa'"]) assert.ok(html.includes(s), s);
   const re = new Function('return ' + html.match(/\[(\/\\\((?!\(\?!\\\*)[^\n]*?\/), '\( \) = อักษรที่ถูกลบ'\]/)[1])();
   assert.ok(re.test('√dhā > (da)h + ita'), 'letters dropped'); assert.ok(!re.test('√kar + *e > kāre (caus)')); assert.ok(!re.test('√vac > vuc + ya > vucca (pass, irreg)'));
 });
-test('the word card names, after DPD\'s letters, what the school books call otherwise: the group\'s suffixes, a verb\'s วิภัตติ, a กิตก์ suffix', () => {
-  const P = require('../../pali.js');
-  const g = new Function('P', html.match(/const GROUP_SFX = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const groupSfx = [^\n]*/)[0] + '; return groupSfx;')(P);
-  assert.equal(g('e, aya'), 'เอ (เณ), อย (ณย)'); assert.equal(g('ya'), 'ย'); assert.equal(g('ṇo, ṇā'), 'โณ (ณุ), ณา');
-  const v = new Function(html.match(/const VIB_FULL = [^\n]*/)[0] + '\n' + html.match(/const vibFull = [^\n]*/)[0] + '; return vibFull;')();
-  assert.equal(v('ติ วัต.'), 'ติ วิภัตติ วัตตมานา'); assert.equal(v('อี อัช., รัสสะเป็น อิ'), 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ');
-  for (const s of ["verbParts(g('construction'), h.i, pos)", "if (sl === `${thLetters(sf)} ปัจจัย`) sl = '';"]) assert.ok(html.includes(s), s);
+test('index.html: the page\'s own script parses (a test that takes pieces out cannot see a bracket too many)', () => {
+  const big = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
+  assert.doesNotThrow(() => new Function(big));
 });

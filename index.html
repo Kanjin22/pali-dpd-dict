@@ -370,6 +370,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
 #bkBack{white-space:nowrap}#bkBack .bl{font-size:15px}
 .sfx{color:var(--robe);font-weight:600}
+.dl{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 6px;border-radius:4px;border:1px solid var(--line);color:var(--mute);margin-right:4px;vertical-align:1px}.dl-sl{border-color:color-mix(in srgb,var(--robe) 45%,transparent);color:var(--robe)}.fx.sl{color:var(--robe);font-weight:600}
 .bk-hint{font-size:15px;line-height:1.9;margin:4px 0 10px;padding:6px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}.bk-hint .lg{font-family:inherit;font-weight:600}
 .guide{margin:6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}.guide>summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--robe);cursor:pointer}.guide ul{list-style:none;margin:0 0 10px;padding:0}.guide li{padding:6px 0;border-top:1px dashed var(--line);font-size:15.5px;line-height:1.5}.guide .lnk{font-weight:700;font-size:16px;min-height:32px}
 .nf-help{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}.nf-help .btn{text-align:start;min-height:48px;line-height:1.4;padding:8px 14px;border-color:color-mix(in srgb,var(--saff) 45%,transparent)}
@@ -1411,10 +1412,11 @@ function vigraha(v) {
 
 /* Roots (dhātu): Thai form with final phinthu as in Thai grammar books (√phus -> √ผุสฺ), gaṇa names as in the dhatu app */
 /* the suffixes of a root's group (คณะ), DPD's letters and, where the school books name it otherwise, their name after it:
-   จุราทิคณะ · ปัจจัย เอ (เณ), อย (ณย); ทิวาทิคณะ · ปัจจัย ย */
+   the books' names only (the word's own DPD letters are in its ฐานธาตุ line): จุราทิคณะ · ปัจจัย เณ, ณย */
 const GROUP_SFX = new Map([['a', 'อ'], ['*a', 'อ'], ['ṃa', 'อ, นิคคหิต อาคม'], ['ya', 'ย'], ['uṇā', 'อุณา'], ['unā', 'อุณา'], ['ṇo', 'ณุ'], ['ṇā', 'ณา'],
   ['nā', 'นา'], ['ṇhā', 'ณฺหา'], ['ppa', 'ปฺป'], ['o', 'โอ'], ['yira', 'ยิร'], ['*e', 'เณ'], ['e', 'เณ'], ['aya', 'ณย']]);
-const groupSfx = v => String(v || '').split(/,\s*/).filter(Boolean).map(x => { const d = P.romanToThai(x.replace('*', '')), t = GROUP_SFX.get(x); return (x.startsWith('*') ? '*' : '') + d + (t && t !== d ? ` (${t})` : ''); }).join(', ');
+const groupSfx = v => String(v || '').split(/,\s*/).filter(Boolean).map(x => GROUP_SFX.get(x) || P.romanToThai(x.replace('*', ''))).join(', ');   // the books' names: จุราทิคณะ · ปัจจัย เณ, ณย
+const GROUP_ROM = { 1: 'bhūvādigaṇa', 2: 'rudhādigaṇa', 3: 'divādigaṇa', 4: 'svādigaṇa', 5: 'kiyādigaṇa', 6: 'gahādigaṇa', 7: 'tanādigaṇa', 8: 'curādigaṇa' };
 const ROOT_GROUP = { 1: 'ภูวาทิคณะ', 2: 'รุธาทิคณะ', 3: 'ทิวาทิคณะ', 4: 'สวาทิคณะ', 5: 'กิยาทิคณะ', 6: 'คหาทิคณะ', 7: 'ตนาทิคณะ', 8: 'จุราทิคณะ' };
 const GROUP_SHORT = { 1: 'ภู', 2: 'รุธ', 3: 'ทิว', 4: 'สุ', 5: 'กี', 6: 'คห', 7: 'ตน', 8: 'จุร' };
 let thRoots = null;   // Thai root meanings from the dhatu app (ธาตุปฺปทีปิกา and the app's own entries)
@@ -1469,8 +1471,6 @@ function rootLine(rk, root, wordPre) {
   const unsure = !m && mr && mr.cands.length;
   return rootChip(rk, true) + (m && m.forms.length ? ` <span class="wt">(${esc(m.forms.join(', '))} ธาตุ)</span>` : '') +
     (m && m.th ? ` ${esc(m.th)}${m.pali ? ` <span class="wt">(${esc(m.pali)})</span>` : ''}` : '') +
-    (root ? ` <span class="sep">·</span> ${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` · ปัจจัย ${esc(groupSfx(root[2]))}` : ''}` : '') +
-    ` <span class="rom">[${esc(rk)}${root ? ' · ' + esc(root[0]) : ''}]</span>` +
     (unsure ? `<br><button type="button" class="wl how" data-root="${esc(rk)}">ความหมายไทยยังไม่ยืนยัน · ดูรายการในตารางธาตุ</button>` : '') +
     (hit.length ? `<br><span class="prehit">ในคำนี้ ${hit.map(x => `${esc(x.pre.join(' + '))} + ${esc(rootThai(rk).slice(1))}: <b>${esc(x.th)}</b>`).join(' · ')}</span>` : '') +
     (m && m.prefixed.length && !hit.length ? `<br><span class="how">เมื่อมีอุปสรรค: ${preList(m)}</span>` : '');
@@ -1895,16 +1895,16 @@ function wordChip(w, noLink, thaiOnly) {
 const words = v => v ? { html: v.split(/,\s*/).map(w => wordChip(w)).filter(Boolean).join('<span class="sep">, </span>') } : '';
 // Constructions read as a formula: Thai first (linked), roman after it in brackets: √ผุสฺ + ต (√phus 1 + ta)
 // In a construction with a root, the other pieces are affixes (ta, ana…), so they are shown but not linked.
-const formula = (line, hasRoot, anyRoot, names) => { let plus = false; return line.split(/(\s*[+>]\s*)/).map(t => /^\s*[+>]\s*$/.test(t) ? (plus = t.includes('+'), `<span class="sep"> ${esc(t.trim())} </span>`)
+// sub(piece, the sign before it, last?) may give, for the สนามหลวง line, the books' name of a piece in place of DPD's letters
+const formula = (line, hasRoot, anyRoot, sub) => { const ts = line.split(/(\s*[+>]\s*)/); return ts.map((t, k) => { const r = sub && t.trim() && !/^\s*[+>]\s*$/.test(t) && !/^\s*√/.test(t) ? sub(t.trim(), (ts[k - 1] || '').trim(), k === ts.length - 1) : null; return r != null ? `<span class="sfx">${esc(r)}</span>` : /^\s*[+>]\s*$/.test(t) ? `<span class="sep"> ${esc(t.trim())} </span>`
   : !t.trim() ? '' : /^\s*√/.test(t) ? rootChip(t, true)
   : /^\s*\S+\s*\([\w, ]+\)\s*$/.test(t) ? t.trim().replace(/^(\S+)\s*\(([\w, ]+)\)$/, (_, w, n) => wordChip(w, hasRoot || (anyRoot && w.length <= 3), true) + ` (${esc(n.split(/,\s*/).map(x => GRAM[x] || x).join(', '))})`)
-  : names && plus && names.has(t.trim()) ? wordChip(t, true, true) + ` <span class="sfx">(${esc(names.get(t.trim()))})</span>`
-  : wordChip(t, hasRoot || (anyRoot && t.trim().length <= 3) || /^(vant|mant|tar|ant)$/.test(t.trim()), true)).join('') };
+  : wordChip(t, hasRoot || (anyRoot && t.trim().length <= 3) || /^(vant|mant|tar|ant)$/.test(t.trim()), true); }).join(''); };
 // ขิปติ = ขิป + ติ: in an ākhyāta verb the pieces are its stem and ending, not words of their own (ขิป would be "a cloak",
 // ติ "three"), so each opens this verb in the ตารางแจก page; a root (√) still opens the root
 const VERB_POS = new Set(['pr', 'aor', 'fut', 'opt', 'imp', 'imperf', 'cond', 'perf']);
 const verbParts = (v, i, pos) => v ? { html: v.split('\n').filter(l => l.trim()).map((l, k) =>
-  `<span class="fx">${formula(l, true, true).replace(/<span class="wn">([^<]*)<\/span>/g, (m, t) => `<button type="button" class="wl" data-ifo="${i}" title="ดูตารางแจก">${t}</button>`)}${k === 0 && pos && vibNote(l, pos) ? ` <span class="sfx">(${esc(vibFull(vibNote(l, pos).slice(2, -1)))})</span>` : ''}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
+  slTwo(l, formula(l, true, true, k === 0 && pos ? verbSub(l, pos) : null).replace(/<span class="wn">([^<]*)<\/span>/g, (m, t) => `<button type="button" class="wl" data-ifo="${i}" title="ดูตารางแจก">${t}</button>`))).join('<br>') +
   MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-ifo]'); if (!b || !dpd) return;
@@ -1913,7 +1913,7 @@ document.addEventListener('click', e => {
   ifQ = P.romanToThai(r); ifAll = false; ifPick = Math.max(0, ifHits(r).findIndex(x => x.i === i || x.all.includes(i)));
   inflOpen(); window.scrollTo({ top: 0 });
 });
-const MARKS = [[/\*/, '* = วุฑฒิ: สระต้นศัพท์ยาวขึ้นหรือแปลงเป็น เอ/โอ เช่น มนุ > มานุ, √กรฺ > การฺ (เทียบปัจจัยที่มี ณ อนุพันธ์)'],
+const MARKS = [[/\*/, '* = พฤทธิ์ต้นธาตุ (ปัจจัยที่มี ณ อนุพันธ์)'],
   [/\((?!(?:caus|pass|irreg|iirreg|deno|desid|intens|fut|perf)(?:,\s*\w+)*\))[^)]*\)/, '( ) = อักษรที่ถูกลบ'], [/\[[^\]]*\]/, '[ ] = อักษรที่เพิ่มเข้ามา (อาคม)']];
 /* the suffix of a word made from a root (กิตก์), named as the Thai school books name it (สนามหลวง): ป + √ธา > (ท)หฺ + อิต
    (ต ปัจจัย, อิ อาคม). The last piece of DPD's construction, before any ">"; a * is DPD's mark for a lengthened or strengthened
@@ -1976,26 +1976,38 @@ function vibCell(i, form, con) {   // { how, note } or null
   if (pieces.length > 1) return null;
   return { how: akhTh(ps.slice(0, -1).join('+') + '+ ' + pieces[0]), note: names.length > 1 ? ` (เป็นได้ ${String(names.length).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ ต้องดูประโยค: ${names.join(' / ')})` : ` (${names[0]})` };
 }
-const sfxParts = (con, pos) => { const p = parts(con), t = sfxTh(con, pos); return p && t ? { html: p.html.replace('</span> <span class="rom">', `</span> <span class="sfx">(${esc(t)})</span> <span class="rom">`) } : p; };   // next to the Thai, before the Roman
-/* the วิกรณปัจจัย and วาจก suffixes of DPD's root base (ฐานธาตุ), named as the Thai school books name them, after DPD's own
-   letters (the teacher: both, √กรฺ + *เอ (เณ ปัจจัย) > กาเร; the * tells a student the เอ is a เณ, its ณ gone). Only a piece
-   put on with "+" (√วจฺ > วุจฺ + ย), not what it makes (> กาเร); checked against มูลกัจจายน์ where it has the word; one not sure of gets no name */
-const BASE_TH = new Map([['a', 'อ ปัจจัย'], ['*e', 'เณ ปัจจัย'], ['e', 'เณ ปัจจัย'], ['*aya', 'ณย ปัจจัย'], ['aya', 'ณย ปัจจัย'],
-  ['ya', 'ย ปัจจัย'], ['iya', 'ย ปัจจัย, อิ อาคม'], ['īya', 'ย ปัจจัย, อี อาคม'], ['āpe', 'ณาเป ปัจจัย'], ['*āpe', 'ณาเป ปัจจัย'],
-  ['āpaya', 'ณาปย ปัจจัย'], ['*āpaya', 'ณาปย ปัจจัย'], ['ṃa', 'อ ปัจจัย, นิคคหิต อาคม'], ['nā', 'นา ปัจจัย'], ['ṇā', 'ณา ปัจจัย'],
-  ['uṇā', 'อุณา ปัจจัย'], ['ṇhā', 'ณฺหา ปัจจัย'], ['o', 'โอ ปัจจัย'], ['āya', 'อาย ปัจจัย']]);
-const parts = (v, names) => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
-  `<span class="fx">${formula(l, l.includes('√'), v.includes('√'), names)}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
+/* each of the word card's rows a pair (the teacher): DPD's line as DPD has it, in Roman, and under it the สนามหลวง line, in
+   Thai, the pieces the books name otherwise given their name: √dhar + *e > dhāre / √ธรฺ + เณ > ธาเร. A piece with no checked
+   name keeps DPD's letters in Thai (*เอ), rather than a guessed name */
+const slTwo = (rom, thaiHtml) => `<span class="dl">DPD</span> <span class="rom">${esc(rom.trim())}</span><br><span class="dl dl-sl">สนามหลวง</span> <span class="fx sl">${thaiHtml}</span>`;
+/* the วิกรณปัจจัย and วาจก suffixes of DPD's root base, as the books write them: √kar + *e -> √กรฺ + เณ; + iya (pass) -> อิย (ย ปัจจัย, อิ อาคม);
+   + ṃa -> ํอ (อ ปัจจัย, นิคคหิต อาคม): a piece that holds an อาคม keeps DPD's letters, its names after it (the teacher); a piece put on with "+" only; checked against มูลกัจจายน์ */
+const BASE_SL = new Map([['a', 'อ'], ['*e', 'เณ'], ['e', 'เณ'], ['*aya', 'ณย'], ['aya', 'ณย'], ['ya', 'ย'], ['iya', 'อิย (ย ปัจจัย, อิ อาคม)'], ['īya', 'อีย (ย ปัจจัย, อี อาคม)'],
+  ['āpe', 'ณาเป'], ['*āpe', 'ณาเป'], ['āpaya', 'ณาปย'], ['*āpaya', 'ณาปย'], ['ṃa', 'ํอ (อ ปัจจัย, นิคคหิต อาคม)'], ['nā', 'นา'], ['ṇā', 'ณา'], ['uṇā', 'อุณา'],
+  ['ṇhā', 'ณฺหา'], ['o', 'โอ'], ['āya', 'อาย']]);
+const baseSub = (t, sep) => sep === '+' && BASE_SL.has(t) ? BASE_SL.get(t) : null;
+// a กิตก์'s suffix by the books' name (SFX_TH, checked by the teacher): ita -> ต (อิ อาคม), ana -> ยุ (แปลง ยุ เป็น อน), *a -> ณ
+const sfxSub = (l, pos) => !l.includes('√') || VERB_POS.has(pos) ? null : (t, sep, last) => {
+  const n = last && sep === '+' && SFX_TH.get(t); if (!n) return null;
+  if (n.includes('อาคม')) return `${P.romanToThai(t)} (${n})`;   // อิต (ต ปัจจัย, อิ อาคม): DPD's letters kept, the อาคม in them named
+  const [head, ...rest] = n.split(', '); return head.replace(/ ปัจจัย$/, '') + (rest.length ? ` (${rest.join(', ')})` : '');
+};
+// an ākhyāta's ending by its วิภัตติ: ti -> ติ (ติ วิภัตติ วัตตมานา); √kar + i -> อี (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)
+const verbSub = (l, pos) => { const n = vibNote(l, pos).slice(2, -1); return n ? (t, sep, last) => last ? `${n.includes('อาคม') ? P.romanToThai(t) : n.split(' ')[0]} (${vibFull(n)})` : null : null; };   // อิํสุ (อุํ วิภัตติ อัชชัตตนี, อิ อาคม, …)
+const parts = (v, sub, two) => v ? { html: v.split('\n').filter(l => l.trim()).map((l, k) => two
+  ? slTwo(l, formula(l, l.includes('√'), v.includes('√'), sub && sub(l, k)))
+  : `<span class="fx">${formula(l, l.includes('√'), v.includes('√'))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
   MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
+const sfxParts = (con, pos) => parts(con, (l, k) => k === 0 ? sfxSub(l, pos) : null, true);
 
 /* ---------- more from DPD: kita/taddhita and suffix, sound changes, variants, commentary, frequency, word families ---------- */
 const DERIV = { kita: 'กิตก์', taddhita: 'ตัทธิต', kicca: 'กิตก์ (กิจจปัจจัย)' };
 const thLetters = v => v.replace(/[a-zāīūṃṅñṭḍṇḷ]+/gi, m => P.romanToThai(m.toLowerCase()));
 function derivRow(d, sf) {
   if (!d && !sf) return '';
-  let sl = (d === 'kita' || d === 'kicca') && SFX_TH.get(sf);   // ลง อิต ปัจจัย (ต ปัจจัย, อิ อาคม); ลง ตพฺพ ปัจจัย, no name again
+  let sl = (d === 'kita' || d === 'kicca') && SFX_TH.get(sf);   
   if (sl === `${thLetters(sf)} ปัจจัย`) sl = '';
-  const th = [DERIV[d] || d, sf ? `ลง ${thLetters(sf)} ปัจจัย${sl ? ` (${sl})` : ''}` : ''].filter(Boolean).join(' · ');
+  const th = [DERIV[d] || d, sf ? (sl ? `ลง ${sl}` : `ลง ${thLetters(sf)} ปัจจัย`) : ''].filter(Boolean).join(' · ');   // ลง ต ปัจจัย, อิ อาคม (kita · ita)
   return { html: `<span class="fx">${esc(th)}</span> <span class="rom">(${esc([d, sf].filter(Boolean).join(' · '))})</span>` };
 }
 // "rm > mm": the sound change that gave the word its form, Thai first
@@ -2123,8 +2135,9 @@ function entry(h, bkSeen) {
     ['สกัมม/อกัมม', KAMMA[kammaOf(h.i)] || ''],
     ['รูปที่ค้น', an.length && !vn ? { html: `<span class="fx">${esc(P.romanToThai(h.form))}</span> <span class="rom">(${esc(h.form)})</span> = ${an.slice(0, 4).map(esc).join(' <span class="sep">/</span> ')}` } : ''],
     ['ความหมายตามศัพท์', g('meaning_lit')],
-    ['ธาตุ', rk ? { html: rootLine(rk, root, P.wordPrefixes(g('construction'))) +
-      (g('root_base') ? `<br><span class="how">ฐานธาตุ</span> ${parts(g('root_base'), BASE_TH).html}` : '') } : ''],
+    ['ธาตุ', rk ? { html: slTwo(`${rk}${root ? ' · ' + root[0] : ''}`, rootLine(rk, root, P.wordPrefixes(g('construction')))) } : ''],
+    ['หมวด/ปัจจัย', root ? { html: slTwo(`${GROUP_ROM[root[1]] || ''}${root[2] ? ' · ' + root[2] : ''}`, `${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` · ปัจจัย ${esc(groupSfx(root[2]))}` : ''}`) } : ''],
+    ['ฐานธาตุ', parts(g('root_base'), () => baseSub, true)],   // rows of their own, under ธาตุ (the teacher)
     ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i, pos) : sfxParts(g('construction'), pos)], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
     ['มาจาก', words(g('derived_from'))], ['ใช้กับ', gram(g('plus_case'), true)], ['สันสกฤต', g('sanskrit')],
     ['รูปเสียงอื่น', words(g('var_phonetic'))], ['ฉบับอื่นเป็น', words(g('var_text'))],
@@ -3496,7 +3509,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.69.0';
+$('#ver').textContent = 'เวอร์ชัน 1.70.0';
 }
 </script>
 </body>
