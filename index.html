@@ -307,9 +307,18 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 .bm-bk{margin:28px 0 8px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.bm-bk h3{margin:0 0 4px;font-size:16px;color:var(--robe)}.bm-bk p{margin:0 0 10px;font-size:15px;color:var(--mute)}
 .bm-bkb{display:flex;flex-wrap:wrap;gap:8px}.bm-bkb .btn{flex:1 1 160px}
 /* โหมดสอน (teachStart): only the page, enlarged; a small bar at the bottom right */
-.bk-teach{min-height:44px;margin-left:6px;font-size:15px}
+.bk-teach,.bk-words{min-height:44px;margin-left:6px;font-size:15px}
 body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
-body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-link,.bk-teach,#bkFit,#bkRep,#bkRepBox){display:none!important}
+body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-link,.bk-teach,.bk-words,.bk-wds,#bkFit,#bkRep,#bkRepBox){display:none!important}
+.bk-wds{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}.bk-wds>summary{min-height:48px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700;color:var(--robe);cursor:pointer}
+.bk-wds[open]>summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.bkw-tabs{display:flex;gap:4px;flex-wrap:wrap;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--robe) 10%,var(--card));margin-bottom:4px;position:sticky;top:max(6px,env(safe-area-inset-top));z-index:3;box-shadow:0 2px 8px color-mix(in srgb,var(--ink) 10%,transparent)}   /* stays in view down a long group */
+.bkw-tabs button{flex:1 1 auto;font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
+.bkw-tabs button small{color:var(--mute);font-size:12.5px}.bkw-tabs button[aria-selected=true]{background:var(--robe);color:var(--bg);font-weight:700}.bkw-tabs button[aria-selected=true] small{color:inherit;opacity:.85}
+.bkw-g h3{font:700 16px/1.4 "Sarabun","Noto Sans Thai",sans-serif;color:var(--saff);margin:14px 0 4px;padding-left:10px;border-left:4px solid var(--saff)}.bkw-g h3 small{font-weight:400;color:var(--mute);font-size:13px}
+.bkw{list-style:none;margin:0;padding:0}.bkw li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:6px 0;border-bottom:1px dashed var(--line)}.bkw li:last-child{border-bottom:0}
+.bkw-w{font:700 18px/1.4 "Noto Serif Thai",serif;color:var(--robe);background:none;border:0;padding:4px 2px;min-height:36px;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--robe) 30%,transparent);text-underline-offset:4px}
+.bkw-w.bkw-o{font-size:16px;font-weight:600}.bkw-h{font-size:15.5px}.bkw-m{flex-basis:100%;font-size:14.5px;color:var(--mute);padding-left:2px}
 body.teach .bk-vin{font-size:14px;line-height:1.8;margin:2px 0 10px;opacity:.6;transition:opacity .2s}body.teach .bk-vin:hover,body.teach .bk-vin:focus-within{opacity:1}
 @media(prefers-reduced-motion:reduce){body.teach .bk-vin{transition:none}}
 body.teach .bk-head{margin:4px 0}body.teach #bkTitle{font-size:17px;color:var(--mute)}
@@ -357,6 +366,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .rdtext .tk.star{text-decoration:underline dotted var(--saff) 2px;text-underline-offset:4px}
 .rv .bmg{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
+.bk-b.sp-go{font:inherit;font-size:13px;min-height:32px;padding:2px 10px;background:color-mix(in srgb,var(--saff) 10%,var(--card));border-color:color-mix(in srgb,var(--saff) 55%,transparent);color:var(--saff);cursor:pointer}.bk-b.sp-go:hover{background:color-mix(in srgb,var(--saff) 18%,var(--card))}
 details.spl,details.scx{margin:8px 0 2px;border-top:1px dashed var(--line);padding-top:6px}
 details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--saff);font-size:14.5px}
 .spcs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
@@ -2174,6 +2184,78 @@ function dpdSandhiHtml(i) {
   const seps = parts.slice(1).map(() => '-');
   return `<div class="sdh"><div class="dcc"><span class="sdh-t">แยกสนธิ</span>${splitChips(parts, seps)}</div><ul class="gl">${splitGloss(parts, seps)}</ul></div>`;
 }
+/* ---------- ศัพท์ในหน้านี้: the words of a book page grouped by kind (สนธิ สมาส ตัทธิต กิตก์ อาขยาต), as DPD classes them;
+   a word DPD has not got goes by our split (a + between pieces: สมาส; - only: สนธิ), tagged as the split is (ไม่แน่ใจ, ตรวจแล้ว) ---------- */
+const BKW_KINDS = [['sandhi', 'สนธิ'], ['samasa', 'สมาส'], ['taddhita', 'ตัทธิต'], ['kita', 'กิตก์'], ['akhyata', 'อาขยาต']];
+const BKW_AKH = new Set(['pr', 'aor', 'opt', 'imp', 'fut', 'perf', 'cond']);
+const BKW_CT = [['kammadhāraya', 'กัมมธารยะ'], ['dutiyā tappurisa', 'ทุติยาตัปปุริสะ'], ['tatiyā tappurisa', 'ตติยาตัปปุริสะ'], ['catutthī tappurisa', 'จตุตถีตัปปุริสะ'], ['pañcamī tappurisa', 'ปัญจมีตัปปุริสะ'], ['chaṭṭhī tappurisa', 'ฉัฏฐีตัปปุริสะ'], ['sattamī tappurisa', 'สัตตมีตัปปุริสะ'], ['tappurisa', 'ตัปปุริสะ'], ['dvanda', 'ทวันทวะ'], ['digu', 'ทิคุ'], ['bahubbīhi', 'พหุพพีหิ'], ['abyayībhāva', 'อัพยยีภาวะ']];
+const bkwCt = ct => BKW_CT.reduce((t, [a, b]) => t.split(a).join(b), ct);
+const bkwTh = t => String(t).replace(/\*/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => P.romanToThai(w));   // a construction in Thai letters, √ kept
+// a Thai entry cut to a gloss: the grammar code in front ("ก. (ตฺวํ อ. ท่าน) ", "นิ. ") dropped, then about 40 letters to a space
+function bkwShort(t) {
+  t = String(t || '').replace(/\s*\(หน้า[^)]*\)/g, '').replace(/\s+/g, ' ').replace(/\s*\([^)]*$/, '');
+  for (let k = 0; k < 4; k++) t = t.replace(/^\s*\([^)]*\)\s*/, '').replace(/^\s*([\u0E01-\u0E4E]{1,5}\.[,\s]*)+/, '');   // "ปุ., นปุ. " "(อัพ. นิบาต) " "(เช่น สตฺถา อ. พระศาสดา ...) "
+  t = t.replace(/\s(แจก ?เหมือน|มาจาก|ศัพท์เดิม|เช่น|เป็นนิบาต|\+|[\u0E01-\u0E4E]+ (ธาตุ|บทหน้า|อาคม|ปัจจัย|ศัพท์)|[\u0E01-\u0E4E]{1,3}\.(\s|$))[\s\S]*$/, '').replace(/[,;.\s]+$/, '').trim();   // the grammar after the meaning
+  t = t.replace(/\s*\([^)]*$/, '');   // a bracket the cut left open
+  if (t.length <= 44) return t;
+  const cut = t.lastIndexOf(' ', 40); return t.slice(0, cut > 20 ? cut : 40).replace(/[,;\s]+$/, '') + '…';
+}
+function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word of the page, or null for a plain word
+  const info = rdInfo(form), eff = info.typo ? info.typo.to : form;
+  const mean = () => thaiParts(info, eff).map(p => bkwShort(thaiFirst(p)) || (p.hits[0] ? String(dpd.get(p.hits[0].i, 'meaning')).split(';')[0] : '')).filter(Boolean).join(' + ');
+  if (info.hits.length) {
+    const h = pickedHits(info)[0], i = h.i, key = h.how === 'sandhi' ? 'f:' + eff : 'i:' + i, pos = dpd.get(i, 'pos'), ct = dpd.get(i, 'compound_type'), dv = dpd.get(i, 'derivative'), con = String(dpd.get(i, 'construction') || '').split('\n');
+    const r = (() => {
+    if (h.how === 'sandhi' && h.part) return { kind: 'sandhi', how: `${P.romanToThai(h.form)} + ${P.romanToThai(h.part)}`, mean: mean() };
+    if (pos === 'sandhi') { const ps = dpdSandhiParts(i); return ps ? { kind: 'sandhi', how: ps.map(x => P.romanToThai(x)).join(' + '), mean: mean() } : null; }
+    if (ct) return { kind: 'samasa', how: bkwTh(dpd.get(i, 'compound_construction') || con[0]), sub: bkwCt(ct), mean: mean() };
+    if (dv === 'taddhita') return { kind: 'taddhita', how: bkwTh(con[con.length - 1]), mean: mean() };
+    if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
+    if (BKW_AKH.has(pos)) return { kind: 'akhyata', how: bkwTh(con[0]), mean: mean() };
+    return null;
+    })();
+    return r && { ...r, key };
+  }
+  if (!info.split) return null;
+  const sp = info.split, seps = sepsOf(sp.parts, sp.seps);
+  return { key: 'f:' + eff, kind: seps.includes('+') ? 'samasa' : 'sandhi', how: sp.parts.map((x, k) => P.romanToThai(x) + (k < seps.length ? (seps[k] === '+' ? ' + ' : ' - ') : '')).join(''), tag: splitTag(sp.src), ok: sp.src !== 'auto', mean: mean() };
+}
+function bkwGroups() {             // kind -> [{ n, th, more, ...bkwOf }]: a row for each headword, its other forms on the page in more
+  const g = new Map(BKW_KINDS.map(([k]) => [k, []])), seen = new Set(), rows = new Map();
+  document.querySelectorAll('#bkText .tk[data-tk]').forEach(b => {
+    const n = +b.dataset.tk, f = rdToks[n]; if (f === undefined) return;
+    const fk = f.toLowerCase(); if (seen.has(fk)) return; seen.add(fk);
+    const w = bkwOf(f); if (!w) return;
+    const th = b.textContent.trim(), row = rows.get(w.key);
+    if (row) { row.more.push({ n, th }); return; }
+    const it = { n, th, more: [], ...w }; rows.set(w.key, it); g.get(w.kind).push(it);
+  });
+  return g;
+}
+function bkwHtml() {
+  const g = bkwGroups(), total = [...g.values()].reduce((a, v) => a + v.length, 0);
+  if (!total) return '<p class="empty">ไม่พบคำสนธิ สมาส ตัทธิต กิตก์ หรืออาขยาตในหน้านี้</p>';
+  // one group at a time, picked on a row of tabs (the group last picked is kept): no long scroll from one group to the next
+  const has = BKW_KINDS.filter(([k]) => g.get(k).length), cur = has.some(([k]) => k === bkwTab) ? bkwTab : has[0][0];
+  const nav = `<div class="bkw-tabs" role="tablist" aria-label="กลุ่มศัพท์">${has.map(([k, t]) => `<button type="button" role="tab" id="bkwt-${k}" aria-controls="bkw-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}" data-bkwt="${k}">${t} <small>${g.get(k).length}</small></button>`).join('')}</div>`;
+  return nav + has.map(([k, t]) => `<section class="bkw-g" id="bkw-${k}" role="tabpanel" aria-labelledby="bkwt-${k}"${k === cur ? '' : ' hidden'}><ul class="bkw">${g.get(k).map(w =>
+    `<li><button type="button" class="bkw-w" data-wtk="${w.n}">${esc(w.th)}</button>${w.more.map(m => `<button type="button" class="bkw-w bkw-o" data-wtk="${m.n}">${esc(m.th)}</button>`).join('')}<span class="bkw-h">${esc(w.how)}</span>${w.sub ? `<span class="pos">${esc(w.sub)}</span>` : ''}${w.tag ? (w.ok ? `<span class="bk-b ok">${esc(w.tag)}</span>` : `<button type="button" class="bk-b sp-go" data-spgo="${w.n}" title="ระบบแยกให้เอง ยังไม่มีผู้รู้ตรวจ กดเพื่อแยกเอง">ไม่แน่ใจ · แยกเอง ›</button>`) : ''}${w.mean ? `<span class="bkw-m">${esc(w.mean)}</span>` : ''}</li>`).join('')}</ul></section>`).join('') +
+    '<p class="how">จัดกลุ่มตาม DPD ซึ่งบางคำต่างจากตำราไทย (เช่น DPD จัด ภิกฺขุ เป็นกิตก์ กถํ เป็นตัทธิต) · คำที่ DPD ไม่มีแยกด้วยระบบของเรา ป้าย “ไม่แน่ใจ” คือยังไม่มีผู้รู้ตรวจ กดป้ายเพื่อแยกเองได้</p>';
+}
+let bkwOpen = store.get('pali-bkw-open', false), bkwTab = store.get('pali-bkw-tab', 'sandhi');   // kept open from page to page, as a student reads on
+function bkwPick(k, focus) {
+  bkwTab = k; store.set('pali-bkw-tab', k);
+  document.querySelectorAll('[data-bkwt]').forEach(b => { const on = b.dataset.bkwt === k; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); });
+  document.querySelectorAll('.bkw-g').forEach(x => { x.hidden = x.id !== 'bkw-' + k; });
+  const b = $('#bkWordsB'); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ block: 'start' });   // picked far down a long group: the new group from its top
+}
+document.addEventListener('keydown', e => {   // ← → between the tabs, as a tab row is used
+  const b = e.target.closest && e.target.closest('[data-bkwt]'); if (!b || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+  const all = [...document.querySelectorAll('[data-bkwt]')], i = all.indexOf(b);
+  const j = e.key === 'Home' ? 0 : e.key === 'End' ? all.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length;
+  e.preventDefault(); e.stopPropagation(); bkwPick(all[j].dataset.bkwt, true);
+}, true);
+function bkwFill() { const d = $('#bkWords'); if (d && d.open) $('#bkWordsB').innerHTML = bkwHtml(); }
 function deconHtml(roman) {
   if (!decon || roman.length < 4 || /[^a-zāīūṃṅñṭḍṇḷ'’]/i.test(roman)) return '';
   const sp = decon.split(roman); if (!sp.length) return '';
@@ -2280,6 +2362,17 @@ function rdGlossText() {
   return out.join('\n');
 }
 // the editor under every word in the sheet: pick one of the splitter's candidates, or type a split
+/* a split no one has checked (ไม่แน่ใจ): a button that opens แก้การแยกคำ, where the student can split the word their own way */
+const SP_UNSURE = '<button type="button" class="bk-b sp-go" data-spgo title="ระบบแยกให้เอง ยังไม่มีผู้รู้ตรวจ กดเพื่อแยกเอง">ไม่แน่ใจ · แยกเอง ›</button>';
+function spGo() {
+  const d = $('#wsBody details.spl'); if (!d) return;
+  d.open = true; d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-spgo]'); if (!g) return;
+  e.stopPropagation(); if (g.dataset.spgo) wsShow(+g.dataset.spgo); spGo();   // from ศัพท์ในหน้านี้: the word's card first
+}, true);
 function splitEditor(form, info) {
   const J = PaliSplits.join, thaiJoin = (parts, seps) => J(parts.map(p => P.romanToThai(p)), sepsOf(parts, seps));
   const cur = info.split ? info.split.parts.join() : '', cands = decon ? decon.split(form).slice(0, 4) : [];
@@ -2429,7 +2522,7 @@ function wsShow(n) {
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : '')) + ptsSection(shown.map(h => h.i));
   } else if (info.split) {
-    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}<span class="bk-b${info.split.src === 'auto' ? '' : ' ok'}">${splitTag(info.split.src)}</span></div>
+    html = `<p class="how">${info.split.src === 'mine' || info.split.src === 'teacher' ? `“${esc(eff)}” แยกเป็น` : `ไม่พบ “${esc(eff)}” ตรงตัวใน DPD แยกเป็น`}</p><div class="dcc">${splitChips(info.split.parts, info.split.seps)}${info.split.src === 'auto' ? SP_UNSURE : `<span class="bk-b ok">${splitTag(info.split.src)}</span>`}</div>
       ${thaiSection(info, eff)}${dpdSection(`<ul class="gl">${splitGloss(info.split.parts, info.split.seps)}</ul>`)}${ptsSection(info.split.parts.map(p => (dpd.lookup(p).hits[0] || {}).i).filter(i => i !== undefined))}`;
   } else {
     html = `${thaiSection(info, eff)}${dpdSection(`<div class="wc"><div class="hw"><span class="tt big">${esc(P.romanToThai(eff))}</span><span class="ro">${esc(eff)}</span></div>
@@ -2478,7 +2571,11 @@ window.addEventListener('scroll', () => { if (!$('#tkMenu').hidden) tkMenuClose(
 function wsHide() { const s = $('#wsheet'); if (s) s.hidden = true; document.querySelectorAll('.tk.sel').forEach(b => b.classList.remove('sel')); }
 $('#wsClose').onclick = wsHide;
 $('#openRead').onclick = () => { if (!dpd) return toast('รอโหลดข้อมูลสักครู่'); foldLeaf(); retClear(); $('#q').value = ''; lastQ = ''; readerOpen(); window.scrollTo({ top: 0 }); };
+document.addEventListener('toggle', e => { if (e.target.id !== 'bkWords') return; bkwOpen = e.target.open; store.set('pali-bkw-open', bkwOpen); bkwFill(); }, true);
 $('#out').addEventListener('click', e => {
+  if (e.target.closest('#bkWordsGo')) { const d = $('#bkWords'); if (d) { d.open = true; d.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } return; }
+  const tb = e.target.closest('[data-bkwt]'); if (tb) { bkwPick(tb.dataset.bkwt); return; }
+  const w = e.target.closest('[data-wtk]'); if (w) { const n = +w.dataset.wtk; wsShow(n); const b = $(`#bkText .tk[data-tk="${n}"]`); if (b) b.scrollIntoView({ block: 'center' }); return; }
   const t = e.target.closest('.tk'); if (t) { if (view && view.k === 'book') tkMenuOpen(t); else wsShow(+t.dataset.tk); return; }
   if (e.target.id === 'rdGo') { readerRefresh(); return; }
   if (e.target.id === 'rdSample') { $('#rdIn').value = RD_SAMPLE; readerRefresh(); return; }
@@ -2662,6 +2759,7 @@ async function bookShow(id, n, jump, mark, back) { homeBarOff();   // back: goin
 }
 /* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
    and in the footnotes the references รู. กจฺ. โมค. page/sutta open that sutta in the CST book (book.sutta: sutta -> page) */
+const BK_WORDS = `<button type="button" class="btn bk-words" id="bkWordsGo" title="สนธิ สมาส ตัทธิต กิตก์ อาขยาต ในหน้านี้">ศัพท์ในหน้า</button>`;
 const BK_TEACH = `<button type="button" class="btn bk-teach" id="bkTeach" title="เต็มจอ ตัวใหญ่ พลิกหน้าด้วยลูกศร ← →">โหมดสอน</button>`;
 const BK_LINK = `<button type="button" class="ib bk-link" id="bkLink" aria-label="แชร์ลิงก์หน้านี้" title="แชร์ลิงก์หน้านี้">${ICON.share}</button>`;
 const bkNorm = s => s.replace(/[\s0-9๐-๙.,:;()\[\]•“”"'‘’\-–⁽⁾]/g, '');
@@ -2973,14 +3071,15 @@ function bookRender(book, n) {
       <input id="bkPage" type="text" inputmode="numeric" autocomplete="off" aria-label="ไปที่หน้า" value="${bkNum(n)}">
       <button type="button" class="btn" id="bkNext" aria-label="หน้าถัดไป" ${n >= last ? 'disabled' : ''}>›</button>
       ${book.toc && book.toc.length ? '<button type="button" class="btn" id="bkToc">สารบัญ</button>' : ''}<button type="button" class="btn" id="bkSearch" aria-label="ค้นในเล่มนี้"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/></svg></button></div>
-    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_TEACH}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
+    <div class="bk-head"><h2 id="bkTitle">${esc(book.short)} · ${book.perSutta ? 'สูตร' : 'หน้า'} ${bkNum(n)} / ${bkNum(last)}</h2>${BK_LINK}${BK_WORDS}${BK_TEACH}${bkFaith ? `<button type="button" id="bkFit">${bkFit ? 'ตัวใหญ่' : 'พอดีจอ'}</button>` : ''}</div>
     ${/^(sp|dhp|vism|yoj|ayoj|vmt)\d$|^abhi$/.test(book.id) ? '<div class="bk-vin" id="bkVin"></div>' : ''}
     <div class="rdtext" translate="no" id="bkText">${body}</div>
     ${pg.f.length ? `<div id="bkNotes"><b>เชิงอรรถ</b>${pg.f.map(l => `<div>${esc(l)}</div>`).join('')}</div>` : ''}
+    <details class="bk-wds" id="bkWords"${bkwOpen ? ' open' : ''}><summary>ศัพท์ในหน้านี้ <span class="how">สนธิ · สมาส · ตัทธิต · กิตก์ · อาขยาต</span></summary><div id="bkWordsB"></div></details>
     <div class="bk-foot"><button type="button" class="btn" data-bkstep="-1" ${n <= firstN ? 'disabled' : ''}>‹ หน้าก่อน</button><button type="button" class="btn pri" data-bkstep="1" ${n >= last ? 'disabled' : ''}>หน้าถัดไป ›</button></div>
     <label class="rdro"><input type="checkbox" id="bkFaith" ${bkFaith ? 'checked' : ''}> แสดงตามบรรทัดในหนังสือ <span class="how">(ไม่รวมย่อหน้า)</span></label>
     <p class="how">${acc.nOk + acc.nSplit + acc.nNo} คำ · <span class="lg ok">พบ ${acc.nOk}</span> · <span class="lg cp">แยกสนธิ/สมาสให้ ${acc.nSplit}</span> · <span class="lg no">ไม่พบ ${acc.nNo}</span></p>`;
-  bkMarkStars(); bkApplyFit();
+  bkMarkStars(); bkApplyFit(); bkwFill();
   if ($('#bkVin')) Promise.all([bkLinksLoad(), bkLoadIndex().catch(() => null), bkYojLoad()]).then(([L, , Y]) => {
     const el = $('#bkVin'); if (!el || !bkHere(book.id) || view.n !== n) return;
     const y = bkYojHtml(Y, book.id, n);
@@ -3228,7 +3327,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.60.0';
+$('#ver').textContent = 'เวอร์ชัน 1.61.0';
 }
 </script>
 </body>

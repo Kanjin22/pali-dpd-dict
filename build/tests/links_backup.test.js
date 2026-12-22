@@ -81,3 +81,23 @@ test('a DPD headword that is a sandhi shows its pieces on the word card', () => 
 test('one colour for each source, the same on every page: the word card, the search page and the settings', () => {
   for (const s of ['--s-th:light-dark(', '--s-dpd:light-dark(', '--s-pts:light-dark(', '<section class="sec secth s-th"><h4><span class="srcl">พจนานุกรมบาลี–ไทย</span>', '<section class="sec secdpd s-dpd"><h4><span class="srcl">DPD</span>', 'class="sec secpts s-pts"', '<h2 class="srch s-th"><span class="srcl">พจนานุกรมบาลี–ไทย</span>', '<h2 id="j-dpd" class="srch s-dpd"><span class="srcl">DPD</span>', 'data-jump="j-dpd" style="--c:var(--s-dpd)"', '<h3 id="setTitle" class="s-th">']) assert.ok(html.includes(s), s);
 });
+test('ศัพท์ในหน้านี้: a short Thai gloss from a dictionary entry', () => {
+  const src = html.match(/function bkwShort\(t\) \{[\s\S]*?\n\}/)[0], f = new Function(src + '; return bkwShort;')();
+  assert.equal(f('ปุ. พ่อค้า แจกเหมือน ปุริส เช่น ป. เอก.'), 'พ่อค้า');
+  assert.equal(f('ก. (ตฺวํ อ. ท่าน) ย่อมถาม ปุจฺฉ ธาตุ ใน ความถาม'), 'ย่อมถาม');
+  assert.equal(f('นิ. ว่า…ดังนี้'), 'ว่า…ดังนี้');
+  assert.equal(f('(อัพ. นิบาต) อะไรหนอ, อะไรหรือ.'), 'อะไรหนอ, อะไรหรือ');
+  assert.equal(f('คำพูด (หน้า ๙๐) · ถ้อยคำ (หน้า ๑๔๘)'), 'คำพูด · ถ้อยคำ');
+  assert.equal(f(''), '');
+  assert.ok(f('ก'.repeat(80)).endsWith('…'));
+});
+test('ศัพท์ในหน้านี้: the button, the panel kept open from page to page, hidden in teach mode', () => {
+  for (const s of ['id="bkWordsGo"', '<details class="bk-wds" id="bkWords"${bkwOpen ? \' open\' : \'\'}>', "store.get('pali-bkw-open', false)", "bkMarkStars(); bkApplyFit(); bkwFill();", ".bk-words,.bk-wds,#bkFit", "['sandhi', 'สนธิ'], ['samasa', 'สมาส'], ['taddhita', 'ตัทธิต'], ['kita', 'กิตก์'], ['akhyata', 'อาขยาต']"]) assert.ok(html.includes(s), s);
+});
+test('ศัพท์ในหน้านี้: one group at a time on tabs, the last one kept, ← → between them', () => {
+  for (const s of ['role="tablist" aria-label="กลุ่มศัพท์"', 'role="tabpanel"', "store.get('pali-bkw-tab', 'sandhi')", "function bkwPick(k, focus)", "['ArrowLeft', 'ArrowRight', 'Home', 'End']", '.bkw-tabs{display:flex']) assert.ok(html.includes(s), s);
+  assert.ok(/\.bkw-tabs\{[^}]*position:sticky/.test(html), 'the tabs stay in view');
+});
+test('ไม่แน่ใจ is a button to แก้การแยกคำ, on the word card and in ศัพท์ในหน้านี้', () => {
+  for (const s of ["${info.split.src === 'auto' ? SP_UNSURE :", 'data-spgo="${w.n}"', 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
+});
