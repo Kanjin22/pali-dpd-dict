@@ -69,3 +69,15 @@ test('โหมดสอน keeps the links to โยชนา and the other boo
   for (const s of ['body.teach .bk-vin{font-size:14px', 'data-teach="back" hidden>‹ กลับ</button>', "back: () => { const r = $('#bkRet'); if (r) { wsHide(); r.click(); } }", "view.list || view.toc || view.find) { teachStop(); return; } teachBar(); }).observe($('#out'), { childList: true });"]) assert.ok(html.includes(s), s);
   assert.ok(!/body\.teach :is\([^)]*\.bk-vin[,)]/.test(html), 'the link bar is not hidden');
 });
+test('a DPD headword that is a sandhi shows its pieces on the word card', () => {
+  const src = html.match(/function dpdSandhiParts\(i\) \{[\s\S]*?\n\}/)[0];
+  const row = { evamidaṃ: ['sandhi', 'evaṃ + idaṃ'], icceva: ['sandhi', 'iti > ity > icc + eva'], attānaṃyeva: ['sandhi', 'attānaṃ + [y] + eva'], empty: ['sandhi', ''], dhamma: ['masc', 'dham + ma'] };
+  const dpd = { get: (i, f) => f === 'pos' ? row[i][0] : row[i][1] };
+  const f = new Function('dpd', src + '; return dpdSandhiParts;')(dpd);
+  assert.deepEqual(f('evamidaṃ'), ['evaṃ', 'idaṃ']); assert.deepEqual(f('icceva'), ['iti', 'eva']); assert.deepEqual(f('attānaṃyeva'), ['attānaṃ', 'eva']);
+  assert.equal(f('empty'), null); assert.equal(f('dhamma'), null);
+  assert.ok(html.includes("${esc(dpd.get(h.i, 'meaning'))}</div>${dpdSandhiHtml(h.i)}"), 'on the card');
+});
+test('one colour for each source, the same on every page: the word card, the search page and the settings', () => {
+  for (const s of ['--s-th:light-dark(', '--s-dpd:light-dark(', '--s-pts:light-dark(', '<section class="sec secth s-th"><h4><span class="srcl">พจนานุกรมบาลี–ไทย</span>', '<section class="sec secdpd s-dpd"><h4><span class="srcl">DPD</span>', 'class="sec secpts s-pts"', '<h2 class="srch s-th"><span class="srcl">พจนานุกรมบาลี–ไทย</span>', '<h2 id="j-dpd" class="srch s-dpd"><span class="srcl">DPD</span>', 'data-jump="j-dpd" style="--c:var(--s-dpd)"', '<h3 id="setTitle" class="s-th">']) assert.ok(html.includes(s), s);
+});

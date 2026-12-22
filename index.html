@@ -33,7 +33,8 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#16110c);--ink:light-dark(#2b1a0c,#efe4d4);--mute:light-dark(#5e4935,#c2b09a);
  --leaf:light-dark(#ecd9a0,#3a2c17);--leaf2:light-dark(#d9bf73,#4b391d);--saff:light-dark(#9a4a06,#f0a04b);
- --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711)}
+ --robe:light-dark(#5a2d0c,#e7b07a);--line:light-dark(#eadfce,#2e251b);--card:light-dark(#fffaf1,#1e1711);
+ --s-th:light-dark(#9a4a06,#f0a04b);--s-dpd:light-dark(#5a2d0c,#e7b07a);--s-pts:light-dark(#3f5466,#a9bccd)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Sarabun","Noto Sans Thai","Noto Sans",system-ui,sans-serif;overflow-x:clip}
@@ -81,6 +82,10 @@ body.ready.hasq #status{display:none}.leaf.nokeys .keys{display:none}#conv:empty
 .bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--saff);transition:width .2s}
 h2{font:600 15px/1.3 "Sarabun","Noto Sans Thai",sans-serif;color:var(--mute);margin:26px 0 8px;display:flex;gap:8px;align-items:baseline}
 h2 small{font-weight:400}
+.srcl{font:700 15.5px/1.3 "Sarabun","Noto Sans Thai",sans-serif;color:var(--sc);white-space:nowrap}
+.s-th{--sc:var(--s-th)}.s-dpd{--sc:var(--s-dpd)}.s-pts{--sc:var(--s-pts)}
+/* a source heading: a band across in the source colour (a book tag inside is a small solid pill, so the two read apart) */
+:is(h2.srch,.sec h4,.sec details.pts>summary,#setTitle){display:flex;align-items:center;gap:8px;padding:6px 12px;border-left:4px solid var(--sc);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--sc) 12%,transparent)}
 .th{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
 .th{border-left:4px solid var(--c,var(--robe))}
 .thh{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -224,6 +229,7 @@ table.inf .f.hl{background:color-mix(in srgb,var(--saff) 24%,transparent);border
 .dcs{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--saff);border-radius:10px;padding:10px 14px;margin:0 0 10px}
 .dcs.alt{border-left-color:var(--line)}
 .dcc{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sdh{margin:8px 0 4px}.sdh .gl{margin-top:6px}.sdh-t{font-size:13px;font-weight:600;color:var(--mute)}
 .dcp{font:inherit;display:inline-flex;flex-direction:column;align-items:center;min-height:48px;padding:2px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .dcp .tt{font:500 18px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.dcp .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
 .pada{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;max-width:100%;padding:3px 5px;border:2px solid var(--leaf2);border-radius:12px;background:var(--card)}
@@ -358,7 +364,7 @@ details.spl>summary,details.scx>summary{cursor:pointer;min-height:40px;display:f
 .spc .tt{font:500 17px/1.3 "Noto Serif Thai",serif;color:var(--robe)}.spc .ro{font:italic 12.5px/1.2 "Noto Serif",serif;color:var(--mute)}
 .spc.on{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .mean.small,.gl .small{font-size:13px;color:var(--mute)}
-.sec{margin-top:8px}details.pts summary{font-size:14.5px;min-height:40px;display:flex;align-items:center}.ptse{font-size:15px;line-height:1.65;overflow-wrap:anywhere}.ptse p{margin:4px 0}.ptse hr{border:0;border-top:1px dashed var(--line);margin:10px 0}.sec h4{margin:0 0 4px;font:600 13px/1.4 inherit;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}.thw{margin:4px 0 8px}.threl{margin:2px 0 8px}.threl summary{font-size:14px;color:var(--saff);min-height:36px;display:flex;align-items:center;cursor:pointer}.joined{margin:2px 0 4px}.joined .tt{font:500 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.joined .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
+.sec{margin-top:8px}details.pts summary{font-size:14.5px;min-height:40px;display:flex;align-items:center}.ptse{font-size:15px;line-height:1.65;overflow-wrap:anywhere}.ptse p{margin:4px 0}.ptse hr{border:0;border-top:1px dashed var(--line);margin:10px 0}.sec h4,.sec details.pts>summary{margin:14px 0 8px;font:600 13px/1.4 inherit}.sec:first-child h4{margin-top:4px}.thw{margin:4px 0 8px}.threl{margin:2px 0 8px}.threl summary{font-size:14px;color:var(--saff);min-height:36px;display:flex;align-items:center;cursor:pointer}.joined{margin:2px 0 4px}.joined .tt{font:500 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.joined .ro{font:italic 13px/1.2 "Noto Serif",serif;color:var(--mute)}
 .joins .spc[aria-pressed=true]{border-color:var(--robe);background:color-mix(in srgb,var(--saff) 16%,var(--bg))}
 .alts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .dcs>.spc{margin-top:8px;min-height:44px;flex-direction:row}
@@ -418,7 +424,7 @@ details.spl .row,details.scx .row{margin:8px 0 4px}
 
 <div id="drawer" role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="sheet">
-    <h3 id="setTitle">พจนานุกรมบาลี–ไทย</h3>
+    <h3 id="setTitle" class="s-th"><span class="srcl">พจนานุกรมบาลี–ไทย</span></h3>
     <p>เลือกเล่มที่ต้องการให้แสดงผล</p>
     <div id="srcList"></div>
     <h3 style="margin-top:22px;font-size:17px">เพิ่มไฟล์ของคุณเอง</h3>
@@ -657,7 +663,7 @@ const bookSec = (id, name, n, body) => `<section class="rvb" style="--c:${SRC[id
 function tpSection(q, asBooks) {
   const books = [['tp', tpBook, asBooks ? tpRow('tp') : tpCard], ['sd', sdBook, asBooks ? tpRow('sd') : sdCard]].filter(([id]) => !off.has(id));
   if (!books.length) return '';
-  const head = `<h2>พจนานุกรมไทย-บาลี</h2>`;
+  const head = `<h2 class="srch s-th"><span class="srcl">พจนานุกรมไทย-บาลี</span></h2>`;
   if (books.some(([, bk]) => !bk)) return head + `<p class="empty">กำลังโหลดพจนานุกรมไทย-บาลี…</p>`;
   let cards = '', more = [], part = [];
   for (const [id, bk, card] of books) {
@@ -1267,13 +1273,13 @@ function thaiBlock(keys, dpdN) {
   }
   const order = Object.fromEntries(SOURCES.map((s, i) => [s.id, i]));
   items.sort((a, b) => order[a[0]] - order[b[0]]);
-  const head = `<h2>พจนานุกรมบาลี–ไทย <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
+  const head = `<h2 class="srch s-th"><span class="srcl">พจนานุกรมบาลี–ไทย</span> <small>${items.length ? items.length + ' รายการ' : ''}</small></h2>`;
   if (!items.length) return head + `<p class="empty">${loaded.size ? 'ไม่พบคำนี้ในพจนานุกรมไทย' : 'กำลังโหลดพจนานุกรมไทย…'}</p>`;
   // a bar of the books found (and DPD below them): a tap scrolls to that book's first card, so a long result needn't be scrolled through
   const shown = items.slice(0, 30), cnt = new Map();
   for (const [src] of shown) cnt.set(src, (cnt.get(src) || 0) + 1);
   const chips = [...cnt].map(([src, n]) => `<button type="button" data-jump="j-${src}" style="--c:${SRC[src].color}">${esc(SRC[src].short)} <small>${n}</small></button>`);
-  if (dpdN) chips.push(`<button type="button" data-jump="j-dpd" style="--c:var(--robe)">DPD <small>${dpdN}</small></button>`);
+  if (dpdN) chips.push(`<button type="button" data-jump="j-dpd" style="--c:var(--s-dpd)">DPD <small>${dpdN}</small></button>`);
   const bar = chips.length >= 3 ? `<nav class="jump" aria-label="ไปที่เล่ม">${chips.join('')}</nav>` : '';
   const first = new Set();
   return head + bar + shown.map(([src, w, m]) => {
@@ -2156,6 +2162,18 @@ function markWarn(parts, seps) {
   const guess = decon.marks(parts), th = p => P.romanToThai(p);
   return seps.map((m, k) => m === guess[k] ? '' : m === '+' ? `${th(parts[k])} มีวิภัตติแล้ว หรือเป็นนิบาต/อาขยาต น่าจะใช้ - (สนธิ)` : `${th(parts[k])} ยังเป็นศัพท์เดิม ไม่มีวิภัตติ น่าจะใช้ + (สมาส)`).filter(Boolean);
 }
+/* a DPD headword that is itself a sandhi (pos sandhi, e.g. evamidaṃ = evaṃ + idaṃ): its pieces, from the construction, shown
+   on the card at once; "iti > ity > icc" is the word iti, and an inserted letter ([y], [t]) is left out */
+function dpdSandhiParts(i) {
+  if (dpd.get(i, 'pos') !== 'sandhi') return null;
+  const parts = String(dpd.get(i, 'construction') || '').split('\n')[0].split(' + ').map(x => x.split(' > ')[0].trim()).filter(x => x && !/^\[.*\]$/.test(x));
+  return parts.length > 1 && parts.every(x => /^[a-zāīūṃṅñṭḍṇḷ]+$/.test(x)) ? parts : null;
+}
+function dpdSandhiHtml(i) {
+  const parts = dpdSandhiParts(i); if (!parts) return '';
+  const seps = parts.slice(1).map(() => '-');
+  return `<div class="sdh"><div class="dcc"><span class="sdh-t">แยกสนธิ</span>${splitChips(parts, seps)}</div><ul class="gl">${splitGloss(parts, seps)}</ul></div>`;
+}
 function deconHtml(roman) {
   if (!decon || roman.length < 4 || /[^a-zāīūṃṅñṭḍṇḷ'’]/i.test(roman)) return '';
   const sp = decon.split(roman); if (!sp.length) return '';
@@ -2313,8 +2331,8 @@ function thaiPartHtml(p) {
   const rest = hs.filter(k => !first.includes(k));
   return (own.length ? `<div class="thw">${head(p.form)}${list(own)}</div>` : '') + first.map(block).join('') + fold(rest, first.length ? 'คำตั้งอื่น' : 'คำตั้งที่เกี่ยวข้อง');
 }
-const thaiSection = (info, eff) => `<section class="sec secth"><h4>พจนานุกรมบาลี–ไทย</h4>${thaiParts(info, eff).map(thaiPartHtml).join('')}</section>`;
-const dpdSection = html => `<section class="sec secdpd"><h4>DPD</h4>${html}</section>`;
+const thaiSection = (info, eff) => `<section class="sec secth s-th"><h4><span class="srcl">พจนานุกรมบาลี–ไทย</span></h4>${thaiParts(info, eff).map(thaiPartHtml).join('')}</section>`;
+const dpdSection = html => `<section class="sec secdpd s-dpd"><h4><span class="srcl">DPD</span></h4>${html}</section>`;
 /* ---------- PTS Pāli–English Dictionary: loaded the first time it is opened; the service worker keeps it for offline use ---------- */
 let pts = null, ptsWait = null;
 const ptsLoad = () => ptsWait ||= fetch('data/pts.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
@@ -2325,7 +2343,7 @@ const ptsKeys = ids => [...new Set(ids)].map(i => {
   const con = (dpd.get(i, 'construction') || '').split('\n')[0], first = dpd.get(i, 'compound_type') && con.includes('+') && !con.includes('√') ? P.cleanLemma(con.split('+')[0].trim()) : '';
   return [lem, ...from.map(f => [f, 'from']), ...(first ? [[first, 'first']] : [])].map(x => typeof x === 'string' ? [x, ''] : x).map(([k, why]) => [k, why, lem]);
 });
-const ptsSection = ids => ids.length ? `<section class="sec secpts"><details class="pts" data-pts="${esc(JSON.stringify(ptsKeys(ids)))}"><summary>PTS Pāli–English Dictionary</summary><div class="ptsb"></div></details></section>` : '';
+const ptsSection = ids => ids.length ? `<section class="sec secpts s-pts"><details class="pts" data-pts="${esc(JSON.stringify(ptsKeys(ids)))}"><summary><span class="srcl">PTS</span><span class="how">Pāli–English Dictionary · กดเพื่อเปิด</span></summary><div class="ptsb"></div></details></section>` : '';
 const PTS_TAG = /<(\/?)(b|i|br|p|sup|sub|hr)>/g, PTS_ENT = { amp: '&', gt: '>', lt: '<', nbsp: ' ' };
 const ptsHtml = s => esc(s.replace(PTS_TAG, '\u0001$1$2\u0002')).replace(/\u0001(\/?)(b|i|br|p|sup|sub|hr)\u0002/g, '<$1$2>');    // only these tags, nothing else
 const ptsBody = lists => {
@@ -2406,7 +2424,7 @@ function wsShow(n) {
       const l = dpd.get(h.i, 'lemma_1'), c = P.cleanLemma(l), pos = dpd.get(h.i, 'pos'), an = h.how === 'inflect' ? analyse(h.i, eff) : h.how === 'sandhi' ? analyse(h.i, h.form) : [];
       return `<div class="wc">${note}<div class="hw"><span class="tt big">${esc(hitHead(h, eff))}</span><span class="ro">${esc(l)}</span>${pos ? `<span class="pos">${esc(POSSHORT(pos))}</span>` : ''}
         ${info.fix ? `<span class="how">สะกดอีกแบบของ ${esc(info.fix)}</span>` : eff !== c && !v ? `<span class="how">${h.how === 'sandhi' ? `${esc(P.romanToThai(h.form))} (${esc(h.form)})` : `${esc(P.romanToThai(eff))} (${esc(eff)})`}${an.length ? ' = ' + esc(an.slice(0, 3).join(' / ')) : h.how === 'sandhi' ? ' · ต่อสนธิกับนิบาต' : ''}</span>` : ''}</div>
-        ${v && verbMean(h)}<div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>
+        ${v && verbMean(h)}<div class="mean" lang="en">${esc(dpd.get(h.i, 'meaning'))}</div>${dpdSandhiHtml(h.i)}
         ${v && tableBox(h)}
         <button type="button" class="wl" data-s="${esc(c)}">ดูรายการเต็ม · ตารางแจก · ตัวอย่าง →</button></div>`;
     }).join('') + (hs.length > shown.length ? `<p class="how">ยังมีอีก ${hs.length - shown.length} รายการ</p>` : '')) + ptsSection(shown.map(h => h.i));
@@ -3139,7 +3157,7 @@ function search(force) {
   const keys = [r.roman, ...r.hits.map(h => P.cleanLemma(dpd.get(h.i, 'lemma_1')))];
   let html = style ? `<p class="empty">อ่าน “${esc(qc)}” ตามการสะกดแบบไทยเป็น <b>${esc(P.romanToThai(style))}</b> (${esc(style)}) · ไม่ใช่คำนี้? <button type="button" class="lnk" data-go="rev">ค้นเป็นคำไทย</button></p>` : '';
   html += thaiBlock([...new Set(keys)], r.hits.length);
-  html += `<h2 id="j-dpd">Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
+  html += `<h2 id="j-dpd" class="srch s-dpd"><span class="srcl">DPD</span> Digital Pāḷi Dictionary <small>${r.hits.length ? r.hits.length + ' รายการ' : ''}</small></h2>`;
   if (typo) html += `<p class="empty">“${esc(typo.from)}” เป็นคำพิมพ์ผิดในหนังสือ <span class="bk-b ok">${typoTag(typo.src)}</span> เป็น “${esc(r.roman)}” จึงแสดงผลของคำนี้แทน</p>`;
   if (alt) html += `<p class="empty">“${esc(alt)}” เป็นการสะกดอีกแบบหนึ่ง (ฉบับอื่น/คลาดเคลื่อน) ของ “${esc(r.roman)}” ตามรายการของ DPD</p>`;
   const dc = r.hits.length ? '' : deconHtml(r.roman), bkSeen = new Set();   // bkSeen: each lemma shows its book pages once (homonyms share the list)
@@ -3210,7 +3228,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.59.0';
+$('#ver').textContent = 'เวอร์ชัน 1.60.0';
 }
 </script>
 </body>
