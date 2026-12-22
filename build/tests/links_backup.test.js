@@ -1,0 +1,44 @@
+// Links to a book page or a word (#b=dhp3&p=45, #w=ธมฺมํ) and the backup file of what the app keeps on the phone
+const test = require('node:test'), assert = require('node:assert');
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
+const grab = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
+const linkParse = new Function(grab(/const linkParse = [\s\S]*?: null; };/) + '\nreturn linkParse;')();
+const linkHashOf = new Function(grab(/const linkHashOf = [\s\S]*?: '';/) + '\nreturn linkHashOf;')();
+const backupMerge = new Function(grab(/function backupMerge\(here, file\) \{[\s\S]*?\n  return out;\n\}/) + '\nreturn backupMerge;')();
+
+test('a link names a book page or a word', () => {
+  assert.deepEqual(linkParse('#b=dhp3&p=45'), { b: 'dhp3', p: 45 });
+  assert.deepEqual(linkParse('#b=tp-s0101m'), { b: 'tp-s0101m', p: 0 });
+  assert.deepEqual(linkParse('#w=' + encodeURIComponent('ธมฺมํ')), { w: 'ธมฺมํ' });
+  assert.deepEqual(linkParse('#w=dhamma'), { w: 'dhamma' });
+});
+test('a link that names nothing, or a book id that could not be one, opens nothing', () => {
+  for (const h of ['', '#', '#foo', '#w=', '#w=%20', '#b=../x', '#b=DHP3', null]) assert.equal(linkParse(h), null, String(h));
+});
+test('the address follows the screen: a book page, the word searched, or nothing', () => {
+  assert.equal(linkHashOf({ k: 'book', id: 'dhp3', n: 45 }, ''), '#b=dhp3&p=45');
+  assert.equal(linkHashOf({ k: 'book', id: 'dhp3', list: 1 }, ''), '');
+  assert.equal(linkHashOf({ k: 'book', id: 'dhp3', n: 1, toc: 1 }, ''), '');
+  assert.equal(linkHashOf({ k: 'book', id: 'dhp3', n: 1, find: 1 }, ''), '');
+  assert.equal(linkHashOf(null, 'ธมฺมํ'), '#w=' + encodeURIComponent('ธมฺมํ'));
+  assert.equal(linkHashOf(null, ''), '');
+  assert.equal(linkHashOf({ k: 'roots' }, 'ธมฺมํ'), '');
+  const h = linkHashOf(null, 'ธมฺมํ'); assert.deepEqual(linkParse(h), { w: 'ธมฺมํ' });   // what is written is read back
+});
+test('importing a backup joins the bookmarks and history, and takes the file for the rest', () => {
+  const here = { 'pali-bm': JSON.stringify([{ k: 'd:1' }, { k: 'd:2' }]), 'pali-hist': JSON.stringify(['a', 'b']), 'pali-book-pos': '{"id":"dhp1","n":3}', 'pali-fix': '[1]' };
+  const file = { 'pali-bm': JSON.stringify([{ k: 'd:2' }, { k: 'd:9' }]), 'pali-hist': JSON.stringify(['b', 'c']), 'pali-book-pos': '{"id":"dhp5","n":7}' };
+  const out = backupMerge(here, file);
+  assert.deepEqual(JSON.parse(out['pali-bm']).map(b => b.k), ['d:1', 'd:2', 'd:9']);
+  assert.deepEqual(JSON.parse(out['pali-hist']), ['a', 'b', 'c']);
+  assert.equal(out['pali-book-pos'], '{"id":"dhp5","n":7}');
+  assert.equal(out['pali-fix'], '[1]');   // a key the file does not have stays
+});
+test('a broken list in the file or on the phone does not stop the import', () => {
+  const out = backupMerge({ 'pali-bm': 'not json' }, { 'pali-bm': '{"x":1}' });
+  assert.deepEqual(JSON.parse(out['pali-bm']), []);
+});
+test('the page has the share button, the backup buttons, and LINE keeps the link', () => {
+  for (const s of ['id="bkLink"', 'id="bkupSave"', 'id="bkupLoad"', "'?openExternalBrowser=1' + location.hash", 'if (linkWait) linkOpen(location.hash)']) assert.ok(html.includes(s), s);
+});
