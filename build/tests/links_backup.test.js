@@ -65,3 +65,7 @@ test('โหมดสอน: the button on a book page, the keys that turn the p
 test('โหมดสอน on an iPad: the button shows on a tablet, a tap shades a word, a swipe turns the page', () => {
   for (const s of ["@media(max-width:700px),(pointer:coarse) and (max-height:500px){.bk-teach{display:none}}", "body.teach .tk.pt", 'el.webkitRequestFullscreen', "teachStep(dx < 0 ? 1 : -1)"]) assert.ok(html.includes(s), s);
 });
+test('โหมดสอน keeps the links to โยชนา and the other books, and a ‹ กลับ button to the page left', () => {
+  for (const s of ['body.teach .bk-vin{font-size:14px', 'data-teach="back" hidden>‹ กลับ</button>', "back: () => { const r = $('#bkRet'); if (r) { wsHide(); r.click(); } }", "view.list || view.toc || view.find) { teachStop(); return; } teachBar(); }).observe($('#out'), { childList: true });"]) assert.ok(html.includes(s), s);
+  assert.ok(!/body\.teach :is\([^)]*\.bk-vin[,)]/.test(html), 'the link bar is not hidden');
+});

@@ -303,9 +303,12 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 /* โหมดสอน (teachStart): only the page, enlarged; a small bar at the bottom right */
 .bk-teach{min-height:44px;margin-left:6px;font-size:15px}
 body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
-body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-vin,.bk-link,.bk-teach,#bkFit){display:none!important}
+body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-link,.bk-teach,#bkFit,#bkRep,#bkRepBox){display:none!important}
+body.teach .bk-vin{font-size:14px;line-height:1.8;margin:2px 0 10px;opacity:.6;transition:opacity .2s}body.teach .bk-vin:hover,body.teach .bk-vin:focus-within{opacity:1}
+@media(prefers-reduced-motion:reduce){body.teach .bk-vin{transition:none}}
 body.teach .bk-head{margin:4px 0}body.teach #bkTitle{font-size:17px;color:var(--mute)}
 body.teach #bkText{zoom:var(--tz,1.5);margin:0 0 80px}
+body.teach .tk.hit{box-shadow:none}   /* the words a followed link lights: shaded only, as the pointed word */
 body.teach .tk:hover,body.teach .tk.sel,body.teach .tk.pt{background:color-mix(in srgb,var(--saff) 30%,transparent)}
 #teachBar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 8px 24px -12px rgba(40,20,0,.5);opacity:.55;transition:opacity .2s}
 #teachBar:hover,#teachBar:focus-within{opacity:1}
@@ -1512,11 +1515,12 @@ function teachBar() {
   let b = $('#teachBar');
   if (!b) {
     b = document.createElement('div'); b.id = 'teachBar'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'โหมดสอน');
-    b.innerHTML = `<button type="button" data-teach="prev" aria-label="หน้าก่อน">‹</button><span id="teachPg" aria-live="polite"></span><button type="button" data-teach="next" aria-label="หน้าถัดไป">›</button>
+    b.innerHTML = `<button type="button" data-teach="back" hidden>‹ กลับ</button><button type="button" data-teach="prev" aria-label="หน้าก่อน">‹</button><span id="teachPg" aria-live="polite"></span><button type="button" data-teach="next" aria-label="หน้าถัดไป">›</button>
       <button type="button" data-teach="zo" aria-label="ตัวเล็กลง">A−</button><button type="button" data-teach="zi" aria-label="ตัวใหญ่ขึ้น">A+</button><button type="button" data-teach="off">ออก</button>`;
     document.body.appendChild(b);
   }
   const t = $('#bkTitle'); $('#teachPg').textContent = t ? t.textContent : '';
+  const r = $('#bkRet'), bb = b.querySelector('[data-teach="back"]'); bb.hidden = !r; if (r) { const t2 = r.textContent.trim(); bb.title = t2; bb.setAttribute('aria-label', t2.replace(/^‹\s*/, '')); }
   const p = $('#bkPrev'), n = $('#bkNext'); b.querySelector('[data-teach="prev"]').disabled = !p || p.disabled; b.querySelector('[data-teach="next"]').disabled = !n || n.disabled;
 }
 function teachZoom(d) { teachZ = Math.max(0, Math.min(TEACH_Z.length - 1, teachZ + d)); store.set('pali-teach-z', teachZ); document.body.style.setProperty('--tz', TEACH_Z[teachZ]); }
@@ -1537,7 +1541,7 @@ function teachStep(d) { const b = $(d < 0 ? '#bkPrev' : '#bkNext'); if (b && !b.
 document.addEventListener('click', e => {
   if (e.target.closest('#bkTeach')) { teachStart(); return; }
   const b = e.target.closest('[data-teach]'); if (!b) return;
-  ({ prev: () => teachStep(-1), next: () => teachStep(1), zo: () => teachZoom(-1), zi: () => teachZoom(1), off: teachStop })[b.dataset.teach]();
+  ({ back: () => { const r = $('#bkRet'); if (r) { wsHide(); r.click(); } }, prev: () => teachStep(-1), next: () => teachStep(1), zo: () => teachZoom(-1), zi: () => teachZoom(1), off: teachStop })[b.dataset.teach]();
 });
 document.addEventListener('keydown', e => {
   if (!teachOn() || e.target.closest('input,textarea') || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -1568,7 +1572,7 @@ document.addEventListener('touchend', e => {
   if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - s0.t < 700) teachStep(dx < 0 ? 1 : -1);
 }, { passive: true });
 // a new page while teaching: to its top, the bar follows; leaving the book ends the mode
-new MutationObserver(() => { if (!teachOn()) return; if (!view || view.k !== 'book' || !$('#bkTitle')) { teachStop(); return; } teachBar(); window.scrollTo({ top: 0 }); }).observe($('#out'), { childList: true });
+new MutationObserver(() => { if (!teachOn()) return; if (!view || view.k !== 'book' || !view.id || view.list || view.toc || view.find) { teachStop(); return; } teachBar(); }).observe($('#out'), { childList: true });   // a book still loading keeps the mode
 /* ---------- links: the address shows the book page or the word on screen (#b=dhp3&p=45, #w=ธมฺมํ), so a teacher can copy
    it into a LINE group; opening such a link goes straight there ---------- */
 const SET_MAX = 150;   // words in one set link: a longer link may be cut by a chat app
@@ -2635,6 +2639,7 @@ async function bookShow(id, n, jump, mark, back) { homeBarOff();   // back: goin
   bookRender(book, (n ? PaliBook.nearPage(book, n, view.back) : book.pages[0]).n);
   const hit = mark && bkMark(mark);
   if (hit) window.scrollTo({ top: hit.getBoundingClientRect().top + window.scrollY - 90 });
+  else if (jump && teachOn()) window.scrollTo({ top: 0 });   // โหมดสอน: the page controls are hidden
   else if (jump) { const nav = $('.bk-nav'); if (nav) window.scrollTo({ top: nav.getBoundingClientRect().top + window.scrollY - 8 }); }
 }
 /* books read as text (the grammar texts of CST and the Thai textbook): no word buttons; headings from the contents (toc),
@@ -3205,7 +3210,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.58.0';
+$('#ver').textContent = 'เวอร์ชัน 1.59.0';
 }
 </script>
 </body>
