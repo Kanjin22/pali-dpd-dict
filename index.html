@@ -306,7 +306,7 @@ body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
 body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-vin,.bk-link,.bk-teach,#bkFit){display:none!important}
 body.teach .bk-head{margin:4px 0}body.teach #bkTitle{font-size:17px;color:var(--mute)}
 body.teach #bkText{zoom:var(--tz,1.5);margin:0 0 80px}
-body.teach .tk:hover,body.teach .tk.sel{background:color-mix(in srgb,var(--saff) 32%,transparent);box-shadow:0 0 0 2px var(--saff)}
+body.teach .tk:hover,body.teach .tk.sel{background:color-mix(in srgb,var(--saff) 30%,transparent)}
 #teachBar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 8px 24px -12px rgba(40,20,0,.5);opacity:.55;transition:opacity .2s}
 #teachBar:hover,#teachBar:focus-within{opacity:1}
 #teachBar button{font:inherit;font-size:16px;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
@@ -3184,7 +3184,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.57.0';
+$('#ver').textContent = 'เวอร์ชัน 1.57.1';
 }
 </script>
 </body>
