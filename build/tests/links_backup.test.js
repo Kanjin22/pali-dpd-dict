@@ -248,3 +248,9 @@ test('index.html: the page\'s own script parses (a test that takes pieces out ca
   const big = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
   assert.doesNotThrow(() => new Function(big));
 });
+test('a root may take one entry of a Thai form: √su 2 = สุ สนฺทชนิสฺสเร "ไหลไป" only, not all eight สุ; no entry twice', () => {
+  const P = require('../../pali.js'), d = require('../../data/dpd-core.json'), th = require('../../data/th-roots.json'), gl = require('../../data/dpd-root-gloss.json');
+  assert.deepEqual(P.matchRoot('√su 2', d.roots, th, gl).use.map(e => e[1]), ['สนฺทชนิสฺสเร']);
+  assert.deepEqual(P.matchRoot('√su 2', d.roots, th, gl).prefixed, [], 'วิ บทหน้า วิขฺยาเต is another สุ');
+  const v = P.matchRoot('√vand', d.roots, th, gl).use.map(e => e[1]); assert.equal(v.length, new Set(v).size);
+});

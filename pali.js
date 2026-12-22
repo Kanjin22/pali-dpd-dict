@@ -463,7 +463,9 @@
   const ROOT_OVERRIDES = {
     '√saṃs 2': { forms: ['สสิ'], mode: 'add' },      // สสิ อาสิเส "ปรารถนา, มุ่งหวัง" = wish, desire
     '√vambh': { forms: ['วภิ'], mode: 'replace' },    // วภิ นินฺทายํ "นินทา, ติเตียน; ข่ม; เยาะเย้ย" = despise
-    '√vand': { forms: ['วทิ'], mode: 'add' }          // วทิ วนฺทนถเว "กราบไหว้, สรรเสริญ" = bow, honour
+    '√vand': { forms: ['วทิ'], mode: 'add' },         // วทิ วนฺทนถเว "กราบไหว้, สรรเสริญ" = bow, honour
+    // one entry of a Thai form only (gloss): สุ has eight; สุ สนฺทชนิสฺสเร "ไหลไป" is √su 2 = flow (the teacher)
+    '√su 2': { forms: ['สุ'], gloss: 'สนฺทชนิสฺสเร', mode: 'replace' }
   };
   // A Thai entry that names prefixes: "วิ บทหน้า …", "มี อา เป็นบทหน้า …", "ปติ, สํ บทหน้า …" -> ['วิ'], ['อา'], ['ปติ','สํ']
   const PREFIX_RE = /^(?:มี\s*)?((?:(?:อติ|อธิ|อนุ|อป|อปิ|อภิ|อว|อา|อุ|อุป|ทุ|นิ|นี|ป|ปฏิ|ปติ|ปรา|ปริ|วิ|สํ|สุ|โอ)[\s,]*)+?)\s*(?:เป็น\s*)?บทหน้า\s*/;
@@ -474,8 +476,9 @@
   function matchRoot(rk, roots, TH, GL) {
     let r = matchRootAuto(rk, roots, TH, GL); const ov = ROOT_OVERRIDES[rk];
     if (ov) {
-      const extra = ov.forms.flatMap(k => (TH[k] || []).map(e => [e[0], e[1], e[2], e[3], k, 'ตรวจความหมายแล้ว']));
-      const use = ov.mode === 'replace' ? extra : [...r.use, ...extra.filter(x => !r.use.some(u => u[4] === x[4] && u[1] === x[1]))];
+      const extra = ov.forms.flatMap(k => (TH[k] || []).filter(e => !ov.gloss || e[1] === ov.gloss).map(e => [e[0], e[1], e[2], e[3], k, 'ตรวจความหมายแล้ว']));
+      const once = extra.filter((x, n) => extra.findIndex(y => y[4] === x[4] && y[1] === x[1]) === n);   // วทิ วนฺทนถเว is in the dhatu data twice
+      const use = ov.mode === 'replace' ? once : [...r.use, ...once.filter(x => !r.use.some(u => u[4] === x[4] && u[1] === x[1]))];
       r = { ...r, use, how: 'ตรวจความหมายแล้ว' + (ov.mode === 'add' && r.how ? ' + ' + r.how : '') };
     }
     // Split off meanings that hold only with a prefix (นิ + ธา "มอบให้"), unless the prefix is part of the DPD root itself (√ādā with อา)
@@ -486,7 +489,8 @@
     const grp = roots[rk] ? GS[roots[rk][1]] : '', forms = new Set(base.map(e => e[4]));
     // prefixed entries of the same Thai root form and gaṇa as the confirmed meaning belong to this root too
     const seen = new Set(), prefixed = [];
-    for (const e of [...r.use.filter(isPre), ...r.cands.filter(e => forms.has(e[4]) && e[0] === grp && isPre(e))]) {
+    // not when the root was pinned to one entry (√su 2): the other สุ entries are other roots
+    for (const e of [...r.use.filter(isPre), ...(ov && ov.gloss ? [] : r.cands.filter(e => forms.has(e[4]) && e[0] === grp && isPre(e)))]) {
       const key = e[1] + '|' + e[2]; if (seen.has(key)) continue; seen.add(key);
       prefixed.push({ pre: entryPrefixes(e[1]), pali: e[1].replace(PREFIX_RE, ''), th: e[2], form: e[4] });
     }
