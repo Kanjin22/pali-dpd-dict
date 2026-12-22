@@ -488,7 +488,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const exHtml = s => esc(s).replace(/&lt;(\/?)b&gt;/g, '<$1b>').replace(/&lt;br\s*\/?&gt;/g, '<br>');
 const P = window.Pali;
 const POS_TH = {masc:'นามปุงลิงค์',fem:'นามอิตถีลิงค์',nt:'นามนปุงสกลิงค์',adj:'คุณนาม',pron:'สรรพนาม',card:'สังขยา',ordin:'ปูรณสังขยา',
-  pr:'ปัจจุบันกาล',imp:'ปัญจมี',opt:'สัตตมี',fut:'ภวิสสันติ',aor:'อัชชตนี',perf:'ปโรกขา',cond:'กาลาติปัตติ',
+  pr:'ปัจจุบันกาล',imp:'ปัญจมี',opt:'สัตตมี',fut:'ภวิสสันติ',aor:'อัชชัตตนี',perf:'ปโรกขา',cond:'กาลาติปัตติ',
   pp:'กิตก์ (อดีต)',prp:'กิตก์ (ปัจจุบัน)',ptp:'กิตก์ (ควร)',abs:'ตูนาทิปัจจัย',ger:'ตูนาทิปัจจัย',inf:'ตุมปัจจัย',
   ind:'อัพยยศัพท์',prefix:'อุปสรรค',suffix:'ปัจจัย',sandhi:'สนธิ',idiom:'สำนวน',letter:'อักษร',root:'ธาตุ',ve:'ศัพท์อนุกรณ์',cs:'วิภัตติ'};
 const HOW = {exact:'', inflect:'รูปแจกของคำนี้', sandhi:'แยกสนธิกับนิบาต', fold:'สะกดใกล้เคียง'};
@@ -1359,7 +1359,7 @@ const GRAM = {
   masc: 'ปุงลิงค์', fem: 'อิตถีลิงค์', nt: 'นปุงสกลิงค์', comp: 'สมาส', adj: 'คุณนาม', ind: 'อัพยยศัพท์', adv: 'กิริยาวิเสสนะ',
   pron: 'สัพพนาม', card: 'สังขยา', ordin: 'ปูรณสังขยา', sandhi: 'สนธิ', idiom: 'สำนวน', prefix: 'อุปสรรค', suffix: 'ปัจจัย',
   prep: 'บุพบท', excl: 'อุทาน', onom: 'ศัพท์เลียนเสียง', abbrev: 'คำย่อ', letter: 'อักษร', interr: 'คำถาม', root: 'ธาตุ',
-  pr: 'วัตตมานา', aor: 'อัชชตนี', imperf: 'หิยัตตนี', perf: 'ปโรกขา', fut: 'ภวิสสันติ', cond: 'กาลาติปัตติ',
+  pr: 'วัตตมานา', aor: 'อัชชัตตนี', imperf: 'หิยัตตนี', perf: 'ปโรกขา', fut: 'ภวิสสันติ', cond: 'กาลาติปัตติ',
   imp: 'ปัญจมี (อาขยาต)', opt: 'สัตตมี (อาขยาต)',
   pp: 'กิตก์อดีต (ต ปัจจัย)', prp: 'กิตก์ปัจจุบัน (อนฺต/มาน)', ptp: 'กิตก์ควร (ตพฺพ/อนีย)', abs: 'ตูนาทิปัจจัย', ger: 'ตูนาทิปัจจัย',
   inf: 'ตุมปัจจัย', caus: 'เหตุกัตตุวาจก', pass: 'กัมมวาจก', reflx: 'อัตตโนบท', deno: 'นามธาตุ', desid: 'ตุมิจฉัตถะ',
@@ -1919,6 +1919,37 @@ const SFX_TH = new Map([['ta', 'ต ปัจจัย'], ['ita', 'ต ปัจ
   ['anta', 'อนฺต ปัจจัย'], ['nta', 'อนฺต ปัจจัย'], ['māna', 'มาน ปัจจัย'], ['tvā', 'ตฺวา ปัจจัย'], ['itvā', 'ตฺวา ปัจจัย, อิ อาคม'], ['tuṃ', 'ตุํ ปัจจัย'], ['ituṃ', 'ตุํ ปัจจัย, อิ อาคม']]);
 const sfxTh = (con, pos) => { const l = String(con || '').split('\n')[0]; if (!l.includes('√') || VERB_POS.has(pos)) return ''; return SFX_TH.get(l.split('+').pop().split('>')[0].trim()) || ''; };
 const sfxNote = (con, pos) => { const t = sfxTh(con, pos); return t ? ` (${t})` : ''; };
+/* the ending of an ākhyāta verb, named as the Thai school books name it: วสิ = √วสฺ + อิ (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ).
+   Only the วิภัตติ, no person or number (the teacher: the students need the main pieces only). The last piece of DPD's
+   construction, keyed with the tense; checked by the teacher; an ending not in the list gets no name rather than a guess */
+const VIB_TH = new Map([['pr ti', 'ติ วิภัตติ วัตตมานา'], ['aor i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ'], ['aor si', 'อี วิภัตติ อัชชัตตนี, ส อาคม, รัสสะเป็น อิ'],
+  ['aor uṃ', 'อุํ วิภัตติ อัชชัตตนี'], ['aor ṃsu', 'อุํ วิภัตติ อัชชัตตนี (แปลง อุํ เป็น อํสุ)'], ['aor aṃsu', 'อุํ วิภัตติ อัชชัตตนี (แปลง อุํ เป็น อํสุ)'],
+  ['fut ti', 'สฺสติ วิภัตติ ภวิสสันติ'], ['opt eyya', 'เอยฺย วิภัตติ สัตตมี'], ['imp tu', 'ตุ วิภัตติ ปัญจมี'], ['cond issa', 'สฺสา วิภัตติ กาลาติปัตติ']]);
+const vibNote = (con, pos) => { const l = String(con || '').split('\n')[0]; if (!l.includes('+')) return ''; const t = VIB_TH.get(pos + ' ' + l.split('+').pop().split('>')[0].trim()); return t ? ` (${t})` : ''; };
+/* a form DPD keeps in the table of another headword (พนฺธิํสุ under พนฺธิ = √bandh + i): the headword's last piece gives way to
+   the ending of the form's own cell, named as the school books name it: √พนฺธฺ + อิํสุ (อุํ วิภัตติ อัชชัตตนี, อิ อาคม,
+   แปลง อุํ เป็น อํสุ). Keyed by the table, the cell (ปรัสสบท) and the ending; checked by the teacher. Only the tables whose
+   headword ends in that piece (ati pr: ... + ti, i aor: ... + i); a form that fits two cells with two names says so */
+const VIB_CELL = new Map([
+  ['i aor|aor 3rd sg|i', ['i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ']], ['i aor|aor 3rd sg|ī', ['ī', 'อี วิภัตติ อัชชัตตนี']],
+  ['i aor|aor 3rd pl|iṃsu', ['iṃsu', 'อุํ วิภัตติ อัชชัตตนี, อิ อาคม, แปลง อุํ เป็น อํสุ']], ['i aor|aor 3rd pl|uṃ', ['uṃ', 'อุํ วิภัตติ อัชชัตตนี']],
+  ['i aor|aor 2nd sg|o', ['o', 'โอ วิภัตติ อัชชัตตนี']], ['i aor|aor 2nd sg|i', ['i', 'อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ']],
+  ['i aor|aor 2nd pl|ittha', ['ittha', 'ตฺถ วิภัตติ อัชชัตตนี, อิ อาคม']], ['i aor|aor 1st sg|iṃ', ['iṃ', 'อึ วิภัตติ อัชชัตตนี']],
+  ['i aor|aor 1st pl|imha', ['imha', 'มฺหา วิภัตติ อัชชัตตนี, อิ อาคม']], ['i aor|aor 1st pl|imhā', ['imhā', 'มฺหา วิภัตติ อัชชัตตนี, อิ อาคม']],
+  ['ati pr|pr 3rd sg|ati', ['ti', 'ติ วิภัตติ วัตตมานา']], ['ati pr|pr 3rd pl|anti', ['anti', 'อนฺติ วิภัตติ วัตตมานา']],
+  ['ati pr|pr 2nd sg|asi', ['si', 'สิ วิภัตติ วัตตมานา']], ['ati pr|pr 2nd pl|atha', ['tha', 'ถ วิภัตติ วัตตมานา']],
+  ['ati pr|pr 1st sg|āmi', ['mi', 'มิ วิภัตติ วัตตมานา']], ['ati pr|pr 1st pl|āma', ['ma', 'ม วิภัตติ วัตตมานา']]]);
+const VIB_HEAD = { 'i aor': 'i', 'ati pr': 'ti' };   // the last piece of the headword's construction in that table
+function vibCell(i, form, con) {   // { how, note } or null
+  const pat = dpd.get(i, 'pattern'), st = dpd.get(i, 'stem'), ps = String(con || '').split('+');
+  if (!VIB_HEAD[pat] || ps.length < 2 || ps[ps.length - 1].trim() !== VIB_HEAD[pat] || !form.startsWith(st)) return null;
+  const end = form.slice(st.length), cs = dpd.verbCells(i, form).filter(c => !c.refl);
+  const got = cs.map(c => VIB_CELL.get(`${pat}|${c.tense} ${c.person} ${c.num}|${end}`));
+  if (!got.length || got.some(g => !g)) return null;
+  const pieces = [...new Set(got.map(g => g[0]))], names = [...new Set(got.map(g => g[1]))];
+  if (pieces.length > 1) return null;
+  return { how: bkwTh(ps.slice(0, -1).join('+') + '+ ' + pieces[0]), note: names.length > 1 ? ` (เป็นได้ ${String(names.length).replace(/\d/g, d => '๐๑๒๓๔๕๖๗๘๙'[d])} แบบ ต้องดูประโยค: ${names.join(' / ')})` : ` (${names[0]})` };
+}
 const sfxParts = (con, pos) => { const p = parts(con), t = sfxTh(con, pos); return p && t ? { html: p.html.replace('</span> <span class="rom">', `</span> <span class="sfx">(${esc(t)})</span> <span class="rom">`) } : p; };   // next to the Thai, before the Roman
 const parts = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
   `<span class="fx">${formula(l, l.includes('√'), v.includes('√'))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
@@ -2082,7 +2113,7 @@ let tables = null, decon = null;
 const CASE_TH = { nom: 'ปฐมา', acc: 'ทุติยา', instr: 'ตติยา', dat: 'จตุตถี', abl: 'ปัญจมี', gen: 'ฉัฏฐี', loc: 'สัตตมี', voc: 'อาลปนะ' };
 const NUM_TH = { sg: 'เอกวจนะ', pl: 'พหุวจนะ', dual: 'ทวิวจนะ' };
 const QUAL_TH = { masc: 'ปุงลิงค์', fem: 'อิตถีลิงค์', nt: 'นปุงสกลิงค์', x: 'ทุกลิงค์', reflexive: 'อัตตโนบท', '1st': 'อุตตมบุรุษ', '2nd': 'มัชฌิมบุรุษ', '': '' };
-const TENSE_TH = { pr: 'วัตตมานา', imp: 'ปัญจมี', opt: 'สัตตมี', aor: 'อัชชตนี', fut: 'ภวิสสันติ', imperf: 'หิยัตตนี', perf: 'ปโรกขา', cond: 'กาลาติปัตติ' };
+const TENSE_TH = { pr: 'วัตตมานา', imp: 'ปัญจมี', opt: 'สัตตมี', aor: 'อัชชัตตนี', fut: 'ภวิสสันติ', imperf: 'หิยัตตนี', perf: 'ปโรกขา', cond: 'กาลาติปัตติ' };
 const PERSON_TH = { '3rd': 'ปฐมบุรุษ', '2nd': 'มัชฌิมบุรุษ', '1st': 'อุตตมบุรุษ' };
 const VERB_ROW = /^(pr|imp|opt|aor|fut|imperf|perf|cond)\s+(1st|2nd|3rd)$/;
 
@@ -2281,7 +2312,11 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
     if (ct) return { kind: 'samasa', how: bkwTh(dpd.get(i, 'compound_construction') || con[0]), sub: bkwCt(ct), mean: mean(['+', '+', '+', '+', '+', '+']) };
     if (dv === 'taddhita') return { kind: 'taddhita', how: bkwTh(con[con.length - 1]), mean: mean() };
     if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]) + sfxNote(con[0], pos), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
-    if (BKW_AKH.has(pos)) return { kind: 'akhyata', how: bkwTh(con[0]), mean: mean() };
+    if (BKW_AKH.has(pos)) {
+      if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: bkwTh(con[0]) + vibNote(con[0], pos), mean: mean() };
+      const vc = vibCell(i, eff, con[0]);   // พนฺธิํสุ under พนฺธิ: the ending of its own cell
+      return { kind: 'akhyata', how: vc ? vc.how + vc.note : `${bkwTh(con[0])} (รูปหนึ่งในตารางแจกของ ${dpd.lemmaThai(i)})`, mean: mean() };
+    }
     return null;
     })();
     return r && { ...r, key };
@@ -3424,7 +3459,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.65.2';
+$('#ver').textContent = 'เวอร์ชัน 1.66.0';
 }
 </script>
 </body>

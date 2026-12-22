@@ -173,3 +173,30 @@ test('ศัพท์ในหน้านี้: a root in -ar keeps its letter
   assert.equal(f('√car + a'), '√จรฺ + อ');
   assert.equal(f('mātā + pitar'), 'มาตา + ปิตุ');
 });
+test('ศัพท์ในหน้านี้: the ending of an ākhyāta verb named as the school books name it, วิภัตติ only (วสิ = √วสฺ + อิ (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ))', () => {
+  const src = html.match(/const VIB_TH = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const vibNote = [^\n]*/)[0] + '; return vibNote;';
+  const f = new Function(src)();
+  assert.equal(f('√vas + i', 'aor'), ' (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)');
+  assert.equal(f('√kar + o + ti', 'pr'), ' (ติ วิภัตติ วัตตมานา)');
+  assert.equal(f('√gam + issa + ti', 'fut'), ' (สฺสติ วิภัตติ ภวิสสันติ)');
+  assert.equal(f('√bandh + iṃsu', 'aor'), '', 'not in the list: no guess');
+  assert.equal(f('kālaṃ akāsi', 'aor'), '', 'no pieces');
+  assert.ok(html.includes("if (eff === P.cleanLemma(dpd.get(i, 'lemma_1'))) return { kind: 'akhyata', how: bkwTh(con[0]) + vibNote(con[0], pos)"), 'the headword itself');
+  assert.ok(!html.includes('อัชชตนี'), 'spelt อัชชัตตนี throughout');
+});
+test('ศัพท์ในหน้านี้: a form kept in another headword\'s table takes the ending of its own cell (พนฺธิํสุ = √พนฺธฺ + อิํสุ (อุํ วิภัตติ…), not พนฺธิ\'s √พนฺธฺ + อิ)', () => {
+  const P = require('../../pali.js');
+  const tab = { 'i aor': [['aor 3rd', ['i, ī', 'iṃsu, uṃ']], ['aor 2nd', ['i, o', 'ittha']], ['aor 1st', ['iṃ', 'imha, imhā']]], 'ati pr': [['pr 3rd', ['ati', 'anti']], ['pr 1st', ['āmi', 'āma']]] };
+  const rows = { 1: { pattern: 'i aor', stem: 'bandh' }, 2: { pattern: 'ati pr', stem: 'gacch' } };
+  const dpd = { wordThai: w => P.romanToThai(w), get: (i, k) => rows[i][k], verbCells(i, form) {
+    const st = rows[i].stem, out = [];
+    for (const [label, cells] of tab[rows[i].pattern]) { const [tense, person] = label.split(' ');
+      cells.forEach((c, k) => { if (c.split(/,\s*/).some(e => st + e === form)) out.push({ tense, person, num: k ? 'pl' : 'sg', refl: false }); }); }
+    return out; } };
+  const src = [/const arTh = [^\n]*/, /const bkwTh = [^\n]*/, /const VIB_CELL = [\s\S]*?\]\]\]\);/, /const VIB_HEAD = [^\n]*/, /function vibCell[\s\S]*?\n\}/].map(r => html.match(r)[0]).join('\n');
+  const f = new Function('P', 'dpd', src + '; return vibCell;')(P, dpd);
+  assert.deepEqual(f(1, 'bandhiṃsu', '√bandh + i'), { how: '√พนฺธฺ + อิํสุ', note: ' (อุํ วิภัตติ อัชชัตตนี, อิ อาคม, แปลง อุํ เป็น อํสุ)' });
+  assert.deepEqual(f(1, 'bandhi', '√bandh + i'), { how: '√พนฺธฺ + อิ', note: ' (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)' }, '3rd and 2nd sg: both อี, said once');
+  assert.deepEqual(f(2, 'gacchanti', 'gaccha + ti'), { how: 'คจฺฉ + อนฺติ', note: ' (อนฺติ วิภัตติ วัตตมานา)' });
+  assert.equal(f(2, 'gacchanti', 'gaccha'), null, 'headword not ending in + ti: no guess');
+});
