@@ -1913,7 +1913,7 @@ document.addEventListener('click', e => {
   ifQ = P.romanToThai(r); ifAll = false; ifPick = Math.max(0, ifHits(r).findIndex(x => x.i === i || x.all.includes(i)));
   inflOpen(); window.scrollTo({ top: 0 });
 });
-const MARKS = [[/\*/, '* = พฤทธิ์ต้นธาตุ (ปัจจัยที่มี ณ อนุพันธ์)'],
+const MARKS = [[/\*/, '* = ปัจจัยนี้ทำให้พฤทธิ์ต้นธาตุ/ศัพท์ หรือแปลงเป็นอย่างอื่น'],
   [/\((?!(?:caus|pass|irreg|iirreg|deno|desid|intens|fut|perf)(?:,\s*\w+)*\))[^)]*\)/, '( ) = อักษรที่ถูกลบ'], [/\[[^\]]*\]/, '[ ] = อักษรที่เพิ่มเข้ามา (อาคม)']];
 /* the suffix of a word made from a root (กิตก์), named as the Thai school books name it (สนามหลวง): ป + √ธา > (ท)หฺ + อิต
    (ต ปัจจัย, อิ อาคม). The last piece of DPD's construction, before any ">"; a * is DPD's mark for a lengthened or strengthened
@@ -3509,7 +3509,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.70.0';
+$('#ver').textContent = 'เวอร์ชัน 1.70.1';
 }
 </script>
 </body>
