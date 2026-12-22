@@ -147,7 +147,7 @@ test('the suffix of a กิตก์ named as the school books name it, next to
 });
 test('ศัพท์ในหน้านี้: DPD\'s <b> in a compound goes, the word is written whole (ธมฺมสฺส + เทสนา)', () => {
   const P = require('../../pali.js');
-  const f = new Function('P', html.match(/const bkwTh = [^\n]*/)[0] + '; return bkwTh;')(P);
+  const f = new Function('P', 'dpd', html.match(/const arTh = [^\n]*/)[0] + '\n' + html.match(/const bkwTh = [^\n]*/)[0] + '; return bkwTh;')(P, null);
   assert.equal(f('dhamm<b>assa</b> + desanā'), 'ธมฺมสฺส + เทสนา');
   assert.equal(f('ek<b>aṃ</b> + divas<b>aṃ</b>'), 'เอกํ + ทิวสํ');
   assert.equal(f('ni + √vas > vās + *a'), 'นิ + √วสฺ > วาสฺ + อ');
@@ -157,4 +157,11 @@ test('a word DPD has not got that a Thai dictionary has as printed (วิวเ
 });
 test('แก้การแยกคำ: ไม่แยก is a choice for a word DPD has not got', () => {
   for (const s of ['data-whole="1"', 'ไม่แยก · ${esc(P.romanToThai(form))}', "SPL.setMine(wsForm, [wsForm])", "(!info.split || info.split.src === 'auto') && thaiEntries(eff).length"]) assert.ok(html.includes(s), s);
+});
+test('a stem in -ar written as the Thai school books write it in a compound\'s analysis and in ศัพท์ในหน้านี้: ปิตุ, not ปิตรฺ', () => {
+  const P = require('../../pali.js');
+  const dpd = { wordThai: w => P.romanToThai(w.replace(/ar$/, 'u')) };
+  const arTh = new Function('P', 'dpd', html.match(/const arTh = [^\n]*/)[0] + '; return arTh;')(P, dpd);
+  assert.equal(arTh('pitar'), 'ปิตุ'); assert.equal(arTh('satthar'), 'สตฺถุ'); assert.equal(arTh('ca'), 'จ');
+  for (const s of ["/^\\s+$/.test(t) ? ' ' : arTh(t)).join('')", "w => arTh(w))"]) assert.ok(html.includes(s), s);
 });

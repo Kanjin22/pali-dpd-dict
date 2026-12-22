@@ -1400,10 +1400,12 @@ function compoundTh(v) {
   return { html: `<span class="fx">${esc(th)}</span> <span class="rom">(${esc(v)})</span>` };
 }
 // Vigraha: DPD bolds the case endings (akaṭṭh<b>e</b> + pāka). Thai script is given for the whole words; the roman keeps the bold endings.
+// a stem in -ar (pitar, mātar, satthar) written as the Thai school books write it: ปิตุ, มาตุ, สตฺถุ (not ปิตรฺ)
+const arTh = w => /ar$/.test(w) && dpd ? dpd.wordThai(w) : P.romanToThai(w);
 function vigraha(v) {
   if (!v) return '';
   const plain = v.replace(/<[^>]+>/g, '');
-  const th = plain.split(/(\s*\+\s*|\s+)/).map(t => /^\s*\+\s*$/.test(t) ? ' + ' : /^\s+$/.test(t) ? ' ' : P.romanToThai(t)).join('');
+  const th = plain.split(/(\s*\+\s*|\s+)/).map(t => /^\s*\+\s*$/.test(t) ? ' + ' : /^\s+$/.test(t) ? ' ' : arTh(t)).join('');
   return { html: `<span class="fx">${esc(th)}</span> <span class="rom">(${exHtml(v)})</span>` };
 }
 
@@ -2255,7 +2257,7 @@ const BKW_CT = [['kammadhāraya', 'กัมมธารยะ'], ['dutiyā tapp
 const bkwCt = ct => BKW_CT.reduce((t, [a, b]) => t.split(a).join(b), ct);
 // a construction in Thai letters, √ kept. DPD marks the case ending kept in a compound with <b> (dhamm<b>assa</b> + desanā):
 // the tags go and the word is written whole (ธมฺมสฺส + เทสนา), never the tag spelt out or the word in two halves (ธมฺมฺ อสฺส)
-const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => P.romanToThai(w));
+const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, w => arTh(w));
 const bkwHow = t => esc(t);
 // a Thai entry cut to a gloss: the grammar code in front ("ก. (ตฺวํ อ. ท่าน) ", "นิ. ") dropped, then about 40 letters to a space
 function bkwShort(t) {
@@ -3421,7 +3423,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.65.0';
+$('#ver').textContent = 'เวอร์ชัน 1.65.1';
 }
 </script>
 </body>
