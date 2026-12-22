@@ -306,13 +306,13 @@ body.teach .wrap{max-width:min(1400px,96vw);padding-top:12px}
 body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-vin,.bk-link,.bk-teach,#bkFit){display:none!important}
 body.teach .bk-head{margin:4px 0}body.teach #bkTitle{font-size:17px;color:var(--mute)}
 body.teach #bkText{zoom:var(--tz,1.5);margin:0 0 80px}
-body.teach .tk:hover,body.teach .tk.sel{background:color-mix(in srgb,var(--saff) 30%,transparent)}
+body.teach .tk:hover,body.teach .tk.sel,body.teach .tk.pt{background:color-mix(in srgb,var(--saff) 30%,transparent)}
 #teachBar{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:30;display:flex;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:14px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 8px 24px -12px rgba(40,20,0,.5);opacity:.55;transition:opacity .2s}
 #teachBar:hover,#teachBar:focus-within{opacity:1}
 #teachBar button{font:inherit;font-size:16px;min-width:44px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);cursor:pointer}
 #teachBar button:disabled{opacity:.4;cursor:default}
 #teachPg{font-size:14px;color:var(--mute);padding:0 8px;white-space:nowrap}
-@media(max-width:700px),(pointer:coarse){.bk-teach{display:none}}
+@media(max-width:700px),(pointer:coarse) and (max-height:500px){.bk-teach{display:none}}   /* a computer or a tablet; not a phone */
 @media(prefers-reduced-motion:reduce){#teachBar{transition:none}}
 .bk-head .bk-link{width:44px;height:44px;margin-left:4px}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
@@ -1523,12 +1523,15 @@ function teachZoom(d) { teachZ = Math.max(0, Math.min(TEACH_Z.length - 1, teachZ
 function teachStart() {
   if (!view || view.k !== 'book') return;
   document.body.classList.add('teach'); wsHide(); teachZoom(0); teachBar();
-  const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  const el = document.documentElement;
+  if (el.requestFullscreen && !document.fullscreenElement) el.requestFullscreen().catch(() => {});
+  else if (el.webkitRequestFullscreen && !document.webkitFullscreenElement) try { el.webkitRequestFullscreen(); } catch (e) {}   // Safari on an iPad
   window.scrollTo({ top: 0 });
 }
 function teachStop() {
   if (!teachOn()) return; document.body.classList.remove('teach'); const b = $('#teachBar'); if (b) b.remove();
   if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  else if (document.webkitFullscreenElement && document.webkitExitFullscreen) try { document.webkitExitFullscreen(); } catch (e) {}
 }
 function teachStep(d) { const b = $(d < 0 ? '#bkPrev' : '#bkNext'); if (b && !b.disabled) { wsHide(); b.click(); } }
 document.addEventListener('click', e => {
@@ -1545,7 +1548,25 @@ document.addEventListener('keydown', e => {
   else if (k === '-') { e.preventDefault(); teachZoom(-1); }
   else if (k === 'Escape') { if (!$('#wsheet').hidden) wsHide(); else teachStop(); }   // Esc closes an open word first
 });
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && teachOn()) teachStop(); });   // Esc in full screen
+for (const ev of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(ev, () => { if (!document.fullscreenElement && !document.webkitFullscreenElement && teachOn()) teachStop(); });   // Esc in full screen
+// a tap or a click shades the word and keeps it shaded (on an iPad the finger moves the shade word by word; with a mouse the
+// subject stays shaded while the mouse points at its verb); a tap or click on the shaded word opens its menu as usual.
+// A mouse, or an Apple Pencil held above the screen, also points by hovering
+document.addEventListener('click', e => {
+  if (!teachOn()) return;
+  const t = e.target.closest('#bkText .tk'); if (!t || t.classList.contains('pt')) return;
+  e.stopPropagation(); e.preventDefault(); tkMenuClose();
+  document.querySelectorAll('#bkText .tk.pt').forEach(b => b.classList.remove('pt'));
+  document.querySelectorAll(`#bkText .tk[data-tk="${t.dataset.tk}"]`).forEach(b => b.classList.add('pt'));
+}, true);
+// a swipe across the page turns it (left: the next page), as in a book
+let teachTouch = null;
+document.addEventListener('touchstart', e => { teachTouch = teachOn() && e.touches.length === 1 && !e.target.closest('#wsheet,#teachBar,#tkMenu') ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() } : null; }, { passive: true });
+document.addEventListener('touchend', e => {
+  const s0 = teachTouch; teachTouch = null; if (!s0 || !teachOn()) return;
+  const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+  if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy) && Date.now() - s0.t < 700) teachStep(dx < 0 ? 1 : -1);
+}, { passive: true });
 // a new page while teaching: to its top, the bar follows; leaving the book ends the mode
 new MutationObserver(() => { if (!teachOn()) return; if (!view || view.k !== 'book' || !$('#bkTitle')) { teachStop(); return; } teachBar(); window.scrollTo({ top: 0 }); }).observe($('#out'), { childList: true });
 /* ---------- links: the address shows the book page or the word on screen (#b=dhp3&p=45, #w=ธมฺมํ), so a teacher can copy
@@ -3184,7 +3205,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.57.1';
+$('#ver').textContent = 'เวอร์ชัน 1.58.0';
 }
 </script>
 </body>
