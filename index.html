@@ -298,6 +298,13 @@ body:has(#retBar:not([hidden])) .rt-g{top:57px}
 #bkFit{display:none;font:inherit;font-weight:400;font-size:15px;min-height:44px;padding:0 10px;border:0;background:none;color:var(--saff);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 @media(max-width:600px),(max-height:500px) and (pointer:coarse){#bkFit{display:inline-block}}.bk-head{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;margin:12px 0 6px}.bk-head #bkTitle{margin:0}
 hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
+/* a book page looks like a sheet of paper: warm, matte, a soft edge; dimmed paper (not black) at night */
+:root{--paper:light-dark(#f7f0e0,#272017);--paper-ink:light-dark(#2f2116,#e6d9c3);--paper-edge:light-dark(#e3d5b8,#433526)}
+#bkText{background-color:var(--paper);color:var(--paper-ink);border:1px solid var(--paper-edge);border-radius:6px;padding:22px 24px;margin:12px 0;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .32 0 0 0 0 .15 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+ box-shadow:inset 0 0 48px light-dark(rgba(150,110,40,.08),rgba(0,0,0,.25)),0 1px 2px rgba(60,40,10,.10),0 12px 30px -16px rgba(60,40,10,.40)}
+@media(max-width:600px){#bkText{padding:16px 14px}}
+
 .bk-tp{margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}.bk-tp>summary{cursor:pointer;padding:12px 2px;font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.bk-tp>summary small{font-weight:400;font-size:13px;color:var(--mute)}.bk-tp[open]{padding-bottom:4px}
 .bk-zone{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--leaf2);color:var(--robe)}#bkPick>.bk-zone:first-child{margin-top:12px}#bkPick h3{margin:14px 0 6px;font-size:16px}
 .bk-tx{margin:0 0 .45em;font:400 18px/1.85 "Noto Serif Thai",serif;overflow-wrap:anywhere}.bk-tx.ind{text-indent:1.6em}.bk-tx.g{margin-left:1.6em;color:var(--robe)}.bk-gap{height:.5em}
@@ -2983,7 +2990,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.53.1';
+$('#ver').textContent = 'เวอร์ชัน 1.54.0';
 }
 </script>
 </body>
