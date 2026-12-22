@@ -369,6 +369,7 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .rv .bmg{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .bk-b.ok,.wc .bk-b.ok{border-color:var(--robe);color:var(--robe)}
 #bkBack{white-space:nowrap}#bkBack .bl{font-size:15px}
+.sfx{color:var(--robe);font-weight:600}
 .bk-hint{font-size:15px;line-height:1.9;margin:4px 0 10px;padding:6px 12px;border-radius:10px;background:var(--card);border:1px solid var(--line)}.bk-hint .lg{font-family:inherit;font-weight:600}
 .guide{margin:6px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 14px}.guide>summary{min-height:44px;display:flex;align-items:center;font-weight:700;color:var(--robe);cursor:pointer}.guide ul{list-style:none;margin:0 0 10px;padding:0}.guide li{padding:6px 0;border-top:1px dashed var(--line);font-size:15.5px;line-height:1.5}.guide .lnk{font-weight:700;font-size:16px;min-height:32px}
 .nf-help{display:flex;flex-direction:column;gap:8px;margin:4px 0 12px}.nf-help .btn{text-align:start;min-height:48px;line-height:1.4;padding:8px 14px;border-color:color-mix(in srgb,var(--saff) 45%,transparent)}
@@ -1906,6 +1907,17 @@ document.addEventListener('click', e => {
 });
 const MARKS = [[/\*/, '* = วุฑฒิ: สระต้นศัพท์ยาวขึ้นหรือแปลงเป็น เอ/โอ เช่น มนุ > มานุ, √กรฺ > การฺ (เทียบปัจจัยที่มี ณ อนุพันธ์)'],
   [/\((?!irreg\))[^)]*\)/, '( ) = อักษรที่ถูกลบ'], [/\[[^\]]*\]/, '[ ] = อักษรที่เพิ่มเข้ามา (อาคม)']];
+/* the suffix of a word made from a root (กิตก์), named as the Thai school books name it (สนามหลวง): ป + √ธา > (ท)หฺ + อิต
+   (ต ปัจจัย, อิ อาคม). The last piece of DPD's construction, before any ">"; a * is DPD's mark for a lengthened or strengthened
+   root vowel (ณ ปัจจัย). Checked by the teacher; a suffix not in the list gets no name rather than a guess. Not for finite
+   verbs, where ti is a วิภัตติ */
+const SFX_TH = new Map([['ta', 'ต ปัจจัย'], ['ita', 'ต ปัจจัย, อิ อาคม'], ['ana', 'ยุ ปัจจัย (แปลง ยุ เป็น อน)'], ['a', 'อ ปัจจัย'], ['*a', 'ณ ปัจจัย'],
+  ['ti', 'ติ ปัจจัย'], ['tabba', 'ตพฺพ ปัจจัย'], ['itabba', 'ตพฺพ ปัจจัย, อิ อาคม'], ['anīya', 'อนีย ปัจจัย'], ['aka', 'ณฺวุ ปัจจัย (แปลง ณฺวุ เป็น อก)'],
+  ['*aka', 'ณฺวุ ปัจจัย (แปลง ณฺวุ เป็น อก)'], ['tar', 'ตุ ปัจจัย'], ['ī', 'ณี ปัจจัย'], ['*ī', 'ณี ปัจจัย'], ['ya', 'ณฺย ปัจจัย'], ['*ya', 'ณฺย ปัจจัย'],
+  ['anta', 'อนฺต ปัจจัย'], ['nta', 'อนฺต ปัจจัย'], ['māna', 'มาน ปัจจัย'], ['tvā', 'ตฺวา ปัจจัย'], ['itvā', 'ตฺวา ปัจจัย, อิ อาคม'], ['tuṃ', 'ตุํ ปัจจัย'], ['ituṃ', 'ตุํ ปัจจัย, อิ อาคม']]);
+const sfxTh = (con, pos) => { const l = String(con || '').split('\n')[0]; if (!l.includes('√') || VERB_POS.has(pos)) return ''; return SFX_TH.get(l.split('+').pop().split('>')[0].trim()) || ''; };
+const sfxNote = (con, pos) => { const t = sfxTh(con, pos); return t ? ` (${t})` : ''; };
+const sfxParts = (con, pos) => { const p = parts(con), t = sfxTh(con, pos); return p && t ? { html: p.html.replace('</span> <span class="rom">', `</span> <span class="sfx">(${esc(t)})</span> <span class="rom">`) } : p; };   // next to the Thai, before the Roman
 const parts = v => v ? { html: v.split('\n').filter(l => l.trim()).map(l =>
   `<span class="fx">${formula(l, l.includes('√'), v.includes('√'))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
   MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
@@ -2045,7 +2057,7 @@ function entry(h, bkSeen) {
     ['ความหมายตามศัพท์', g('meaning_lit')],
     ['ธาตุ', rk ? { html: rootLine(rk, root, P.wordPrefixes(g('construction'))) +
       (g('root_base') ? `<br><span class="how">ฐานธาตุ</span> ${parts(g('root_base')).html}` : '') } : ''],
-    ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i) : parts(g('construction'))], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
+    ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i) : sfxParts(g('construction'), pos)], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
     ['มาจาก', words(g('derived_from'))], ['ใช้กับ', gram(g('plus_case'), true)], ['สันสกฤต', g('sanskrit')],
     ['รูปเสียงอื่น', words(g('var_phonetic'))], ['ฉบับอื่นเป็น', words(g('var_text'))],
     ['ไวพจน์', words(g('synonym'))], ['คำตรงข้าม', words(g('antonym'))], ['หมายเหตุ', notesRow(g('notes'))]
@@ -2262,7 +2274,7 @@ function bkwOf(form) {             // { kind, how, sub, mean, tag } for one word
     if (pos === 'sandhi') { const ps = dpdSandhiParts(i); return ps ? { kind: 'sandhi', how: ps.map(x => P.romanToThai(x)).join(' - '), mean: mean() } : null; }
     if (ct) return { kind: 'samasa', how: bkwTh(dpd.get(i, 'compound_construction') || con[0]), sub: bkwCt(ct), mean: mean(['+', '+', '+', '+', '+', '+']) };
     if (dv === 'taddhita') return { kind: 'taddhita', how: bkwTh(con[con.length - 1]), mean: mean() };
-    if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
+    if (dv === 'kita' || dv === 'kicca') return { kind: 'kita', how: bkwTh(con[0]) + sfxNote(con[0], pos), sub: dv === 'kicca' ? 'กิจจปัจจัย' : '', mean: mean() };
     if (BKW_AKH.has(pos)) return { kind: 'akhyata', how: bkwTh(con[0]), mean: mean() };
     return null;
     })();
@@ -3397,7 +3409,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.63.0';
+$('#ver').textContent = 'เวอร์ชัน 1.64.0';
 }
 </script>
 </body>

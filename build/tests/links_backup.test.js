@@ -131,3 +131,17 @@ test('pieces are joined as the split joins them: + between the members of a ส�
 test('an upasagga cut: the full stem\'s Thai entries first, the app\'s guess (ไม่แน่ใจ · แยกเอง), a verb in ศัพท์ในหน้านี้', () => {
   for (const s of ["const upaWhole = info =>", "[...upaWhole(info).map(k => ({ form: k, hits: [] })), ...info.split.parts.map(look)]", "info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE", "if (sp.src === 'upa') {"]) assert.ok(html.includes(s), s);
 });
+test('the suffix of a กิตก์ named as the school books name it, next to DPD\'s construction; none for a finite verb or a suffix not in the list', () => {
+  const src = html.match(/const SFX_TH = [\s\S]*?\]\]\);/)[0] + '\n' + html.match(/const sfxTh = [^\n]*/)[0];
+  const f = new Function('VERB_POS', src + '; return sfxTh;')(new Set(['pr', 'aor', 'fut', 'opt', 'imp']));
+  assert.equal(f('pa + √dhā > (da)h + ita', 'pp'), 'ต ปัจจัย, อิ อาคม');
+  assert.equal(f('ni + √vas > vās + *a', 'masc'), 'ณ ปัจจัย');
+  assert.equal(f('ni + √vas + a', 'masc'), 'อ ปัจจัย');
+  assert.equal(f('√gam + tuṃ', 'inf'), 'ตุํ ปัจจัย');
+  assert.equal(f('√ruh + ta > rūḍha > rūḷha', 'pp'), 'ต ปัจจัย');
+  assert.equal(f('√dā + *aka', 'masc'), 'ณฺวุ ปัจจัย (แปลง ณฺวุ เป็น อก)');
+  assert.equal(f('√gam + a + ti', 'pr'), '', 'ti of a finite verb is a วิภัตติ');
+  assert.equal(f('√dā + na', 'nt'), '', 'not in the list: no guess');
+  assert.equal(f('sahāya + ka', 'masc'), '', 'no root');
+  for (const s of ["sfxParts(g('construction'), pos)", "bkwTh(con[0]) + sfxNote(con[0], pos)", '.sfx{']) assert.ok(html.includes(s), s);
+});
