@@ -318,7 +318,7 @@ body.teach :is(header,.leaf,#status,#retBar,footer,.bk-nav,.bk-ret,.bk-foot,.bk-
 .bkw-tabs button{flex:1 1 auto;font:inherit;font-size:15px;min-height:44px;padding:0 12px;border:0;border-radius:9px;background:transparent;color:var(--ink);cursor:pointer;white-space:nowrap}
 .bkw-tabs button small{color:var(--mute);font-size:12.5px}.bkw-tabs button[aria-selected=true]{background:var(--robe);color:var(--bg);font-weight:700}.bkw-tabs button[aria-selected=true] small{color:inherit;opacity:.85}
 .bkw-g h3{font:700 16px/1.4 "Sarabun","Noto Sans Thai",sans-serif;color:var(--saff);margin:14px 0 4px;padding-left:10px;border-left:4px solid var(--saff)}.bkw-g h3 small{font-weight:400;color:var(--mute);font-size:13px}
-.bkw{list-style:none;margin:0;padding:0}.bkw li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:6px 0;border-bottom:1px dashed var(--line)}.bkw li:last-child{border-bottom:0}
+.bkw{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 14px}.bkw li{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
 .bkw-w{font:700 18px/1.4 "Noto Serif Thai",serif;color:var(--robe);background:none;border:0;padding:4px 2px;min-height:36px;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--robe) 30%,transparent);text-underline-offset:4px}
 .bkw-w.bkw-o{font-size:16px;font-weight:600}.bkw-h{font-size:15.5px}.bkw-m{flex-basis:100%;font-size:14.5px;color:var(--mute);padding-left:2px}
 body.teach .bk-vin{font-size:14px;line-height:1.8;margin:2px 0 10px;opacity:.6;transition:opacity .2s}body.teach .bk-vin:hover,body.teach .bk-vin:focus-within{opacity:1}
@@ -2307,6 +2307,8 @@ const bkwCt = ct => BKW_CT.reduce((t, [a, b]) => t.split(a).join(b), ct);
 // the tags go and the word is written whole (ธมฺมสฺส + เทสนา), never the tag spelt out or the word in two halves (ธมฺมฺ อสฺส)
 // a root keeps its own letters (√kar = √กรฺ, not the -ar stem rule's กุ)
 const bkwTh = t => String(t).replace(/\*/g, '').replace(/<[^>]*>/g, '').replace(/[a-zāīūṃṅñṭḍṇḷ]+/g, (w, at, s) => s[at - 1] === '√' ? P.romanToThai(w) : arTh(w));
+// ศัพท์ในหน้านี้ shows the words only (the teacher: a student sees what words there are, and taps one for the rest);
+// bkwOf still works out how/sub/tag/mean, unshown, should they be wanted back
 const bkwHow = t => esc(t);
 // a Thai entry cut to a gloss: the grammar code in front ("ก. (ตฺวํ อ. ท่าน) ", "นิ. ") dropped, then about 40 letters to a space
 function bkwShort(t) {
@@ -2366,8 +2368,8 @@ function bkwHtml() {
   const has = BKW_KINDS.filter(([k]) => g.get(k).length), cur = has.some(([k]) => k === bkwTab) ? bkwTab : has[0][0];
   const nav = `<div class="bkw-tabs" role="tablist" aria-label="กลุ่มศัพท์">${has.map(([k, t]) => `<button type="button" role="tab" id="bkwt-${k}" aria-controls="bkw-${k}" aria-selected="${k === cur}" tabindex="${k === cur ? 0 : -1}" data-bkwt="${k}">${t} <small>${g.get(k).length}</small></button>`).join('')}</div>`;
   return nav + has.map(([k, t]) => `<section class="bkw-g" id="bkw-${k}" role="tabpanel" aria-labelledby="bkwt-${k}"${k === cur ? '' : ' hidden'}><ul class="bkw">${g.get(k).map(w =>
-    `<li><button type="button" class="bkw-w" data-wtk="${w.n}">${esc(w.th)}</button>${w.more.map(m => `<button type="button" class="bkw-w bkw-o" data-wtk="${m.n}">${esc(m.th)}</button>`).join('')}<span class="bkw-h">${bkwHow(w.how)}</span>${w.sub ? `<span class="pos">${esc(w.sub)}</span>` : ''}${w.tag ? (w.ok ? `<span class="bk-b ok">${esc(w.tag)}</span>` : `<button type="button" class="bk-b sp-go" data-spgo="${w.n}" title="ระบบแยกให้เอง ยังไม่มีผู้รู้ตรวจ กดเพื่อแยกเอง">ไม่แน่ใจ · แยกเอง ›</button>`) : ''}${w.mean ? `<span class="bkw-m">${esc(w.mean)}</span>` : ''}</li>`).join('')}</ul></section>`).join('') +
-    '<p class="how">จัดกลุ่มตาม DPD ซึ่งบางคำต่างจากตำราไทย (เช่น DPD จัด ภิกฺขุ เป็นกิตก์ กถํ เป็นตัทธิต) · คำที่ DPD ไม่มีแยกด้วยระบบของเรา ป้าย “ไม่แน่ใจ” คือยังไม่มีผู้รู้ตรวจ กดป้ายเพื่อแยกเองได้</p>';
+    `<li><button type="button" class="bkw-w" data-wtk="${w.n}">${esc(w.th)}</button>${w.more.map(m => `<button type="button" class="bkw-w bkw-o" data-wtk="${m.n}">${esc(m.th)}</button>`).join('')}</li>`).join('')}</ul></section>`).join('') +
+    '<p class="how">แตะศัพท์เพื่อดูการแยกศัพท์และรายละเอียดในพจนานุกรม · จัดกลุ่มตาม DPD ซึ่งบางคำต่างจากตำราไทย (เช่น DPD จัด ภิกฺขุ เป็นกิตก์ กถํ เป็นตัทธิต)</p>';
 }
 let bkwOpen = store.get('pali-bkw-open', false), bkwTab = store.get('pali-bkw-tab', 'sandhi');   // kept open from page to page, as a student reads on
 function bkwPick(k, focus) {
@@ -3476,7 +3478,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.67.0';
+$('#ver').textContent = 'เวอร์ชัน 1.68.0';
 }
 </script>
 </body>

@@ -98,8 +98,9 @@ test('ศัพท์ในหน้านี้: one group at a time on tabs, t
   for (const s of ['role="tablist" aria-label="กลุ่มศัพท์"', 'role="tabpanel"', "store.get('pali-bkw-tab', 'sandhi')", "function bkwPick(k, focus)", "['ArrowLeft', 'ArrowRight', 'Home', 'End']", '.bkw-tabs{display:flex']) assert.ok(html.includes(s), s);
   assert.ok(/\.bkw-tabs\{[^}]*position:sticky/.test(html), 'the tabs stay in view');
 });
-test('ไม่แน่ใจ is a button to แก้การแยกคำ, on the word card and in ศัพท์ในหน้านี้', () => {
-  for (const s of ["${info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE :", 'data-spgo="${w.n}"', 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
+test('ไม่แน่ใจ is a button to แก้การแยกคำ on the word card; ศัพท์ในหน้านี้ shows the words only', () => {
+  assert.ok(!html.includes('<span class="bkw-h">'), 'no breakdown in the list'); assert.ok(!html.includes('<span class="bkw-m">'), 'no meaning in the list'); assert.ok(!html.includes('data-spgo="${w.n}"'));
+  for (const s of ["${info.split.src === 'auto' || info.split.src === 'upa' ? SP_UNSURE :", 'function spGo()', "const i = $('#spIn'); if (i) setTimeout(() => i.focus({ preventScroll: true }), 300);", '.bk-b.sp-go{']) assert.ok(html.includes(s), s);
 });
 test('the phone\'s back button stays in the app: a new screen gets an entry, back closes the sheet and the settings first', () => {
   for (const s of ["function navCheck()", "window.history.pushState({ paliS: 1 }, '');", "async function navRestore(s)", "function ovPush(n)", "function ovDone(n)", "ovPush('ws');", "ovDone('ws'); }", "ovPush('set'); };", "function drawerClose()", "if (retInHist()) navBack();", "if (ovOpen) { const n = ovOpen; ovOpen = null;"]) assert.ok(html.includes(s), s);
