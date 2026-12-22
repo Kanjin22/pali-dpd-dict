@@ -3,7 +3,8 @@ const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 const grab = re => { const m = html.match(re); assert.ok(m, String(re)); return m[0]; };
-const linkParse = new Function(grab(/const linkParse = [\s\S]*?: null; };/) + '\nreturn linkParse;')();
+const linkParse = new Function(grab(/const SET_MAX = [\s\S]*?: null; };/) + '\nreturn linkParse;')();
+const setHashOf = new Function(grab(/const SET_MAX = \d+;/) + grab(/const setHashOf = [^\n]*/) + '\nreturn setHashOf;')();
 const linkHashOf = new Function(grab(/const linkHashOf = [\s\S]*?: '';/) + '\nreturn linkHashOf;')();
 const backupMerge = new Function(grab(/function backupMerge\(here, file\) \{[\s\S]*?\n  return out;\n\}/) + '\nreturn backupMerge;')();
 
@@ -26,6 +27,20 @@ test('the address follows the screen: a book page, the word searched, or nothing
   assert.equal(linkHashOf({ k: 'roots' }, 'ธมฺมํ'), '');
   const h = linkHashOf(null, 'ธมฺมํ'); assert.deepEqual(linkParse(h), { w: 'ธมฺมํ' });   // what is written is read back
 });
+test('a word set: its title and words go into the link and come back the same', () => {
+  const keys = ['D:dhamma 1.01', 'W:bhikkhave', 'D:purisa 1'];
+  const h = setHashOf('ศัพท์ธรรมบท ภาค ๑ เรื่องที่ ๑', keys);
+  assert.deepEqual(linkParse(h), { s: 'ศัพท์ธรรมบท ภาค ๑ เรื่องที่ ๑', i: keys });
+  assert.equal(linkHashOf({ k: 'set', hash: h, set: {} }, ''), h);                   // the address stays on the set
+  assert.equal(linkHashOf({ k: 'cards', set: { hash: h } }, ''), h);                 // and on its cards
+  assert.equal(linkHashOf({ k: 'cards', set: null }, ''), '');                       // the bookmarks' cards have no link
+});
+test('a word set link: no title gives a default, odd keys are dropped, repeats once, at most 150 words', () => {
+  assert.deepEqual(linkParse('#s=&i=W:a~X:b~W:a~D:'), { s: 'ชุดศัพท์', i: ['W:a'] });
+  assert.equal(linkParse('#s=x&i='), null);
+  const many = Array.from({ length: 200 }, (_, i) => 'W:w' + i);
+  assert.equal(linkParse(setHashOf('x', many)).i.length, 150);
+});
 test('importing a backup joins the bookmarks and history, and takes the file for the rest', () => {
   const here = { 'pali-bm': JSON.stringify([{ k: 'd:1' }, { k: 'd:2' }]), 'pali-hist': JSON.stringify(['a', 'b']), 'pali-book-pos': '{"id":"dhp1","n":3}', 'pali-fix': '[1]' };
   const file = { 'pali-bm': JSON.stringify([{ k: 'd:2' }, { k: 'd:9' }]), 'pali-hist': JSON.stringify(['b', 'c']), 'pali-book-pos': '{"id":"dhp5","n":7}' };
@@ -40,5 +55,5 @@ test('a broken list in the file or on the phone does not stop the import', () =>
   assert.deepEqual(JSON.parse(out['pali-bm']), []);
 });
 test('the page has the share button, the backup buttons, and LINE keeps the link', () => {
-  for (const s of ['id="bkLink"', 'id="bkupSave"', 'id="bkupLoad"', "'?openExternalBrowser=1' + location.hash", 'if (linkWait) linkOpen(location.hash)']) assert.ok(html.includes(s), s);
+  for (const s of ['id="bkLink"', 'id="bkupSave"', 'id="bkupLoad"', 'data-setshare="1"', 'id="setCards"', 'id="setKeep"', "'?openExternalBrowser=1' + location.hash", 'if (linkWait) linkOpen(location.hash)']) assert.ok(html.includes(s), s);
 });
