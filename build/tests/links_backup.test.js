@@ -250,6 +250,12 @@ test('the word card: each row DPD\'s Roman line, and under it the สนาม�
   assert.equal(at('na > a + dur + √thūl > thull + a', 'adj', 'kita', 'aduṭṭhulla'), 'na > a + dur + √thūl > thull + อ', 'not "อัน…ได้โดยยาก": อ');
   assert.equal(at('dur + √jīv + a', 'adj', 'kita', 'dujjīva'), 'dur + √jīv + อ', 'ภาวสาธนะ: อ'); assert.equal(at('su + √man + a', 'adj', 'kita', 'sumana'), 'su + √man + อ');
   assert.equal(at('dur + √kar + a + tā', 'fem', 'taddhita', 'dukkaratā'), 'dur + √kar + ข + ตา'); assert.equal(at('ni + √vas + a', 'masc', 'kita', 'nivāsa'), 'ni + √vas + อ', 'no ทุ สุ: อ');
+  // round 2 (docs/suffix-names-round2.md)
+  assert.equal(at('√lī > le + *aṇa', 'nt', 'kita', 'leṇa'), '√lī > le + ยุ (แปลง ยุ เป็น อน, น เป็น ณ)');
+  assert.equal(at('√vac > vāc + *ā', 'fem', 'kita', 'vācā'), '√vac > vāc + ณ + อา (อิต.ปัจจัย)'); assert.equal(at('√dar > dār + *u', 'nt', 'kita', 'dāru'), '√dar > dār + ณุ');
+  assert.equal(at('dalidda > dālidda + *iya', 'nt', 'taddhita', 'dāliddiya'), 'dalidda > dālidda + อิย (ณฺย ปัจจัย, อิ อาคม)');
+  assert.equal(at('nara > nāra + *ī', 'fem', 'taddhita', 'nārī'), 'nara > nāra + อี');
+  assert.equal(at('anu + √tap > tāp + *iya', 'ptp', 'kicca', 'anutāpiya'), 'anu + √tap > tāp + อิย (ณฺย ปัจจัย, อิ อาคม)');
   assert.equal(at('√kar + ma', 'nt', 'kita', 'kamma 1'), '√kar + รมฺม'); assert.equal(at('√dā + ma', 'masc', 'kita', 'dāma'), '√dā + ม');
   assert.equal(at('√kar > kir + iya', 'nt', 'kita', 'kiriya'), '√kar > kir + ริริย'); assert.equal(at('√aggh + iya', 'adj', 'kita', 'agghiya'), '√aggh + iya', 'ริริย on √kar only');
   assert.equal(at('√es + anā', 'fem', 'kita', 'esanā'), '√es + ยุ (แปลง ยุ เป็น อน) + อา (อิต.ปัจจัย)'); assert.equal(at('anu + √kamp + ā', 'fem', 'kita', 'anukampā'), 'anu + √kamp + อ + อา (อิต.ปัจจัย)');
@@ -263,6 +269,17 @@ test('the word card: each row DPD\'s Roman line, and under it the สนาม�
   for (const s of ["['หมวด/ปัจจัย', root ?", "parts(g('root_base'), () => baseSub, true)", 'const slTwo = ', ".dl-sl{", "8: 'curādigaṇa'"]) assert.ok(html.includes(s), s);
   const re = new Function('return ' + html.match(/\[(\/\\\((?!\(\?!\\\*)[^\n]*?\/), '\( \) = อักษรที่ถูกลบ'\]/)[1])();
   assert.ok(re.test('√dhā > (da)h + ita'), 'letters dropped'); assert.ok(!re.test('√kar + *e > kāre (caus)')); assert.ok(!re.test('√vac > vuc + ya > vucca (pass, irreg)'));
+});
+test('the word card: after the สนามหลวง line, the มูลกัจจายน์ sutta of each suffix (ทุกฺกร: ข 560; ยุ 548, แปลง ยุ เป็น อน 622)', () => {
+  const src = [/const FEM_A = [^\n]*/, /const SUT_KITA = [\s\S]*?\]\]\);/, /const SUT_TAD = [\s\S]*?\]\]\);/, /const sfxSuttas = [\s\S]*?\n  return [^\n]*/].map(r => html.match(r)[0]).join('\n');
+  const f = new Function(src + '\n; return sfxSuttas;')();
+  assert.deepEqual(f([['ข ปัจจัย', true]]), [560]);
+  assert.deepEqual(f([[['ยุ ปัจจัย, แปลง ยุ เป็น อน', 'อา (อิต.ปัจจัย)'], true]]), [237, 548, 622]);
+  assert.deepEqual(f([['ณฺย ปัจจัย', true]]), [541]); assert.deepEqual(f([['ณฺย ปัจจัย, อิ อาคม', false]]), [360], 'ตัทธิต ณฺย: another sutta');
+  assert.deepEqual(f([['ณ ปัจจัย', true]]), [], 'no sutta checked: no button');
+  assert.deepEqual(f([['ณุ ปัจจัย', true, '√i']]), [650], 'อายุ'); assert.deepEqual(f([['ณุ ปัจจัย', true, '√bhā']]), [671], 'ภาณุ');
+  assert.deepEqual(f([['โต ปัจจัย', false]]), [248]); assert.deepEqual(f([['โส, แปลง นา เป็น โส', false]]), [105]); assert.deepEqual(f([['โส, แปลง สฺมา เป็น โส', false]]), [106]);
+  assert.ok(html.includes("k => suttaBtns(sfxSuttas(used[k]))"));
 });
 test('index.html: the page\'s own script parses (a test that takes pieces out cannot see a bracket too many)', () => {
   const big = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
