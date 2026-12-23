@@ -1999,9 +1999,12 @@ const TAD_TH = new Map([...[...['a', 'ika', 'ya', 'i', 'eyya', 'era', 'āyana', 
    the first one put on a root is a กิตก์ suffix, those after it, or on a stem in a ตัทธิต word, ตัทธิต ones */
 /* names that hang on the word, not on DPD's letters alone (the teacher, 2026-12-23, by มูลกัจจายน์): กิตก์ na is a ต ปัจจัย
    changed (582 ภิทาทิโต: ภินฺน ทินฺน = อินฺน, ฉนฺน = อนฺน, ขีณ = อีณ; 581 ตราทีหิ: ติณฺณ ชิณฺณ, ปุณฺณ of ปูร = อิณฺณ), อิน in ชิน (558);
-   other na words (หีน, สุวณฺณ, ตุนฺน) no name; ma = รมฺม on ธร กร and the like (531), ม on ทา ภี สี ... (628); iya = ริริย on กร only (554);
+   other na words (หีน, สุวณฺณ, ตุนฺน) no name; a after a root with ทุ สุ before it = ข (560) in the words meaning "อัน…ได้โดยยาก/ง่าย", a กัมมสาธนะ (อินทสโร: ทุกฺกร ทุลฺลภ สุกร สุวจ);
+   not in ทุชฺชีว สุชีว (ภาวสาธนะ, อ), ทุคฺคม (อ), nor in ทุมฺมน สุมน ทุพฺพล (a noun after ทุ สุ, a สมาส): KHA lists them; ma = รมฺม on ธร กร and the like (531), ม on ทา ภี สี ... (628); iya = ริริย on กร only (554);
    a feminine อา after the suffix as a piece of its own: anā = ยุ + อา (อิต.ปัจจัย), ikā = ณิก + อา */
 const FEM_A = 'อา (อิต.ปัจจัย)';
+const KHA = ['dukkara', 'dukkhama', 'duccaja', 'duccara', 'duttara', 'duddama', 'dubbaca', 'dubbhara', 'dullabha', 'dussaha', 'durakkha', 'duppūra',
+  'sukara', 'sucara', 'supūra', 'subbaca', 'suvaca', 'subhara', 'sulabha', 'sudukkara', 'suduttara', 'sudubbudha', 'sudullabha', 'suggaha', 'subhuja'];
 const sfxName = (t, kita, pos, lem, ts) => {
   const w = String(lem || '').replace(/ \d.*$/, '');
   if (kita) {
@@ -2010,6 +2013,8 @@ const sfxName = (t, kita, pos, lem, ts) => {
       const to = { innaa: 'อินฺน', annaa: 'อนฺน', iṇṇaa: 'อิณฺณ', īṇaa: 'อีณ' }[e + 'a'] || (e === 'uṇṇa' && root === '√pūr' ? 'อิณฺณ' : '');
       return to ? `ต ปัจจัย, แปลง ต เป็น ${to}` : w === 'jina' ? 'อิน ปัจจัย' : ''; }
     if (t === 'ma') return /r$/.test(root) ? 'รมฺม ปัจจัย' : 'ม ปัจจัย';
+    if (t === 'a') { const tk = ts.map(x => x.trim()).filter(x => x && x !== '+' && x !== '>'), ri = tk.findIndex(x => x.startsWith('√'));
+      if (ri > 0 && ['dur', 'su'].includes(tk[ri - 1]) && KHA.some(k => w.startsWith(k))) return 'ข ปัจจัย'; }
     if (t === 'iya') return ts.some(x => x.trim() === '√kar') ? 'ริริย ปัจจัย' : '';
     if (t === 'ā') return pos === 'fem' ? ['อ ปัจจัย', FEM_A] : '';
     if (t === 'anā') return [SFX_TH.get('ana'), FEM_A];
@@ -3545,7 +3550,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.71.0';
+$('#ver').textContent = 'เวอร์ชัน 1.71.1';
 }
 </script>
 </body>
