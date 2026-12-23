@@ -1922,7 +1922,8 @@ const MARKS = [[/\*/, '* = ปัจจัยนี้ทำให้พฤท�
 const SFX_TH = new Map([['ta', 'ต ปัจจัย'], ['ita', 'ต ปัจจัย, อิ อาคม'], ['ana', 'ยุ ปัจจัย, แปลง ยุ เป็น อน'], ['aṇa', 'ยุ ปัจจัย, แปลง ยุ เป็น อน, น เป็น ณ'], ['a', 'อ ปัจจัย'], ['*a', 'ณ ปัจจัย'],
   ['ti', 'ติ ปัจจัย'], ['tabba', 'ตพฺพ ปัจจัย'], ['itabba', 'ตพฺพ ปัจจัย, อิ อาคม'], ['anīya', 'อนีย ปัจจัย'], ['aka', 'ณฺวุ ปัจจัย, แปลง ณฺวุ เป็น อก'],
   ['*aka', 'ณฺวุ ปัจจัย, แปลง ณฺวุ เป็น อก'], ['tar', 'ตุ ปัจจัย'], ['ī', 'ณี ปัจจัย'], ['*ī', 'ณี ปัจจัย'], ['ya', 'ณฺย ปัจจัย'], ['*ya', 'ณฺย ปัจจัย'],
-  ['anta', 'อนฺต ปัจจัย'], ['nta', 'อนฺต ปัจจัย'], ['māna', 'มาน ปัจจัย'], ['tvā', 'ตฺวา ปัจจัย'], ['itvā', 'ตฺวา ปัจจัย, อิ อาคม'], ['tuṃ', 'ตุํ ปัจจัย'], ['ituṃ', 'ตุํ ปัจจัย, อิ อาคม']]);
+  ['anta', 'อนฺต ปัจจัย'], ['nta', 'อนฺต ปัจจัย'], ['māna', 'มาน ปัจจัย'], ['tvā', 'ตฺวา ปัจจัย'], ['itvā', 'ตฺวา ปัจจัย, อิ อาคม'], ['tuṃ', 'ตุํ ปัจจัย'], ['ituṃ', 'ตุํ ปัจจัย, อิ อาคม'],
+  ['i', 'อิ ปัจจัย'], ['u', 'อุ ปัจจัย'], ['ra', 'ร ปัจจัย'], ['itar', 'ตุ ปัจจัย, อิ อาคม'], ['tu', 'ตุ ปัจจัย'], ['*ana', 'ยุ ปัจจัย'], ['*i', 'ณิ ปัจจัย'], ['eyya', 'ณฺย ปัจจัย']]);
 const sfxTh = (con, pos) => { const l = String(con || '').split('\n')[0]; if (!l.includes('√') || VERB_POS.has(pos)) return ''; return SFX_TH.get(l.split('+').pop().split('>')[0].trim()) || ''; };
 const sfxNote = (con, pos) => { const t = sfxTh(con, pos); return t ? ` (${t})` : ''; };
 /* the ending of an ākhyāta verb, named as the Thai school books name it: วสิ = √วสฺ + อิ (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ).
@@ -1993,15 +1994,38 @@ const baseSub = (t, sep) => sep === '+' && BASE_SL.has(t) ? BASE_SL.get(t) : nul
    DPD's a, ika, ya with no * too: the books call them ณ ณิก ณฺย where there is nothing to strengthen (ปณฺฑิจฺจํ = ปณฺฑิต + ณฺย;
    the teacher: เรียกเป็น ณ ด้วย). Others (*iya, *ikā…) wait in docs/suffix-names-draft.md */
 // *mī: สํ ธนํ อสฺสตฺถีติ สามี, ส บทหน้า, อามี ปัจจัย (the teacher); DPD's steps kept: ส > สา + อามี
-const TAD_TH = new Map([...[...['a', 'ika', 'ya', 'i', 'eyya', 'era', 'āyana', 'āna'].map(x => '*' + x), 'a', 'ika', 'ya'].map(x => [x, `${P.romanToThai('ṇ' + x.replace('*', ''))} ปัจจัย`]), ['*mī', 'อามี ปัจจัย']]);
+const TAD_TH = new Map([...[...['a', 'ika', 'ya', 'i', 'eyya', 'era', 'āyana', 'āna'].map(x => '*' + x), 'a', 'ika', 'ya'].map(x => [x, `${P.romanToThai('ṇ' + x.replace('*', ''))} ปัจจัย`]), ['*mī', 'อามี ปัจจัย'], ...[['ka', 'ก'], ['tā', 'ตา'], ['tta', 'ตฺต'], ['ī', 'อี'], ['tara', 'ตร'], ['vant', 'วนฺตุ'], ['mant', 'มนฺตุ'], ['to', 'โต'], ['so', 'โส'], ['iya', 'อิย']].map(([x, n]) => [x, n + ' ปัจจัย'])]);
 /* every suffix after the root or stem, not only the last: √sam > sām + aṇa + *era -> √สมฺ > สามฺ + ยุ (…) + เณร (the teacher);
    the first one put on a root is a กิตก์ suffix, those after it, or on a stem in a ตัทธิต word, ตัทธิต ones */
-const sfxSub = (l, pos, d) => VERB_POS.has(pos) || (!l.includes('√') && d !== 'taddhita') ? null : (t, sep, last, k, ts) => {
+/* names that hang on the word, not on DPD's letters alone (the teacher, 2026-12-23, by มูลกัจจายน์): กิตก์ na is a ต ปัจจัย
+   changed (582 ภิทาทิโต: ภินฺน ทินฺน = อินฺน, ฉนฺน = อนฺน, ขีณ = อีณ; 581 ตราทีหิ: ติณฺณ ชิณฺณ, ปุณฺณ of ปูร = อิณฺณ), อิน in ชิน (558);
+   other na words (หีน, สุวณฺณ, ตุนฺน) no name; ma = รมฺม on ธร กร and the like (531), ม on ทา ภี สี ... (628); iya = ริริย on กร only (554);
+   a feminine อา after the suffix as a piece of its own: anā = ยุ + อา (อิต.ปัจจัย), ikā = ณิก + อา */
+const FEM_A = 'อา (อิต.ปัจจัย)';
+const sfxName = (t, kita, pos, lem, ts) => {
+  const w = String(lem || '').replace(/ \d.*$/, '');
+  if (kita) {
+    const root = (ts.find(x => /^\s*√/.test(x)) || '').trim().replace(/\s+\d+$/, '');
+    if (t === 'na') { const e = (w.match(/(inn|ann|iṇṇ|uṇṇ|īṇ)a/g) || []).pop() || '';
+      const to = { innaa: 'อินฺน', annaa: 'อนฺน', iṇṇaa: 'อิณฺณ', īṇaa: 'อีณ' }[e + 'a'] || (e === 'uṇṇa' && root === '√pūr' ? 'อิณฺณ' : '');
+      return to ? `ต ปัจจัย, แปลง ต เป็น ${to}` : w === 'jina' ? 'อิน ปัจจัย' : ''; }
+    if (t === 'ma') return /r$/.test(root) ? 'รมฺม ปัจจัย' : 'ม ปัจจัย';
+    if (t === 'iya') return ts.some(x => x.trim() === '√kar') ? 'ริริย ปัจจัย' : '';
+    if (t === 'ā') return pos === 'fem' ? ['อ ปัจจัย', FEM_A] : '';
+    if (t === 'anā') return [SFX_TH.get('ana'), FEM_A];
+  } else {
+    if (t === 'ā') return ['', FEM_A];
+    if (t === 'ikā') return [TAD_TH.get('ika'), FEM_A];
+  }
+  return (kita ? SFX_TH : TAD_TH).get(t) || '';
+};
+const sfxSub = (l, pos, d, lem) => VERB_POS.has(pos) || (!l.includes('√') && d !== 'taddhita') ? null : (t, sep, last, k, ts) => {
   const r = ts.findIndex(x => /^\s*√/.test(x)), from = r < 0 ? 0 : r; if (sep !== '+' || k <= from) return null;
   const kita = r >= 0 && !ts.slice(r + 1, k - 1).some(x => x.trim() === '+');
-  const n = (kita ? SFX_TH : TAD_TH).get(t); if (!n) return null;
-  if (n.includes('อาคม')) return `${P.romanToThai(t)} (${n})`;   // อิต (ต ปัจจัย, อิ อาคม): DPD's letters kept, the อาคม in them named
-  const [head, ...rest] = n.split(', '); return head.replace(/ ปัจจัย$/, '') + (rest.length ? ` (${rest.join(', ')})` : '');
+  const n = sfxName(t, kita, pos, lem, ts) || (kita && d === 'taddhita' && TAD_TH.get(t)); if (!n) return null;   // ธีมนฺตุ: √dhī + mant, a ตัทธิต suffix on a root word
+  const one = n => { if (n.includes('อาคม')) return `${P.romanToThai(t)} (${n})`;   // อิต (ต ปัจจัย, อิ อาคม): DPD's letters kept, the อาคม in them named
+    const [head, ...rest] = n.split(', '); return head.replace(/ ปัจจัย$/, '') + (rest.length ? ` (${rest.join(', ')})` : ''); };
+  return Array.isArray(n) ? [n[0] && one(n[0]), n[1]].filter(Boolean).join(' + ') : one(n);   // ยุ (แปลง ยุ เป็น อน) + อา (อิต.ปัจจัย)
 };
 // an ākhyāta's ending by its วิภัตติ: ti -> ติ (ติ วิภัตติ วัตตมานา); √kar + i -> อี (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)
 const verbSub = (l, pos) => { const n = vibNote(l, pos).slice(2, -1); return n ? (t, sep, last) => last ? `${n.includes('อาคม') ? P.romanToThai(t) : n.split(' ')[0]} (${vibFull(n)})` : null : null; };   // อิํสุ (อุํ วิภัตติ อัชชัตตนี, อิ อาคม, …)
@@ -2009,14 +2033,15 @@ const parts = (v, sub, two) => v ? { html: v.split('\n').filter(l => l.trim()).m
   ? slTwo(l, formula(l, l.includes('√'), v.includes('√'), sub && sub(l, k)))
   : `<span class="fx">${formula(l, l.includes('√'), v.includes('√'))}</span> <span class="rom">(${esc(l.trim())})</span>`).join('<br>') +
   MARKS.filter(([re]) => re.test(v)).map(([, t]) => `<br><span class="how">${esc(t)}</span>`).join('') } : '';
-const sfxParts = (con, pos, d) => parts(con, l => sfxSub(l, pos, d), true);
+const sfxParts = (con, pos, d, lem) => parts(con, l => sfxSub(l, pos, d, lem), true);
 
 /* ---------- more from DPD: kita/taddhita and suffix, sound changes, variants, commentary, frequency, word families ---------- */
 const DERIV = { kita: 'กิตก์', taddhita: 'ตัทธิต', kicca: 'กิตก์ (กิจจปัจจัย)' };
 const thLetters = v => v.replace(/[a-zāīūṃṅñṭḍṇḷ]+/gi, m => P.romanToThai(m.toLowerCase()));
-function derivRow(d, sf) {
+function derivRow(d, sf, pos, lem, con) {
   if (!d && !sf) return '';
-  let sl = (d === 'kita' || d === 'kicca' ? SFX_TH : d === 'taddhita' ? TAD_TH : new Map()).get(sf);   
+  let sl = d === 'kita' || d === 'kicca' || d === 'taddhita' ? sfxName(sf, d !== 'taddhita', pos, lem, String(con || '').split('\n')[0].split(/\s*[+>]\s*/)) : '';
+  if (Array.isArray(sl)) sl = sl.filter(Boolean).join(' + ');   
   if (sl === `${thLetters(sf)} ปัจจัย`) sl = '';
   const th = [DERIV[d] || d, sf ? (sl ? `ลง ${sl}` : `ลง ${thLetters(sf)} ปัจจัย`) : ''].filter(Boolean).join(' · ');   // ลง ต ปัจจัย, อิ อาคม (kita · ita)
   return { html: `<span class="fx">${esc(th)}</span> <span class="rom">(${esc([d, sf].filter(Boolean).join(' · '))})</span>` };
@@ -2149,7 +2174,7 @@ function entry(h, bkSeen) {
     ['ธาตุ', rk ? { html: slTwo(`${rk}${root ? ' · ' + root[0] : ''}`, rootLine(rk, root, P.wordPrefixes(g('construction')))) } : ''],
     ['หมวด/ปัจจัย', root ? { html: slTwo(`${GROUP_ROM[root[1]] || ''}${root[2] ? ' · ' + root[2] : ''}`, `${esc(ROOT_GROUP[root[1]] || '')}${root[2] ? ` · ปัจจัย ${esc(groupSfx(root[2]))}` : ''}`) } : ''],
     ['ฐานธาตุ', parts(g('root_base'), () => baseSub, true)],   // rows of their own, under ธาตุ (the teacher)
-    ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i, pos) : sfxParts(g('construction'), pos, g('derivative'))], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
+    ['แยกศัพท์', VERB_POS.has(pos) && hasTable(h.i) ? verbParts(g('construction'), h.i, pos) : sfxParts(g('construction'), pos, g('derivative'), lemma)], ['กิตก์/ตัทธิต', derivRow(g('derivative'), g('suffix'), pos, lemma, g('construction'))], ['การแปลงเสียง', phonRow(g('phonetic'))], ['ชนิดสมาส', compoundTh(g('compound_type'))], ['รูปวิเคราะห์', vigraha(g('compound_construction'))],
     ['มาจาก', words(g('derived_from'))], ['ใช้กับ', gram(g('plus_case'), true)], ['สันสกฤต', g('sanskrit')],
     ['รูปเสียงอื่น', words(g('var_phonetic'))], ['ฉบับอื่นเป็น', words(g('var_text'))],
     ['ไวพจน์', words(g('synonym'))], ['คำตรงข้าม', words(g('antonym'))], ['หมายเหตุ', notesRow(g('notes'))]
@@ -3520,7 +3545,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.70.3';
+$('#ver').textContent = 'เวอร์ชัน 1.71.0';
 }
 </script>
 </body>

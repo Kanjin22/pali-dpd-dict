@@ -142,9 +142,9 @@ test('the suffix of a กิตก์ named as the school books name it, next to
   assert.equal(f('√ruh + ta > rūḍha > rūḷha', 'pp'), 'ต ปัจจัย');
   assert.equal(f('√dā + *aka', 'masc'), 'ณฺวุ ปัจจัย, แปลง ณฺวุ เป็น อก');
   assert.equal(f('√gam + a + ti', 'pr'), '', 'ti of a finite verb is a วิภัตติ');
-  assert.equal(f('√dā + na', 'nt'), '', 'not in the list: no guess');
+  assert.equal(f('√dā + ṇa', 'nt'), '', 'not in the list: no guess');
   assert.equal(f('sahāya + ka', 'masc'), '', 'no root');
-  for (const s of ["sfxParts(g('construction'), pos, g('derivative'))", "bkwTh(con[0]) + sfxNote(con[0], pos)", '.sfx{']) assert.ok(html.includes(s), s);
+  for (const s of ["sfxParts(g('construction'), pos, g('derivative'), lemma)", "bkwTh(con[0]) + sfxNote(con[0], pos)", '.sfx{']) assert.ok(html.includes(s), s);
 });
 test('ศัพท์ในหน้านี้: DPD\'s <b> in a compound goes, the word is written whole (ธมฺมสฺส + เทสนา)', () => {
   const P = require('../../pali.js');
@@ -219,24 +219,40 @@ test('ศัพท์ในหน้านี้: an ākhyāta as ธาตุ +
 test('the word card: each row DPD\'s Roman line, and under it the สนามหลวง one in Thai (√dhar + *e > dhāre / √ธรฺ + เณ > ธาเร)', () => {
   const P = require('../../pali.js');
   const src = [/const VERB_POS = [^\n]*/, /const SFX_TH = [\s\S]*?\]\]\);/, /const TAD_TH = [^\n]*/, /const VIB_TH = [\s\S]*?\]\]\);/, /const VIB_FULL = [^\n]*/, /const vibFull = [^\n]*/,
-    /const vibNote = [^\n]*/, /const BASE_SL = [\s\S]*?\]\]\);/, /const baseSub = [^\n]*/, /const sfxSub = [\s\S]*?\n\};/, /const verbSub = [^\n]*/,
+    /const vibNote = [^\n]*/, /const BASE_SL = [\s\S]*?\]\]\);/, /const baseSub = [^\n]*/, /const FEM_A = [^\n]*/, /const sfxName = [\s\S]*?\n\};/, /const sfxSub = [\s\S]*?\n\};/, /const verbSub = [^\n]*/,
     /const GROUP_SFX = [\s\S]*?\]\]\);/, /const groupSfx = [^\n]*/].map(r => html.match(r)[0]).join('\n');
   const f = new Function('P', src + '\n; return { baseSub, sfxSub, verbSub, groupSfx };')(P);
   assert.equal(f.baseSub('*e', '+'), 'เณ'); assert.equal(f.baseSub('iya', '+'), 'อิย (ย ปัจจัย, อิ อาคม)'); assert.equal(f.baseSub('īya', '+'), 'อีย (ย ปัจจัย, อี อาคม)'); assert.equal(f.baseSub('ṃa', '+'), 'ํอ (อ ปัจจัย, นิคคหิต อาคม)');
   assert.equal(f.baseSub('kāre', '>'), null, 'what it makes stays'); assert.equal(f.baseSub('ṭhā', '+'), null, 'no checked name: DPD\'s letters');
-  const at = (l, pos, d) => { const s = f.sfxSub(l, pos, d), ts = l.split(/(\s*[+>]\s*)/); return s && ts.map((t, k) => k % 2 ? t : (s(t.trim(), (ts[k - 1] || '').trim(), k === ts.length - 1, k, ts) || t.trim())).join(''); };
+  const at = (l, pos, d, lem) => { const s = f.sfxSub(l, pos, d, lem), ts = l.split(/(\s*[+>]\s*)/); return s && ts.map((t, k) => k % 2 ? t : (s(t.trim(), (ts[k - 1] || '').trim(), k === ts.length - 1, k, ts) || t.trim())).join(''); };
   assert.equal(at('pa + √dhā > (da)h + ita', 'pp', 'kita'), 'pa + √dhā > (da)h + อิต (ต ปัจจัย, อิ อาคม)');
   assert.equal(at('√sam > sām + aṇa + *era', 'masc', 'taddhita'), '√sam > sām + ยุ (แปลง ยุ เป็น อน, น เป็น ณ) + เณร');
   assert.equal(at('samaṇa + *era', 'masc', 'taddhita'), 'samaṇa + เณร'); assert.equal(at('sa > sā + *mī', 'masc', 'taddhita'), 'sa > sā + อามี');
   assert.equal(at('tela + *ika', 'adj', 'taddhita'), 'tela + ณิก'); assert.equal(at('paṇḍita + *ya', 'nt', 'taddhita'), 'paṇḍita + ณฺย');
   assert.equal(at('pitar > pettar + *eyya', 'masc', 'taddhita'), 'pitar > pettar + เณยฺย'); assert.equal(at('go > gav + *a', 'masc', 'taddhita'), 'go > gav + ณ');
   assert.equal(at('dhamma + ika', 'adj', 'taddhita'), 'dhamma + ณิก'); assert.equal(at('paṇḍita + ya', 'nt', 'taddhita'), 'paṇḍita + ณฺย');
-  assert.equal(at('gotama + a', 'masc', 'taddhita'), 'gotama + ณ'); assert.equal(at('√dhar + ma + ika', 'adj', 'taddhita'), '√dhar + ma + ณิก');
+  assert.equal(at('gotama + a', 'masc', 'taddhita'), 'gotama + ณ'); assert.equal(at('√dhar + ma + ika', 'adj', 'taddhita'), '√dhar + รมฺม + ณิก');
   assert.equal(at('√kar + a', 'masc', 'kita'), '√kar + อ', 'a กิตก์ a stays อ');
-  assert.equal(at('na > a + √jut > jot + *aka + tta', 'nt', 'taddhita'), 'na > a + √jut > jot + ณฺวุ (แปลง ณฺวุ เป็น อก) + tta');
+  assert.equal(at('na > a + √jut > jot + *aka + tta', 'nt', 'taddhita'), 'na > a + √jut > jot + ณฺวุ (แปลง ณฺวุ เป็น อก) + ตฺต');
   assert.equal(f.sfxSub('deva + putta', 'masc', ''), null, 'a compound: no names');
   assert.equal(at('√dā + ana', 'nt', 'kita'), '√dā + ยุ (แปลง ยุ เป็น อน)'); assert.equal(at('√kar > kā + tabba', 'ptp', 'kicca'), '√kar > kā + ตพฺพ');
   assert.equal(f.sfxSub('dhamma + ika', 'adj'), null, 'no root: not a กิตก์ line');
+  // the names the teacher checked on 2026-12-23
+  assert.equal(at('√kas + i', 'fem', 'kita', 'kasi'), '√kas + อิ'); assert.equal(at('√car + itar', 'masc', 'kita', 'caritar'), '√car + อิตรฺ (ตุ ปัจจัย, อิ อาคม)');
+  assert.equal(at('√ud > od + *ana', 'masc', 'kita', 'odana'), '√ud > od + ยุ'); assert.equal(at('√ku > kav + *i', 'masc', 'kita', 'kavi'), '√ku > kav + ณิ');
+  assert.equal(at('√ñā + eyya', 'ptp', 'kicca', 'ñeyya'), '√ñā + ณฺย');
+  assert.equal(at('√chid + na', 'pp', 'kita', 'chinna'), '√chid + ต (แปลง ต เป็น อินฺน)'); assert.equal(at('na > a + √tar > tir + na', 'pp', 'kita', 'atiṇṇa'), 'na > a + √tar > tir + ต (แปลง ต เป็น อิณฺณ)');
+  assert.equal(at('√ji + na', 'masc', 'kita', 'jina 1'), '√ji + อิน'); assert.equal(at('ā + √dī + na', 'adj', 'kita', 'ādīna'), 'ā + √dī + na', 'na in no checked word: DPD\'s letters');
+  assert.equal(at('√chad + na', 'pp', 'kita', 'channa'), '√chad + ต (แปลง ต เป็น อนฺน)'); assert.equal(at('√khī + na', 'pp', 'kita', 'khīṇa'), '√khī + ต (แปลง ต เป็น อีณ)');
+  assert.equal(at('pari + √pūr + na', 'pp', 'kita', 'paripuṇṇa'), 'pari + √pūr + ต (แปลง ต เป็น อิณฺณ)'); assert.equal(at('√rud + na', 'pp', 'kita', 'ruṇṇa'), '√rud + na', 'uṇṇa of a root not ปูร: no name');
+  assert.equal(at('su + √var + na', 'nt', 'kita', 'suvaṇṇa'), 'su + √var + na'); assert.equal(at('√hā > hī + na', 'pp', 'kita', 'hīna'), '√hā > hī + na');
+  assert.equal(at('√kar + ma', 'nt', 'kita', 'kamma 1'), '√kar + รมฺม'); assert.equal(at('√dā + ma', 'masc', 'kita', 'dāma'), '√dā + ม');
+  assert.equal(at('√kar > kir + iya', 'nt', 'kita', 'kiriya'), '√kar > kir + ริริย'); assert.equal(at('√aggh + iya', 'adj', 'kita', 'agghiya'), '√aggh + iya', 'ริริย on √kar only');
+  assert.equal(at('√es + anā', 'fem', 'kita', 'esanā'), '√es + ยุ (แปลง ยุ เป็น อน) + อา (อิต.ปัจจัย)'); assert.equal(at('anu + √kamp + ā', 'fem', 'kita', 'anukampā'), 'anu + √kamp + อ + อา (อิต.ปัจจัย)');
+  assert.equal(at('eka + ikā', 'fem', 'taddhita', 'ekikā'), 'eka + ณิก + อา (อิต.ปัจจัย)'); assert.equal(at('miga + ā', 'fem', 'taddhita', 'migā'), 'miga + อา (อิต.ปัจจัย)');
+  assert.equal(at('dvi > du + ka', 'adj', 'taddhita', 'duka'), 'dvi > du + ก'); assert.equal(at('yāva + vant', 'adj', 'taddhita', 'yāvant'), 'yāva + วนฺตุ');
+  assert.equal(at('√dhī + mant', 'adj', 'taddhita', 'dhīmant'), '√dhī + มนฺตุ', 'a ตัทธิต suffix on a root word: not a กิตก์ name, the ตัทธิต one');
+  assert.equal(at('na > a + √chid + na + ka', 'adj', 'taddhita', 'acchinnaka'), 'na > a + √chid + ต (แปลง ต เป็น อินฺน) + ก');
   assert.equal(f.verbSub('dhāre + ti', 'pr')('ti', '+', true), 'ติ (ติ วิภัตติ วัตตมานา)');
   assert.equal(f.verbSub('√kar + i', 'aor')('i', '+', true), 'อี (อี วิภัตติ อัชชัตตนี, รัสสะเป็น อิ)');
   assert.equal(f.groupSfx('e, aya'), 'เณ, ณย'); assert.equal(f.groupSfx('ṇo, ṇā'), 'ณุ, ณา');
