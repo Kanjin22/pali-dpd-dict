@@ -219,12 +219,13 @@ test('ศัพท์ในหน้านี้: an ākhyāta as ธาตุ +
 test('the word card: each row DPD\'s Roman line, and under it the สนามหลวง one in Thai (√dhar + *e > dhāre / √ธรฺ + เณ > ธาเร)', () => {
   const P = require('../../pali.js');
   const src = [/const VERB_POS = [^\n]*/, /const SFX_TH = [\s\S]*?\]\]\);/, /const TAD_TH = [^\n]*/, /const VIB_TH = [\s\S]*?\]\]\);/, /const VIB_FULL = [^\n]*/, /const vibFull = [^\n]*/,
-    /const vibNote = [^\n]*/, /const BASE_SL = [\s\S]*?\]\]\);/, /const baseSub = [^\n]*/, /const FEM_A = [^\n]*/, /const KHA = [^;]*;/, /const sfxName = [\s\S]*?\n\};/, /const sfxSub = [\s\S]*?\n\};/, /const verbSub = [^\n]*/,
+    /const vibNote = [^\n]*/, /const BASE_SL = [\s\S]*?\]\]\);/, /const baseSub = [^\n]*/, /const FEM_A = [^\n]*/, /const KHA = [^;]*;/, /const sfxName = [\s\S]*?\n\};/, /const KITA_POS = [^\n]*/, /const sfxSub = [\s\S]*?\n\};/, /const verbSub = [^\n]*/,
     /const GROUP_SFX = [\s\S]*?\]\]\);/, /const groupSfx = [^\n]*/].map(r => html.match(r)[0]).join('\n');
   const f = new Function('P', src + '\n; return { baseSub, sfxSub, verbSub, groupSfx };')(P);
   assert.equal(f.baseSub('*e', '+'), 'เณ'); assert.equal(f.baseSub('iya', '+'), 'อิย (ย ปัจจัย, อิ อาคม)'); assert.equal(f.baseSub('īya', '+'), 'อีย (ย ปัจจัย, อี อาคม)'); assert.equal(f.baseSub('ṃa', '+'), 'ํอ (อ ปัจจัย, นิคคหิต อาคม)');
   assert.equal(f.baseSub('kāre', '>'), null, 'what it makes stays'); assert.equal(f.baseSub('ṭhā', '+'), null, 'no checked name: DPD\'s letters');
   const at = (l, pos, d, lem) => { const s = f.sfxSub(l, pos, d, lem), ts = l.split(/(\s*[+>]\s*)/); return s && ts.map((t, k) => k % 2 ? t : (s(t.trim(), (ts[k - 1] || '').trim(), k === ts.length - 1, k, ts) || t.trim())).join(''); };
+  assert.equal(at('vi + hara + nta', 'prp', 'kita', 'viharanta'), 'vi + hara + อนฺต', 'a กิตก์ suffix on a verb stem'); assert.equal(at('ud + gahe + tvāna', 'abs', '', 'uggahetvāna'), 'ud + gahe + ตฺวาน'); assert.equal(at('ā + puccha + iya', 'ger', '', 'āpucchiya'), 'ā + puccha + อิย (ตูนาทิ ปัจจัย, แปลง ตูนาทิ เป็น ย, อิ อาคม)'); assert.equal(at('na > a + kāre + tvā', 'abs', '', 'akāretvā'), 'na > a + kāre + ตฺวา');
   assert.equal(at('pa + √dhā > (da)h + ita', 'pp', 'kita'), 'pa + √dhā > (da)h + อิต (ต ปัจจัย, อิ อาคม)');
   assert.equal(at('√sam > sām + aṇa + *era', 'masc', 'taddhita'), '√sam > sām + ยุ (แปลง ยุ เป็น อน, น เป็น ณ) + เณร');
   assert.equal(at('samaṇa + *era', 'masc', 'taddhita'), 'samaṇa + เณร'); assert.equal(at('sa > sā + *mī', 'masc', 'taddhita'), 'sa > sā + อามี');
@@ -278,8 +279,18 @@ test('the word card: after the สนามหลวง line, the มูลก�
   assert.deepEqual(f([['ณฺย ปัจจัย', true]]), [541]); assert.deepEqual(f([['ณฺย ปัจจัย, อิ อาคม', false]]), [360], 'ตัทธิต ณฺย: another sutta');
   assert.deepEqual(f([['ณ ปัจจัย', true]]), [], 'no sutta checked: no button');
   assert.deepEqual(f([['ณุ ปัจจัย', true, '√i']]), [650], 'อายุ'); assert.deepEqual(f([['ณุ ปัจจัย', true, '√bhā']]), [671], 'ภาณุ');
+  assert.deepEqual(f([['ตูนาทิ ปัจจัย, แปลง ตูนาทิ เป็น ย, แปลง ภ กับ ย เป็น พฺภ', true]]), [597, 600], 'อารพฺภ');
   assert.deepEqual(f([['โต ปัจจัย', false]]), [248]); assert.deepEqual(f([['โส, แปลง นา เป็น โส', false]]), [105]); assert.deepEqual(f([['โส, แปลง สฺมา เป็น โส', false]]), [106]);
   assert.ok(html.includes("k => suttaBtns(sfxSuttas(used[k]))"));
+});
+test('the word card: a กิตก์ line DPD leaves open gets its last suffix from the word (paṭisaṃvedita: pati + saṃ + vede + ita), on the สนามหลวง line only', () => {
+  const f = new Function([/const TAIL = [^\n]*/, /const fillTail = [\s\S]*?: null; \};/].map(r => html.match(r)[0]).join('\n') + ';return fillTail')();
+  assert.equal(f('pati + saṃ + vede +', 'pp', 'paṭisaṃvedita'), 'pati + saṃ + vede + ita');
+  assert.equal(f('pati + saṃ + vede +', 'abs', 'paṭisaṃvedetvā'), 'pati + saṃ + vede + tvā');
+  assert.equal(f('ava + lamba +', 'prp', 'olambamāna'), 'ava + lamba + māna');
+  assert.equal(f('ud + jote +', 'pr', 'ujjoteti'), null, 'not a กิตก์ form: left as it is');
+  assert.equal(f('apa + √har +', 'pp', 'apahaṭa'), null, 'an end the word does not show: left as it is');
+  assert.ok(html.includes("l => fillTail(l, pos, lem)"));
 });
 test('index.html: the page\'s own script parses (a test that takes pieces out cannot see a bracket too many)', () => {
   const big = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length)[0];
