@@ -550,6 +550,80 @@
   // a DPD suffix sign as Thai grammar names it: "*e" เณ, "*āpe" ณาเป, "ṃa" อ (with the niggahita อาคม)
   const SIGN_TH = { '*e': 'เณ', '*aya': 'ณย', '*āpe': 'ณาเป', '*āpaya': 'ณาปย', '*a': 'ณ' };
   const signThai = s => s.split(/\s*\+\s*/).map(x => SIGN_TH[x] || (x.startsWith('ṃ') ? romanToThai(x.slice(1)) + ' (ลงนิคหิตอาคม)' : romanToThai(x.replace(/\*/g, '')))).join(' + ');
-  const api = { signThai, thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, DPD };
+  // ---------- ฉันท์: the syllables of a verse line and its check against a metre ----------
+  // syllables(roman): each vowel makes one syllable, counted across the words of the line. A syllable is ครุ (heavy, g: true) when its
+  // vowel is long (ā ī ū e o), when the niggahita follows it, or when two consonants follow it (the first closes it: la-bhan-to, and
+  // across words: ... ca brahmā); else ลหุ. An aspirate (kh, bh ...) is one consonant. t: its letters, the closing consonant with it.
+  const SY_C = /^(kh|gh|ch|jh|ṭh|ḍh|th|dh|ph|bh|[kgṅcjñṭḍṇtdnpbmyrlḷvsh])/, SY_LONG = new Set(['ā', 'ī', 'ū', 'e', 'o']);
+  function syllables(text) {
+    const s = String(text).toLowerCase().replace(/ṁ/g, 'ṃ').normalize('NFC'), u = []; let w = 0, gap = false, m;
+    for (let i = 0; i < s.length;) {
+      const r = s.slice(i);
+      if ((m = r.match(SY_C))) { if (gap && u.length) w++; gap = false; u.push({ k: 'c', t: m[0], w }); i += m[0].length; }
+      else if (/^[aāiīuūeo]/.test(r)) { if (gap && u.length) w++; gap = false; u.push({ k: 'v', t: r[0], w }); i++; }
+      else if (r[0] === 'ṃ') { u.push({ k: 'n', t: 'ṃ', w }); i++; }
+      else { gap = true; i++; }
+    }
+    const out = []; let on = '';
+    for (let i = 0; i < u.length; i++) {
+      if (u[i].k !== 'v') { if (!out.length || u[i].k === 'c') on += u[i].t; continue; }
+      const v = u[i]; let t = on + v.t, g = SY_LONG.has(v.t), j = i + 1; on = '';
+      if (u[j] && u[j].k === 'n') { t += 'ṃ'; g = true; j++; }
+      const cs = []; while (u[j] && u[j].k === 'c') cs.push(u[j++].t);
+      const next = u[j] && u[j].k === 'v';
+      if (!next) { t += cs.join(''); if (cs.length) g = true; }
+      else if (cs.length >= 2) { t += cs[0]; g = true; on = cs.slice(1).join(''); }
+      else on = cs.join('');
+      out.push({ t, g, w: v.w });
+      i = j - 1;
+    }
+    return out;
+  }
+  // the metres: ● ครุ, ○ ลหุ, ? either. pg: the last syllable of a line may be short where ● is asked (ปาทันตครุ); คลังฉันท์ allows it
+  // in the 11-syllable metres only. วสันตดิลก: ต ภ ช ช ค ค, a break after syllable 8 (วุตโตทัย: วุตฺตา วสนฺตติลกา ตภชา ชคา โค).
+  // ปัฐยาวัตร: 8 syllables; 2–4 not ○○○ (น คณะ) nor ○○● (ส คณะ); 5–7 ○●● (ย) in lines 1 and 3, ○●○ (ช) in lines 2 and 4.
+  const METRES = {
+    pathya: { name: 'ปัฐยาวัตร', n: 8 },
+    indav: { name: 'อินทรวิเชียร', pat: '●●○●●○○●○●●', pg: true },
+    upendav: { name: 'อุเปนทรวิเชียร', pat: '○●○●●○○●○●●', pg: true },
+    indavam: { name: 'อินทรวงศ์', pat: '●●○●●○○●○●○●' },
+    vamsat: { name: 'วังสัฏฐะ', pat: '○●○●●○○●○●○●' },
+    vasanta: { name: 'วสันตดิลก', pat: '●●○●○○○●○○●○●●', pg: true, yati: 8 },
+  };
+  const metrePat = (key, line) => key === 'pathya' ? '????' + (line % 2 ? '○●●' : '○●○') + '?' : METRES[key].pat;
+  // verse(key, line, roman): { syl, need, slots: [{ s, need, ok, end }], ok, done, errs: [{ at, why }] }; line counts from 1
+  function verse(key, line, text) {
+    const syl = syllables(text), need = metrePat(key, line), n = need.length, errs = [];
+    // ปัฐยาวัตร: a left line (1, 3) of 9 syllables (นวักขริก) is allowed for a proper name found in the exam (a person, a place, a dhamma);
+    // the page cannot tell a name, so such a line is neither passed nor failed: nine: true
+    if (key === 'pathya' && line % 2 && syl.length === 9) return { syl, need: '?'.repeat(9), slots: syl.map(s => ({ s, need: '?', ok: true })), ok: false, done: true, nine: true, errs };
+    const slots = syl.map((s, i) => {
+      if (i >= n) { errs.push({ at: i + 1, why: 'เกิน' }); return { s, need: '', ok: false }; }
+      const nd = need[i], end = i === n - 1;
+      const pg = end && !!METRES[key].pg, ok = nd === '?' || (nd === '●' ? s.g || pg : !s.g);
+      if (!ok) errs.push({ at: i + 1, why: nd });
+      return { s, need: nd, ok, end: pg && nd === '●' && !s.g };
+    });
+    if (key === 'pathya' && syl.length >= 4) {
+      const g = syl.slice(1, 4).map(s => s.g ? '●' : '○').join('');
+      if (g === '○○○' || g === '○○●') errs.push({ at: 2, why: g === '○○○' ? 'น' : 'ส' });
+    }
+    return { syl, need, slots, ok: !errs.length && syl.length === n, done: syl.length >= n, errs };
+  }
+  // metreStarts(key, line, '●○●'): the syllables a word of that weight may start at, [{ n, star }] (star: with ปาทันตครุ)
+  function metreStarts(key, line, w) {
+    const need = metrePat(key, line), out = [];
+    for (let n = 1; n + w.length - 1 <= need.length; n++) {
+      let ok = true, star = false;
+      for (let k = 0; k < w.length && ok; k++) {
+        const nd = need[n - 1 + k];
+        if (nd === '?' || nd === w[k]) continue;
+        if (nd === '●' && METRES[key].pg && n + k === need.length) star = true; else ok = false;
+      }
+      if (ok) out.push({ n, star });
+    }
+    return out;
+  }
+  const api = { syllables, verse, METRES, metrePat, metreStarts, signThai, thaiToRoman, romanToThai, inspect, thaiStyleCandidates, exampleToThai, matchRoot, wordPrefixes, entryPrefixes, isThai, fold, cleanLemma, thaiClass, DPD };
   if (typeof module !== 'undefined') module.exports = api; else root.Pali = api;
 })(this);

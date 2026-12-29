@@ -344,6 +344,35 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 @media(max-width:600px){#bkText{padding:16px 14px}}
 
 .bk-tp{margin:8px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}.bk-tp>summary{cursor:pointer;padding:12px 2px;font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe)}.bk-tp>summary small{font-weight:400;font-size:13px;color:var(--mute)}.bk-tp[open]{padding-bottom:4px}
+.ch-tab{margin:10px 0;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:0 12px}
+.ch-tab>summary{font:600 17px/1.4 "Noto Serif Thai",serif;color:var(--robe);min-height:48px;display:flex;align-items:center;cursor:pointer}
+.ch-tab h3{margin:16px 0 6px;font-size:17px;color:var(--robe)}.ch-tab h4{margin:12px 0 4px;font-size:15px;color:var(--saff)}
+.ch-tab p,.ch-tab li{font-size:15px;line-height:1.8}.ch-tw{overflow-x:auto;margin:6px 0 12px;-webkit-overflow-scrolling:touch}
+.ch-t{border-collapse:collapse;font-size:15px;min-width:100%}.ch-t th,.ch-t td{border:1px solid var(--line);padding:5px 8px;text-align:start;vertical-align:top;white-space:pre-line}
+.ch-t th{background:color-mix(in srgb,var(--robe) 9%,var(--card));color:var(--robe);font-weight:600;position:sticky;top:0;white-space:nowrap}
+.ch-t td.pl{font-family:"Noto Serif Thai",serif;white-space:nowrap}
+.cp-line{margin:14px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.cp-line.on{border-color:color-mix(in srgb,var(--robe) 45%,var(--line))}.cp-line label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.cp-in{width:100%;font:500 21px/1.4 "Noto Serif Thai","Noto Serif",serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 10px;min-height:46px}
+.cp-slots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px}
+.cp-s{font:inherit;display:flex;flex-direction:column;align-items:center;min-width:40px;min-height:44px;padding:2px 5px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.cp-s .n{font-size:13px;line-height:1.3;color:var(--mute)}.cp-s .t{font:500 16px/1.4 "Noto Serif Thai",serif}.cp-s .i{font-size:11px;color:var(--mute)}
+.cp-s.ok{border-color:color-mix(in srgb,var(--robe) 55%,transparent);background:color-mix(in srgb,var(--robe) 8%,var(--bg))}
+.cp-s.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 12%,var(--bg))}.cp-s.cur{outline:2px solid var(--saff);outline-offset:1px}.cp-s.ws{margin-left:8px}.cp-s.yt{margin-left:18px}
+.cp-msg{font-size:15px;margin:4px 0 0}.cp-msg.ok{color:var(--robe);font-weight:600}.cp-msg.bad{color:light-dark(#a8321f,#f08a7a)}
+.cp-sug{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.cp-sug h3{margin:0 0 6px;font-size:16px;color:var(--robe)}
+.cp-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cp-w{font:inherit;text-align:start;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 10px;min-height:44px;cursor:pointer;max-width:100%}
+.cp-w b{font:600 17px "Noto Serif Thai",serif;color:var(--robe)}.cp-w .p{margin-left:6px;letter-spacing:1px}.cp-w .m{display:block;font-size:13px;color:var(--mute)}
+/* the boxed tables (ตารางแจก, คลังฉันท์): rounded corners. Collapsed borders take no radius, so the cells draw only their right and bottom lines and the corner cells are rounded */
+:is(table.inf,.ch-t){border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px}
+:is(table.inf,.ch-t) :is(th,td){border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+:is(table.inf,.ch-t) tr>:last-child{border-right:0}
+:is(table.inf,.ch-t)>:is(thead,tbody,tfoot):last-child>tr:last-child>*{border-bottom:0}
+:is(table.inf,.ch-t)>thead>tr:first-child>:first-child,:is(table.inf,.ch-t):not(:has(>thead))>tbody:first-of-type>tr:first-child>:first-child{border-top-left-radius:9px}
+:is(table.inf,.ch-t)>thead>tr:first-child>:last-child,:is(table.inf,.ch-t):not(:has(>thead))>tbody:first-of-type>tr:first-child>:last-child{border-top-right-radius:9px}
+:is(table.inf,.ch-t)>:is(thead,tbody,tfoot):last-child>tr:last-child>:first-child{border-bottom-left-radius:9px}
+:is(table.inf,.ch-t)>:is(thead,tbody,tfoot):last-child>tr:last-child>:last-child{border-bottom-right-radius:9px}.ch-pick{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0 2px;font-size:15px;color:var(--mute)}.ch-pick select{font:inherit;min-height:44px;margin-left:4px;padding:0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}.ch-pick select:disabled{opacity:.5}
+.ch-n{font-size:14px;color:var(--mute);margin:4px 0}
 .bk-zone{margin:22px 0 4px;padding-top:12px;border-top:2px solid var(--leaf2);color:var(--robe)}#bkPick>.bk-zone:first-child{margin-top:12px}#bkPick h3{margin:14px 0 6px;font-size:16px}
 .bk-tx{margin:0 0 .45em;font:400 18px/1.85 "Noto Serif Thai",serif;overflow-wrap:anywhere}.bk-tx.ind{text-indent:1.6em}.bk-tx.g{margin-left:1.6em;color:var(--robe)}.bk-gap{height:.5em}
 .bk-h{font:700 19px/1.6 "Noto Serif Thai",serif;color:var(--robe);margin:.9em 0 .4em}.bk-h.lv1{text-align:center;font-size:21px}.bk-find{list-style:none;margin:8px 0;padding:0}.bk-find button{font:inherit;display:block;width:100%;text-align:start;padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer}.bk-find b{color:var(--robe)}.bk-find .snip{display:block;margin-top:4px;font:400 16px/1.6 "Noto Serif Thai",serif}.bk-find mark,mark.bkq{background:var(--leaf);color:inherit;border-radius:4px;padding:0 2px}#bkFindQ{width:100%;box-sizing:border-box;font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
@@ -1572,6 +1601,8 @@ async function navRestore(s) {
   else if (v.k === 'roots') rootsTable();
   else if (v.k === 'infl') inflOpen();
   else if (v.k === 'vig') vigOpen();
+  else if (v.k === 'chanda') await chandaOpen();
+  else if (v.k === 'compose') await composeOpen();
   else if (v.k === 'read') readerOpen();
   else if (v.k === 'bm' || v.k === 'cards') bmOpen();
   else if (v.k === 'set' && v.set) setShow(v.set);
@@ -2964,9 +2995,10 @@ function bkPickHtml(books) {
   const gramHtml = gram.length ? `<h2 class="bk-zone">บาลีไวยากรณ์ <small>อ่านเป็นตัวหนังสือ มีสารบัญ</small></h2>
     <p class="how" style="margin:0 0 8px">ตำราภาษาไทยของ อ.เวทย์ (แตะเชิงอรรถ รู. กจฺ. โมค. เพื่อเปิดสูตรนั้น) และต้นฉบับบาลีฉบับฉัฏฐสังคายนา</p>${list(gram)}` : '';
   const tipiHtml = bkTipiHtml(books.filter(b => b.group === 'tipi')) + `<div class="bk-abbr">${abbrHtml()}</div>`;
-  if (!bkClass) return head + chips + list(study) + gramHtml + tipiHtml;
+  const chHtml = `<h3>แต่งฉันท์ <small>ป.ธ.๘ · ผังฉันท์ ศัพท์แยกตามครุ-ลหุ ฉันท์สำเร็จรูป</small></h3><div class="bk-books"><button type="button" class="bk-book" id="chOpen"><b>คลังฉันท์สำเร็จรูป</b><span class="how">ค้นศัพท์ได้</span></button><button type="button" class="bk-book" id="cpOpen"><b>แต่งฉันท์</b><span class="how">ตรวจคณะ เสนอศัพท์</span></button></div>`;
+  if (!bkClass) return head + chips + list(study) + chHtml + gramHtml + tipiHtml;
   return head + chips + `<h3>แปลมคธเป็นไทย</h3>${tr.length ? list(tr) : ''}`
-    + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + gramHtml + tipiHtml;
+    + (rev.length ? `<h3>แปลไทยเป็นมคธ <small>ต้นฉบับบาลี</small></h3>${list(rev)}` : '') + (bkClass === 8 ? chHtml : '') + gramHtml + tipiHtml;
 }
 // the Tipiṭaka: a fold for each piṭaka or nikāya, and in it the Pāḷi, the aṭṭhakathā and the ṭīkā
 function bkTipiHtml(tp) {
@@ -2980,6 +3012,228 @@ function bkTipiHtml(tp) {
       return `<details class="bk-tp"><summary>${esc(sec.t)} <small>${bkNum(bs.length)} คัมภีร์</small></summary>${parts}</details>`;
     }).join('');
 }
+/* ---------- คลังฉันท์: the verse-making tables (data/chanda.json, from the doc "คลังฉันท์สำเร็จรูป", build: docx export -> tabs of blocks
+   {h,t} {p} {li} {tb,pc}; pc = the columns that hold Pali). The patterns of the metres, the words by their ครุ-ลหุ, ready verses and a worked
+   example. A Pali word in a table opens in the sheet, as a word in a book does; the box keeps only the table rows that hold what is typed ---------- */
+let CH = null, chQ = '', chM = '', chAt = 0;
+// the metre columns of the word tables, as the filter names them
+const CH_MC = { 'อินทรวิเชียร': 'indav', 'อุเปนทรวิเชียร': 'upendav', 'อินทรวงศ์': 'indavam', 'วังสัฏฐะ': 'vamsat', 'ปัฐยา ซ้าย': 'pathya1', 'ปัฐยา ขวา': 'pathya2', 'เริ่มพยางค์ในบาทซ้าย': 'pathya1', 'เริ่มพยางค์ในบาทขวา': 'pathya2', 'วสันตดิลก': 'vasanta' };
+const CH_MN = [['indav', 'อินทรวิเชียร', 11], ['upendav', 'อุเปนทรวิเชียร', 11], ['indavam', 'อินทรวงศ์', 12], ['vamsat', 'วังสัฏฐะ', 12], ['vasanta', 'วสันตดิลก', 14], ['pathya1', 'ปัฐยาวัตร บาทซ้าย', 8], ['pathya2', 'ปัฐยาวัตร บาทขวา', 8]];
+const chWord = w => { const m = w.match(/^([^ก-๎]*)([ก-๎]+)([^ก-๎]*)$/);
+  return m ? esc(m[1]) + `<button type="button" class="see" data-fw="${esc(P.thaiToRoman(m[2]))}">${esc(m[2])}</button>` + esc(m[3]) : esc(w); };
+const chPali = c => c.split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : chWord(w)).join('');
+// วสันตดิลก is not in คลังฉันท์: the page adds it, worked out from each word's แบบ, with its section among the metres
+const CH_ADD = 'วสันตดิลก';
+// each metre's definition verse (ลักษณะ) in วุตโตทัย, with its number, as palipage.blogspot.com gives it
+const CH_VUTT = { 'อินทรวิเชียร': 'อินฺทาทิกา ตา วชิรา ช, คา โค (๖๓)', 'อุเปนทรวิเชียร': 'อุปาทิกา สา\'ว ช,ตา ช,คา โค (๖๔)', 'อินทรวงศ์': 'สา อินฺทวํสา ขลุ ยตฺถ ตา ช,รา (๗๕)',
+  'วังสัฏฐะ': 'วทนฺติ วํสฏฺฐมิ\'ทํ ช, ตา ช, รา (๗๔)', 'วสันตดิลก': 'วุตฺตา วสนฺตติลกา ต,ภ,ชา ช,คา โค (๙๒)', 'ปัฐยาวัตร': 'สเมสุ สินฺธุโต เชน, ปถฺยาวตฺตํ ปกิตฺติตํ (๑๑๙)' };
+function chAugment(T) {
+  if (!T || T.chAug) return T; T.chAug = true;
+  const starts = w => w.split(/\s*,\s*/).map(x => x.replace(/\s/g, '')).filter(x => /^[●○]+$/.test(x)).map(x => P.metreStarts('vasanta', 1, x).map(o => o.n + (o.star ? '*' : '')).join(', ') || 'ลงไม่ได้').join(' / ');
+  for (const t of T) {
+    // the tab with the table of the four metres that share one middle is laid out as the user asked: under ผังฉันท์และกฎ each metre in turn
+    // (ปัฐยาวัตร ๘, อินทรวิเชียร อุเปนทรวิเชียร ๑๑, อินทรวงศ์ วังสัฏฐะ ๑๒, วสันตดิลก ๑๔) with its ลักษณะ in วุตโตทัย, its คณะ and its คำแม่แบบ;
+    // the table becomes a trick of its own, a box after: ฉันท์พี่ฉันท์น้องท้อง (ไส้) เดียวกัน, cut as หัว 1–2, ไส้ 3–10 (the same in all four), ท้าย 11–12
+    const it = t.blocks.findIndex(b => b.tb && b.tb[0][0].trim() === 'ฉันท์' && b.tb[0].includes('คำแม่แบบ'));
+    if (it >= 0) {
+      const tb = t.blocks[it].tb, ih = tb[0].indexOf('หัว'), im = tb[0].indexOf('ไส้'), ie = tb[0].indexOf('ท้าย'), it2 = tb[0].indexOf('คำแม่แบบ'), tpl = {};
+      const key = n => Object.keys(P.METRES).find(k => n.startsWith(P.METRES[k].name + ' ') || n === P.METRES[k].name);
+      for (const r of tb.slice(1)) { const k = key(r[0].trim()); if (!k) continue; tpl[k] = r[it2];
+        if (ih >= 0 && im >= 0 && ie >= 0) { const p = P.METRES[k].pat; r[ih] = p.slice(0, 2); r[im] = p.slice(2, 10); r[ie] = p.slice(10); } }
+      if (ih >= 0 && im >= 0 && ie >= 0) { tb[0][ih] = 'หัว (๑–๒)'; tb[0][im] = 'ไส้ (๓–๑๐)'; tb[0][ie] = 'ท้าย (๑๑–๑๒)'; }
+      const s0 = it > 0 && t.blocks[it - 1].p ? it - 1 : it, sis = t.blocks.splice(s0, it - s0 + 1);
+      const ip = t.blocks.findIndex(b => b.h && /^ปัฐยาวัตร \(/.test(b.t)); let pli = [];
+      if (ip >= 0 && t.blocks[ip + 1] && t.blocks[ip + 1].li) { pli = t.blocks[ip + 1].li; t.blocks.splice(ip, 2); }
+      const G = { 'ต': '●●○', 'ภ': '●○○', 'ช': '○●○', 'ร': '●○●', 'ค': '●' }, gp = g => g.split(' ').map(x => G[x]).join(' ').replace(/● ●$/, '●●');
+      const sec = (k, n, g, rest) => [{ h: 3, t: `${P.METRES[k].name} (บาทละ ${bkNum(n)} พยางค์)` }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT[P.METRES[k].name], `คณะ ${g}: ${gp(g)}`, ...(tpl[k] ? ['คำแม่แบบ: ' + tpl[k]] : []), ...rest] }];
+      const metres = [{ h: 3, t: 'ปัฐยาวัตร (บาทละ ๘ พยางค์)' }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT['ปัฐยาวัตร'] + ' คือในบาทคู่ (บาทขวา) ต่อจากพยางค์ที่ ๔ ใช้ ช คณะ', 'ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'มโน ปุพฺพงฺคมา ธมฺมา มโนเสฏฺฐา มโนมยา', ...pli, 'ชื่อเฉพาะอนุโลมให้บาทมี ๙ พยางค์ (นวักขริก) ได้ เฉพาะบาทซ้าย (บาท ๑ และ ๓) และอนุโลมให้ผิดคณะ น ส ที่พยางค์ ๒–๔ ได้ ต้องเป็นชื่อเฉพาะที่ปรากฏในข้อสอบจริง เช่น ชื่อคน สถานที่ ธรรมะ'] },
+        ...sec('indav', 11, 'ต ต ช ค ค', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'โย จกฺขุมา โมหมลา ปกฏฺโฐ']), ...sec('upendav', 11, 'ช ต ช ค ค', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ย จกฺขุมา โมหมลา ปกฏฺโฐ']),
+        ...sec('indavam', 12, 'ต ต ช ร', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ยา เทวตา สนฺติวิหารวาสินี']), ...sec('vamsat', 12, 'ช ต ช ร', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ย เทวตา สนฺติวิหารวาสินี']),
+        ...sec('vasanta', 14, 'ต ภ ช ช ค ค', ['คำแม่แบบ: มาราริ มารชิ มุนินฺท มุนินฺท คาโค', 'ตัวอย่าง (ชยมังคลคาถา): พาหุํ สหสฺสมภินิมฺมิตสาวุธนฺตํ', 'นิยมหยุดวรรค (ยติ) หลังพยางค์ที่ ๘'])];
+      const top = t.blocks.findIndex(b => b.h && b.h <= 2); t.blocks.splice(top + 1, 0, ...metres);
+      // which metres take ปาทันตครุ, after the book's paragraph on it (the same as the check: P.METRES[k].pg)
+      const ipg = t.blocks.findIndex(b => b.h && b.t.trim() === 'ปาทันตครุ');
+      if (ipg >= 0) { let j = ipg + 1; while (t.blocks[j] && (t.blocks[j].p || t.blocks[j].li)) j++;
+        const ks = ['indav', 'upendav', 'indavam', 'vamsat', 'vasanta'], nm = k => P.METRES[k].name;
+        t.blocks.splice(j, 0, { li: ['อนุโลมปาทันตครุ: ' + ks.filter(k => P.METRES[k].pg).map(nm).join(' '), 'ไม่อนุโลม: ' + ks.filter(k => !P.METRES[k].pg).map(nm).join(' '), 'ปัฐยาวัตร: พยางค์ที่ ๘ เป็นครุหรือลหุก็ได้อยู่แล้ว'] }); }
+      let nx = t.blocks.findIndex((b, j) => j > top && b.h && b.h <= 2); if (nx < 0) nx = t.blocks.length;
+      t.blocks.splice(nx, 0, { h: 2, t: 'เคล็ดลับ: ฉันท์พี่ฉันท์น้องท้อง (ไส้) เดียวกัน' }, ...sis);
+    }
+    for (let i = 0; i < t.blocks.length; i++) {
+      const b = t.blocks[i]; if (!b.tb) continue;
+      const h = b.tb[0].map(x => x.trim()), ip = h.indexOf('แบบ');
+      if (ip < 0 || !h.some(x => x === 'อินทรวิเชียร' || x === 'วังสัฏฐะ') || h.includes(CH_ADD)) continue;
+      b.tb[0].push(CH_ADD); for (const r of b.tb.slice(1)) r.push(starts(r[ip] || ''));
+    }
+  }
+  return T;
+}
+function chBlock(b) {
+  if (b.h) return `<${b.h <= 2 ? 'h3' : 'h4'}>${esc(b.t)}</${b.h <= 2 ? 'h3' : 'h4'}>`;
+  if (b.p) return `<p>${esc(b.p)}</p>`;
+  if (b.li) return `<ul>${b.li.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  const pc = new Set(b.pc || []), [hd, ...rows] = b.tb;
+  const mc = hd[0].trim() === 'ศัพท์' ? hd.map(x => CH_MC[x.trim()] || '') : [];
+  const marks = r => mc.some(Boolean) ? ` data-chm="|${mc.map((k, j) => k ? [...String(r[j] || '').matchAll(/\d+/g)].map(m => k + ':' + m[0]).join('|') : '').filter(Boolean).join('|')}|"` : '';
+  return `<div class="ch-tw"><table class="ch-t"><thead><tr>${hd.map(x => `<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r =>
+    `<tr data-chs="${esc(r.join(' ').toLowerCase())}"${marks(r)}>${r.map((x, j) => pc.has(j) ? `<td class="pl">${chPali(x)}</td>` : `<td>${esc(x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+// the boxes of the page: the first tab (คลังฉันท์สำเร็จรูป) is cut at its big headings, a box each (ผังฉันท์และกฎ, ศัพท์สำเร็จรูป…, ตัวเปิด …);
+// every other tab is one box
+function chBoxes() {
+  const out = [];
+  CH.forEach((t, i) => {
+    if (i || !t.blocks.some(b => b.h && b.h <= 2)) { out.push(t); return; }
+    let cur = null;
+    for (const b of t.blocks) {
+      if (b.h && b.h <= 2) { cur = { name: b.t, blocks: [] }; out.push(cur); continue; }
+      if (!cur) { cur = { name: t.name, blocks: [] }; out.push(cur); }
+      cur.blocks.push(b);
+    }
+  });
+  return out;
+}
+function chFilter() {
+  const out = $('#chOut'); if (!out) return;
+  const q0 = chQ.trim().toLowerCase(), qs = q0 ? [q0, P.isThai(q0) ? q0 : P.romanToThai(q0)] : [];
+  const mk = chM ? '|' + chM + ':' + (chAt || '') : '', q = q0 || mk;   // q: something filters
+  let n = 0;
+  out.querySelectorAll('.ch-tab').forEach((d, i) => {
+    let tabN = 0;
+    d.querySelectorAll('tbody tr').forEach(tr => { const on = (!q0 || qs.some(x => tr.dataset.chs.includes(x))) && (!mk || (tr.dataset.chm || '').includes(chAt ? mk + '|' : mk)); tr.hidden = !on; if (on) tabN++; });
+    d.querySelectorAll('.ch-tw').forEach(w => { w.hidden = q && !w.querySelector('tbody tr:not([hidden])'); });
+    d.querySelectorAll(':scope>:not(summary):not(.ch-tw)').forEach(x => { x.hidden = !!q; });
+    d.hidden = q && !tabN; if (q) d.open = tabN > 0; n += tabN;
+  });
+  $('#chN').textContent = q ? (n ? `พบ ${n.toLocaleString('th')} แถว` : (mk ? 'ไม่พบศัพท์ที่เริ่มตรงนี้ ลองพยางค์อื่น' : 'ไม่พบ ลองพิมพ์คำอื่น หรือพิมพ์แบบ เช่น ○●●')) : '';
+}
+async function chandaOpen() { homeBar();
+  wsHide(); view = { k: 'chanda' }; setMode('fwd'); $('#conv').textContent = '';
+  const out = $('#out');
+  out.innerHTML = '<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2><p class="empty">กำลังโหลด…</p>';
+  try { CH ||= chAugment(await fetchJSON('data/chanda.json')); } catch (e) { if (view && view.k === 'chanda') out.innerHTML = '<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2><p class="empty">โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
+  if (!view || view.k !== 'chanda') return;
+  out.innerHTML = `<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2>
+    <div class="rt-tools"><input id="chq" type="search" aria-label="ค้นศัพท์ในคลังฉันท์" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="ค้นศัพท์ คำแปล หรือแบบ เช่น พุทฺโธ, ผู้รู้, ○●●" value="${esc(chQ)}"></div>
+    <div class="ch-pick"><label>ลงฉันท์ <select id="chM"><option value="">ทุกฉันท์</option>${CH_MN.map(([k, nm]) => `<option value="${k}"${k === chM ? ' selected' : ''}>${nm}</option>`).join('')}</select></label>
+      <label>เริ่มพยางค์ที่ <select id="chAt"${chM ? '' : ' disabled'}><option value="0">ทุกพยางค์</option>${chM ? Array.from({ length: CH_MN.find(x => x[0] === chM)[2] }, (_, i) => `<option value="${i + 1}"${i + 1 === chAt ? ' selected' : ''}>${bkNum(i + 1)}</option>`).join('') : ''}</select></label></div>
+    <p class="ch-n" id="chN" aria-live="polite"></p>
+    <div class="row" style="margin:0 0 6px"><button type="button" class="btn" id="cpOpen2">แต่งฉันท์ ตรวจคณะ เสนอศัพท์ →</button></div>
+    <p class="how" style="margin:2px 0 8px">● = ครุ (ยาว) · ○ = ลหุ (สั้น) · ตัวเลขในตารางศัพท์คือพยางค์ที่เริ่มวางคำได้ · – คือลงไม่ได้ · * คือใช้ปาทันตครุ · แตะคำบาลีเพื่อดูความหมาย</p>
+    <div id="chOut">${chBoxes().map((x, i) => `<details class="ch-tab"${i ? '' : ' open'}><summary>${esc(x.name)}</summary>${x.blocks.map(chBlock).join('')}</details>`).join('')}</div>`;
+  const q = $('#chq'); let tm;
+  q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { chQ = q.value; chFilter(); }, 200); });
+  $('#chM').addEventListener('change', e => { chM = e.target.value; chAt = 0; const at = $('#chAt'), m = CH_MN.find(x => x[0] === chM);
+    at.disabled = !m; at.innerHTML = '<option value="0">ทุกพยางค์</option>' + (m ? Array.from({ length: m[2] }, (_, i) => `<option value="${i + 1}">${bkNum(i + 1)}</option>`).join('') : ''); chFilter(); });
+  $('#chAt').addEventListener('change', e => { chAt = +e.target.value; chFilter(); });
+  q.addEventListener('keydown', e => { if (e.key === 'Enter') q.blur(); });
+  if (chQ || chM) chFilter();
+}
+document.addEventListener('click', e => { if (e.target.closest('#chOpen')) { foldLeaf(); retLeave(); chandaOpen(); window.scrollTo({ top: 0 }); } });
+/* ---------- แต่งฉันท์: pick a metre, write the four lines; each line shows its syllables under the ครุ-ลหุ the metre asks, says what is
+   wrong, and offers the words of คลังฉันท์ that may start at the next syllable (the word tables give, for each metre, the syllables a
+   word may start at: "3, 9*", * = with ปาทันตครุ). A syllable tapped asks for words that start there. The lines are kept on the phone ---------- */
+const CP_COL = { 'อินทรวิเชียร': 'indav', 'อุเปนทรวิเชียร': 'upendav', 'อินทรวงศ์': 'indavam', 'วังสัฏฐะ': 'vamsat', 'ปัฐยา ซ้าย': 'pathya1', 'ปัฐยา ขวา': 'pathya2', 'วสันตดิลก': 'vasanta' };
+let CPW = null, cpAt = null, cpQ = '';
+const cpDraft = () => { const d = store.get('pali-chanda-draft', null); return d && P.METRES[d.m] && Array.isArray(d.l) ? d : { m: 'indav', l: ['', '', '', ''], on: 1 }; };
+let CP = null;
+const cpSave = () => store.set('pali-chanda-draft', CP);
+function cpWords() {
+  if (CPW) return CPW;
+  CPW = []; const seen = new Map();
+  for (const t of CH) for (const b of t.blocks) {
+    if (!b.tb) continue; const h = b.tb[0].map(x => x.trim()), iw = h.indexOf('ศัพท์'), im = h.indexOf('แปล'), ip = h.indexOf('แบบ');
+    if (iw < 0 || ip < 0) continue;
+    for (const r of b.tb.slice(1)) {
+      const w = (r[iw] || '').trim(); if (!w || !/[ก-ฮ]/.test(w)) continue;
+      const cols = {}; h.forEach((x, j) => { const k = CP_COL[x]; if (!k) return; const o = new Map(); for (const m of String(r[j] || '').matchAll(/(\d+)(\*)?/g)) o.set(+m[1], !!m[2]); cols[k] = o; });
+      const key = w + '|' + r[ip]; if (seen.has(key)) continue;
+      const x = { w, m: im >= 0 ? (r[im] || '') : '', p: r[ip] || '', cols }; seen.set(key, x); CPW.push(x);
+    }
+  }
+  return CPW;
+}
+const cpCol = (m, line) => m === 'pathya' ? 'pathya' + (line % 2 ? 1 : 2) : m;
+const cpRoman = t => P.isThai(t) ? P.thaiToRoman(t) : t;
+function cpLineHtml(line) {
+  const text = CP.l[line - 1] || '', v = P.verse(CP.m, line, cpRoman(text)), n = v.need.length, cur = CP.on === line ? (cpAt || Math.min(v.syl.length + 1, n)) : 0;
+  let slots = '';
+  for (let i = 0; i < Math.max(n, v.slots.length); i++) {
+    const sl = v.slots[i], nd = i < n ? v.need[i] : '';
+    const cls = (sl ? (sl.ok ? ' ok' : ' bad') : '') + (cur === i + 1 && !sl ? ' cur' : '') + (sl && i && sl.s.w !== v.slots[i - 1].s.w ? ' ws' : '') + (P.METRES[CP.m].yati === i ? ' yt' : '');
+    slots += `<button type="button" class="cp-s${cls}" data-cps="${line}:${i + 1}" aria-label="พยางค์ที่ ${i + 1}"><span class="n">${nd === '?' ? '·' : nd || '+'}</span><span class="t">${sl ? esc(P.romanToThai(sl.s.t)) : '&nbsp;'}</span><span class="i">${bkNum(i + 1)}</span></button>`;
+  }
+  let msg, mc = '';
+  if (!text.trim()) msg = `พิมพ์บาทที่ ${bkNum(line)} (${n} พยางค์) เป็นอักษรไทยมีพินทุ หรืออักษรโรมันก็ได้`;
+  else if (v.errs.length) { mc = 'bad'; msg = v.errs.map(e => {
+      const th = v.slots[e.at - 1] ? P.romanToThai(v.slots[e.at - 1].s.t) : '';
+      return e.why === '●' ? `พยางค์ที่ ${bkNum(e.at)} ต้องเป็นครุ (●) แต่ “${th}” เป็นลหุ` : e.why === '○' ? `พยางค์ที่ ${bkNum(e.at)} ต้องเป็นลหุ (○) แต่ “${th}” เป็นครุ`
+        : e.why === 'เกิน' ? `พยางค์ที่ ${bkNum(e.at)} เกินมา (ฉันท์นี้มี ${bkNum(n)} พยางค์)` : `พยางค์ที่ ๒–๔ เป็น ${e.why} คณะ ปัฐยาวัตรห้ามใช้ เว้นแต่เป็นชื่อเฉพาะที่ปรากฏในข้อสอบ (อนุโลม)`;
+    }).filter((x, i, a) => a.indexOf(x) === i).join(' · '); }
+  else if (v.nine) msg = 'บาทนี้มี ๙ พยางค์ (นวักขริก) ใช้ได้เฉพาะบาทซ้ายที่มีชื่อเฉพาะซึ่งปรากฏในข้อสอบ เช่น ชื่อคน สถานที่ ธรรมะ ตัวตรวจไม่ได้ตรวจคณะของบาทนี้';
+  else if (v.ok) { mc = 'ok'; msg = `ถูกคณะ ครบ ${bkNum(n)} พยางค์${v.slots.some(s => s.end) ? ' (พยางค์ท้ายเป็นลหุ ใช้ปาทันตครุ)' : ''}`; }
+  else msg = `ถูกถึงพยางค์ที่ ${bkNum(v.syl.length)} เหลืออีก ${bkNum(n - v.syl.length)} พยางค์`;
+  return { slots, msg, mc, v, cur };
+}
+function cpSugHtml() {
+  const line = CP.on, { v, cur } = cpLineHtml(line), n = v.need.length;
+  if (!cur || cur > n || (!cpAt && v.syl.length >= n)) return '';   // a full line asks for no word, unless a syllable was tapped
+  const col = cpCol(CP.m, line), q = cpQ.trim();
+  const list = cpWords().filter(x => x.cols[col] && x.cols[col].has(cur) && (!q || x.w.includes(q) || x.m.includes(q) || x.p === q));
+  const shown = list.slice(0, 80);
+  return `<h3>ศัพท์ที่เริ่มวางที่พยางค์ ${bkNum(cur)} ของบาทที่ ${bkNum(line)} ได้ <small>${bkNum(list.length)} คำ</small></h3>
+    <div class="rt-tools" style="margin:0"><input id="cpq" type="search" aria-label="กรองศัพท์" autocomplete="off" placeholder="กรองด้วยศัพท์ คำแปล หรือแบบ เช่น พระพุทธเจ้า" value="${esc(cpQ)}"></div>
+    <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(v.need.slice(cur - 1))} · แตะศัพท์เพื่อเติมท้ายบาท · * ใช้ปาทันตครุ${cur !== Math.min(v.syl.length + 1, n) ? ' · แตะช่องว่างถัดไปเพื่อกลับมาดูพยางค์ที่จะเติม' : ''}</p>
+    <div class="cp-ws">${shown.map(x => `<button type="button" class="cp-w" data-cpw="${esc(x.w)}"><b>${esc(x.w)}</b>${x.cols[col].get(cur) ? '*' : ''}<span class="p">${esc(x.p)}</span>${x.m ? `<span class="m">${esc(x.m)}</span>` : ''}</button>`).join('') || '<span class="how">ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้ได้</span>'}</div>
+    ${list.length > shown.length ? `<p class="how">แสดง ${bkNum(shown.length)} คำแรก พิมพ์กรองเพื่อหาคำอื่น</p>` : ''}`;
+}
+function cpRender(only) {
+  for (let l = 1; l <= 4; l++) {
+    if (only && only !== l) continue;
+    const box = document.querySelector(`.cp-line[data-l="${l}"]`); if (!box) return;
+    const r = cpLineHtml(l); box.classList.toggle('on', CP.on === l);
+    box.querySelector('.cp-slots').innerHTML = r.slots; const m = box.querySelector('.cp-msg'); m.className = 'cp-msg ' + r.mc; m.textContent = r.msg;
+  }
+  const sg = $('#cpSug'); if (!sg) return;
+  const onBox = document.querySelector(`.cp-line[data-l="${CP.on}"]`); if (onBox && onBox.nextElementSibling !== sg) onBox.after(sg);   // the words under the line being written
+  const had = document.activeElement && document.activeElement.id === 'cpq', pos = had ? document.activeElement.selectionStart : 0;
+  sg.innerHTML = cpSugHtml(); sg.hidden = !sg.innerHTML;
+  if (had && $('#cpq')) { $('#cpq').focus(); try { $('#cpq').setSelectionRange(pos, pos); } catch (e) {} }
+}
+async function composeOpen() { homeBar();
+  wsHide(); view = { k: 'compose' }; setMode('fwd'); $('#conv').textContent = '';
+  const out = $('#out'); CP ||= cpDraft();
+  out.innerHTML = '<h2 class="nosrch">แต่งฉันท์</h2><p class="empty">กำลังโหลด…</p>';
+  try { CH ||= chAugment(await fetchJSON('data/chanda.json')); } catch (e) { if (view && view.k === 'compose') out.innerHTML = '<h2 class="nosrch">แต่งฉันท์</h2><p class="empty">โหลดคลังศัพท์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
+  if (!view || view.k !== 'compose') return;
+  const M = P.METRES;
+  out.innerHTML = `<h2 class="nosrch">แต่งฉันท์</h2>
+    <div class="bkf" role="group" aria-label="เลือกฉันท์">${Object.keys(M).map(k => `<button type="button" data-cpm="${k}" aria-pressed="${k === CP.m}">${M[k].name}</button>`).join('')}</div>
+    <p class="how" style="margin:6px 0 0">● ครุ · ○ ลหุ · · ครุหรือลหุก็ได้ · พยางค์ท้ายบาทที่เป็นลหุนับเป็นครุได้ (ปาทันตครุ) ในอินทรวิเชียร อุเปนทรวิเชียร และวสันตดิลก · แตะช่องพยางค์เพื่อดูศัพท์ที่เริ่มตรงนั้น${CP.m === 'pathya' ? ' · ปัฐยาวัตร: พยางค์ ๒–๔ ห้ามเป็น น (○○○) และ ส (○○●) · ชื่อธรรมะควรอยู่บาทซ้าย (บาท ๑ และ ๓) · ชื่อเฉพาะที่มีในข้อสอบ ให้บาทซ้ายมี ๙ พยางค์ได้ (นวักขริก) และผิดคณะ น ส ได้' : ''}${CP.m === 'vasanta' ? ' · วสันตดิลก ๑๔ พยางค์: ต ภ ช ช ค ค นิยมหยุดวรรคหลังพยางค์ที่ ๘' : ''}</p>
+    ${[1, 2, 3, 4].map(l => `<div class="cp-line" data-l="${l}"><label for="cpl${l}">บาทที่ ${bkNum(l)}${CP.m === 'pathya' ? (l % 2 ? ' (บาทซ้าย)' : ' (บาทขวา)') : ''}</label>
+      <input class="cp-in" id="cpl${l}" data-cpl="${l}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CP.l[l - 1] || '')}">
+      <div class="cp-slots"></div><p class="cp-msg" aria-live="polite"></p></div>`).join('')}
+    <div class="cp-sug" id="cpSug"></div>
+    <div class="row"><button type="button" class="btn" id="cpCopy">คัดลอกคาถา</button><button type="button" class="btn" id="cpClear">ล้างทั้งหมด</button><button type="button" class="btn" id="chOpen">คลังฉันท์สำเร็จรูป</button></div>
+    <p class="how">ตัวตรวจนับครุ-ลหุตามกฎ: สระยาว (อา อี อู เอ โอ) นิคหิต และสระที่มีพยัญชนะซ้อนตามหลัง (ข้ามคำได้) เป็นครุ นอกนั้นลหุ ศัพท์ที่เสนอมาจากคลังฉันท์สำเร็จรูป ควรให้อาจารย์ตรวจสำนวนก่อนใช้</p>`;
+  out.querySelectorAll('.cp-in').forEach(inp => {
+    const l = +inp.dataset.cpl;
+    inp.addEventListener('focus', () => { if (CP.on !== l) { CP.on = l; cpAt = null; cpQ = ''; cpSave(); cpRender(); } });
+    inp.addEventListener('input', () => { CP.l[l - 1] = inp.value; CP.on = l; cpAt = null; cpSave(); cpRender(); });
+  });
+  cpRender();
+}
+document.addEventListener('input', e => { if (e.target.id === 'cpq') { cpQ = e.target.value; cpRender(-1); } });
+document.addEventListener('click', e => {
+  if (e.target.closest('#cpOpen,#cpOpen2')) { foldLeaf(); retLeave(); composeOpen(); window.scrollTo({ top: 0 }); return; }
+  if (!CP || !view || view.k !== 'compose') return;
+  const m = e.target.closest('[data-cpm]'); if (m) { CP.m = m.dataset.cpm; cpAt = null; cpSave(); composeOpen(); return; }
+  const s = e.target.closest('[data-cps]'); if (s) { const [l, i] = s.dataset.cps.split(':').map(Number); CP.on = l; cpAt = i; cpQ = ''; cpSave(); cpRender(); $('#cpSug').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  const w = e.target.closest('[data-cpw]'); if (w) { const l = CP.on, t = (CP.l[l - 1] || '').trim(); CP.l[l - 1] = (t ? t + ' ' : '') + w.dataset.cpw; const inp = $('#cpl' + l); if (inp) inp.value = CP.l[l - 1]; cpAt = null; cpQ = ''; cpSave(); cpRender(); return; }
+  if (e.target.closest('#cpClear')) { if (!confirm('ล้างทั้งสี่บาท?')) return; CP.l = ['', '', '', '']; CP.on = 1; cpAt = null; cpSave(); composeOpen(); return; }
+  if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const txt = CP.m === 'pathya' || P.METRES[CP.m] ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')].filter(Boolean).join('\n') : t.join('\n');
+    (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอกคาถาแล้ว'), () => toast('คัดลอกไม่ได้')); }
+});
 function bookOpen() { homeBarOff();
   view = { k: 'book' }; setMode('fwd'); $('#conv').textContent = ''; wsHide();
   const out = $('#out'); out.innerHTML = '<h2 class="nosrch">หนังสือ</h2><p class="empty">กำลังโหลดรายชื่อหนังสือ…</p>';
@@ -3583,7 +3837,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.72.1';
+$('#ver').textContent = 'เวอร์ชัน 1.74.0';
 }
 </script>
 </body>
