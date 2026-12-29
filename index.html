@@ -3029,8 +3029,28 @@ const chPg = (k, pat) => P.METRES[k] && P.METRES[k].pg ? pat.replace(/●$/, '�
 // each metre's definition verse (ลักษณะ) in วุตโตทัย, with its number, as palipage.blogspot.com gives it
 const CH_VUTT = { 'อินทรวิเชียร': 'อินฺทาทิกา ตา วชิรา ช, คา โค (๖๓)', 'อุเปนทรวิเชียร': 'อุปาทิกา สา\'ว ช,ตา ช,คา โค (๖๔)', 'อินทรวงศ์': 'สา อินฺทวํสา ขลุ ยตฺถ ตา ช,รา (๗๕)',
   'วังสัฏฐะ': 'วทนฺติ วํสฏฺฐมิ\'ทํ ช, ตา ช, รา (๗๔)', 'วสันตดิลก': 'วุตฺตา วสนฺตติลกา ต,ภ,ชา ช,คา โค (๙๒)', 'ปัฐยาวัตร': 'สเมสุ สินฺธุโต เชน, ปถฺยาวตฺตํ ปกิตฺติตํ (๑๑๙)' };
-function chAugment(T) {
+// ศัพท์ไวพจน์ (data/chanda-vev.json, from the book of บ้านกัลยธรรม): a table for each of its groups, in the box of ศัพท์สำเร็จรูป, with
+// each word's แบบ and the syllables it may start at in every metre, worked out here; the book's name under the last table.
+// The book gives no meanings: a word's [w, note, meaning] meaning was written for the page (to be checked by the teacher)
+const CH_VEV_H = ['ศัพท์', 'แปล', 'แบบ', 'อินทรวิเชียร', 'อุเปนทรวิเชียร', 'อินทรวงศ์', 'วังสัฏฐะ', 'วสันตดิลก', 'ปัฐยา ซ้าย', 'ปัฐยา ขวา'];
+function chVev(V) {
+  const at = (k, line, pat) => P.metreStarts(k, line, pat).map(o => o.n + (o.star ? '*' : '')).join(', ') || '–';
+  const out = [];
+  for (const g of V.groups) {
+    const gl = g.t.replace(/^ศัพท์ไวพจน์(ของ|ที่แปลว่า\s*)?/, '').replace(/^ศัพท์/, '');
+    const rows = g.w.map(([w, n, m]) => { const pat = P.syllables(P.thaiToRoman(w)).map(x => x.g ? '●' : '○').join('');
+      return [w, [m || gl, n].filter(Boolean).join(' · '), pat, at('indav', 1, pat), at('upendav', 1, pat), at('indavam', 1, pat), at('vamsat', 1, pat), at('vasanta', 1, pat), at('pathya', 1, pat), at('pathya', 2, pat)]; });
+    out.push({ h: 3, t: g.t }, { tb: [CH_VEV_H.slice(), ...rows], pc: [0] });
+  }
+  out.push({ p: 'ที่มาของศัพท์ไวพจน์: ' + V.src });
+  return out;
+}
+const chLoad = async () => chAugment(await fetchJSON('data/chanda.json'), await fetchJSON('data/chanda-vev.json').catch(() => null));
+function chAugment(T, V) {
   if (!T || T.chAug) return T; T.chAug = true;
+  if (V && V.groups && T[0]) { const bl = T[0].blocks, iw = bl.findIndex(b => b.h && b.h <= 2 && /^ศัพท์สำเร็จรูป/.test(b.t.trim()));
+    let nx = iw < 0 ? -1 : bl.findIndex((b, j) => j > iw && b.h && b.h <= 2); if (nx < 0) nx = bl.length;
+    bl.splice(nx, 0, ...chVev(V)); }
   const starts = w => w.split(/\s*,\s*/).map(x => x.replace(/\s/g, '')).filter(x => /^[●○]+$/.test(x)).map(x => P.metreStarts('vasanta', 1, x).map(o => o.n + (o.star ? '*' : '')).join(', ') || 'ลงไม่ได้').join(' / ');
   for (const t of T) {
     // the tab with the table of the four metres that share one middle is laid out as the user asked: under ผังฉันท์และกฎ each metre in turn
@@ -3116,7 +3136,7 @@ async function chandaOpen() { homeBar();
   wsHide(); view = { k: 'chanda' }; setMode('fwd'); $('#conv').textContent = '';
   const out = $('#out');
   out.innerHTML = '<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2><p class="empty">กำลังโหลด…</p>';
-  try { CH ||= chAugment(await fetchJSON('data/chanda.json')); } catch (e) { if (view && view.k === 'chanda') out.innerHTML = '<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2><p class="empty">โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
+  try { CH ||= await chLoad(); } catch (e) { if (view && view.k === 'chanda') out.innerHTML = '<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2><p class="empty">โหลดไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
   if (!view || view.k !== 'chanda') return;
   out.innerHTML = `<h2 class="nosrch">คลังฉันท์สำเร็จรูป</h2>
     <div class="rt-tools"><input id="chq" type="search" aria-label="ค้นศัพท์ในคลังฉันท์" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="ค้นศัพท์ คำแปล หรือแบบ เช่น พุทฺโธ, ผู้รู้, ○●●" value="${esc(chQ)}"></div>
@@ -3209,7 +3229,7 @@ async function composeOpen() { homeBar();
   wsHide(); view = { k: 'compose' }; setMode('fwd'); $('#conv').textContent = '';
   const out = $('#out'); CP ||= cpDraft();
   out.innerHTML = '<h2 class="nosrch">แต่งฉันท์</h2><p class="empty">กำลังโหลด…</p>';
-  try { CH ||= chAugment(await fetchJSON('data/chanda.json')); } catch (e) { if (view && view.k === 'compose') out.innerHTML = '<h2 class="nosrch">แต่งฉันท์</h2><p class="empty">โหลดคลังศัพท์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
+  try { CH ||= await chLoad(); } catch (e) { if (view && view.k === 'compose') out.innerHTML = '<h2 class="nosrch">แต่งฉันท์</h2><p class="empty">โหลดคลังศัพท์ไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</p>'; return; }
   if (!view || view.k !== 'compose') return;
   const M = P.METRES;
   out.innerHTML = `<h2 class="nosrch">แต่งฉันท์</h2>
@@ -3842,7 +3862,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.74.1';
+$('#ver').textContent = 'เวอร์ชัน 1.75.0';
 }
 </script>
 </body>
