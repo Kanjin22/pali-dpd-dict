@@ -3024,6 +3024,8 @@ const chWord = w => { const m = w.match(/^([^ก-๎]*)([ก-๎]+)([^ก-๎]*)
 const chPali = c => c.split(/(\s+)/).map(w => /\s/.test(w) || !w ? w : chWord(w)).join('');
 // วสันตดิลก is not in คลังฉันท์: the page adds it, worked out from each word's แบบ, with its section among the metres
 const CH_ADD = 'วสันตดิลก';
+// ◐: a ครุ that may be short, the last syllable of a metre that takes ปาทันตครุ
+const chPg = (k, pat) => P.METRES[k] && P.METRES[k].pg ? pat.replace(/●$/, '◐') : pat;
 // each metre's definition verse (ลักษณะ) in วุตโตทัย, with its number, as palipage.blogspot.com gives it
 const CH_VUTT = { 'อินทรวิเชียร': 'อินฺทาทิกา ตา วชิรา ช, คา โค (๖๓)', 'อุเปนทรวิเชียร': 'อุปาทิกา สา\'ว ช,ตา ช,คา โค (๖๔)', 'อินทรวงศ์': 'สา อินฺทวํสา ขลุ ยตฺถ ตา ช,รา (๗๕)',
   'วังสัฏฐะ': 'วทนฺติ วํสฏฺฐมิ\'ทํ ช, ตา ช, รา (๗๔)', 'วสันตดิลก': 'วุตฺตา วสนฺตติลกา ต,ภ,ชา ช,คา โค (๙๒)', 'ปัฐยาวัตร': 'สเมสุ สินฺธุโต เชน, ปถฺยาวตฺตํ ปกิตฺติตํ (๑๑๙)' };
@@ -3033,29 +3035,32 @@ function chAugment(T) {
   for (const t of T) {
     // the tab with the table of the four metres that share one middle is laid out as the user asked: under ผังฉันท์และกฎ each metre in turn
     // (ปัฐยาวัตร ๘, อินทรวิเชียร อุเปนทรวิเชียร ๑๑, อินทรวงศ์ วังสัฏฐะ ๑๒, วสันตดิลก ๑๔) with its ลักษณะ in วุตโตทัย, its คณะ and its คำแม่แบบ;
-    // the table becomes a trick of its own, a box after: ฉันท์พี่ฉันท์น้องท้อง (ไส้) เดียวกัน, cut as หัว 1–2, ไส้ 3–10 (the same in all four), ท้าย 11–12
+    // the table becomes a trick of its own, a box after: ฉันท์พี่ฉันท์น้องท้อง (ไส้) เดียวกัน, cut as หัว 1, ไส้ 2–10 (the same in all four; a teacher moved syllable 2 into it), ท้าย 11–12
     const it = t.blocks.findIndex(b => b.tb && b.tb[0][0].trim() === 'ฉันท์' && b.tb[0].includes('คำแม่แบบ'));
     if (it >= 0) {
       const tb = t.blocks[it].tb, ih = tb[0].indexOf('หัว'), im = tb[0].indexOf('ไส้'), ie = tb[0].indexOf('ท้าย'), it2 = tb[0].indexOf('คำแม่แบบ'), tpl = {};
       const key = n => Object.keys(P.METRES).find(k => n.startsWith(P.METRES[k].name + ' ') || n === P.METRES[k].name);
       for (const r of tb.slice(1)) { const k = key(r[0].trim()); if (!k) continue; tpl[k] = r[it2];
-        if (ih >= 0 && im >= 0 && ie >= 0) { const p = P.METRES[k].pat; r[ih] = p.slice(0, 2); r[im] = p.slice(2, 10); r[ie] = p.slice(10); } }
-      if (ih >= 0 && im >= 0 && ie >= 0) { tb[0][ih] = 'หัว (๑–๒)'; tb[0][im] = 'ไส้ (๓–๑๐)'; tb[0][ie] = 'ท้าย (๑๑–๑๒)'; }
+        if (ih >= 0 && im >= 0 && ie >= 0) { const p = P.METRES[k].pat; r[ih] = p.slice(0, 1); r[im] = p.slice(1, 10); r[ie] = chPg(k, p).slice(10); } }
+      if (it2 >= 0) { for (const r of tb) r.splice(it2, 1); t.blocks[it].pc = (t.blocks[it].pc || []).filter(j => j !== it2).map(j => j > it2 ? j - 1 : j); }   // the trick table keeps no คำแม่แบบ: each metre's section has it
+      { const ord = ['indav', 'upendav', 'indavam', 'vamsat'], rk = r => { const i = ord.indexOf(key(r[0].trim())); return i < 0 ? 9 : i; };   // pairs that differ in syllable 1 only
+        tb.splice(1, tb.length - 1, ...tb.slice(1).sort((x, y) => rk(x) - rk(y))); }
+      if (ih >= 0 && im >= 0 && ie >= 0) { tb[0][ih] = 'หัว (๑)'; tb[0][im] = 'ไส้ (๒–๑๐)'; tb[0][ie] = 'ท้าย (๑๑–๑๒)'; }
       const s0 = it > 0 && t.blocks[it - 1].p ? it - 1 : it, sis = t.blocks.splice(s0, it - s0 + 1);
       const ip = t.blocks.findIndex(b => b.h && /^ปัฐยาวัตร \(/.test(b.t)); let pli = [];
       if (ip >= 0 && t.blocks[ip + 1] && t.blocks[ip + 1].li) { pli = t.blocks[ip + 1].li; t.blocks.splice(ip, 2); }
-      const G = { 'ต': '●●○', 'ภ': '●○○', 'ช': '○●○', 'ร': '●○●', 'ค': '●' }, gp = g => g.split(' ').map(x => G[x]).join(' ').replace(/● ●$/, '●●');
-      const sec = (k, n, g, rest) => [{ h: 3, t: `${P.METRES[k].name} (บาทละ ${bkNum(n)} พยางค์)` }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT[P.METRES[k].name], `คณะ ${g}: ${gp(g)}`, ...(tpl[k] ? ['คำแม่แบบ: ' + tpl[k]] : []), ...rest] }];
-      const metres = [{ h: 3, t: 'ปัฐยาวัตร (บาทละ ๘ พยางค์)' }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT['ปัฐยาวัตร'] + ' คือในบาทคู่ (บาทขวา) ต่อจากพยางค์ที่ ๔ ใช้ ช คณะ', 'ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'มโน ปุพฺพงฺคมา ธมฺมา มโนเสฏฺฐา มโนมยา', ...pli, 'ชื่อเฉพาะอนุโลมให้บาทมี ๙ พยางค์ (นวักขริก) ได้ เฉพาะบาทซ้าย (บาท ๑ และ ๓) และอนุโลมให้ผิดคณะ น ส ที่พยางค์ ๒–๔ ได้ ต้องเป็นชื่อเฉพาะที่ปรากฏในข้อสอบจริง เช่น ชื่อคน สถานที่ ธรรมะ'] },
-        ...sec('indav', 11, 'ต ต ช ค ค', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'โย จกฺขุมา โมหมลา ปกฏฺโฐ']), ...sec('upendav', 11, 'ช ต ช ค ค', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ย จกฺขุมา โมหมลา ปกฏฺโฐ']),
-        ...sec('indavam', 12, 'ต ต ช ร', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ยา เทวตา สนฺติวิหารวาสินี']), ...sec('vamsat', 12, 'ช ต ช ร', ['ตัวอย่างที่นักเรียนไทยท่องจำ: ' + 'ย เทวตา สนฺติวิหารวาสินี']),
+      const G = { 'ต': '●●○', 'ภ': '●○○', 'ช': '○●○', 'ร': '●○●', 'ค': '●' }, gp = (k, g) => chPg(k, g.split(' ').map(x => G[x]).join(' ').replace(/● ●$/, '●●'));
+      const sec = (k, n, g, rest) => [{ h: 3, t: `${P.METRES[k].name} (บาทละ ${bkNum(n)} พยางค์)` }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT[P.METRES[k].name], `คณะ ${g}: ${gp(k, g)}`, ...(P.METRES[k].pg ? [`อนุโลมปาทันตครุ: พยางค์ที่ ${bkNum(n)} (◐) เป็นลหุได้`] : []), ...(tpl[k] ? ['คำแม่แบบ: ' + tpl[k]] : []), ...rest] }];
+      const metres = [{ h: 3, t: 'ปัฐยาวัตร (บาทละ ๘ พยางค์)' }, { li: ['ลักษณะในวุตโตทัย: ' + CH_VUTT['ปัฐยาวัตร'] + ' คือในบาทคู่ (บาทขวา) ต่อจากพยางค์ที่ ๔ ใช้ ช คณะ', 'ตัวอย่างสำหรับท่องจำ: ' + 'มโน ปุพฺพงฺคมา ธมฺมา มโนเสฏฺฐา มโนมยา', ...pli, 'ชื่อเฉพาะอนุโลมให้บาทมี ๙ พยางค์ (นวักขริก) ได้ เฉพาะบาทซ้าย (บาท ๑ และ ๓) และอนุโลมให้ผิดคณะ น ส ที่พยางค์ ๒–๔ ได้ ต้องเป็นชื่อเฉพาะที่ปรากฏในข้อสอบจริง เช่น ชื่อคน สถานที่ ธรรมะ'] },
+        ...sec('indav', 11, 'ต ต ช ค ค', ['ตัวอย่างสำหรับท่องจำ: ' + 'โย จกฺขุมา โมหมลา ปกฏฺโฐ']), ...sec('upendav', 11, 'ช ต ช ค ค', ['ตัวอย่างสำหรับท่องจำ: ' + 'ย จกฺขุมา โมหมลา ปกฏฺโฐ']),
+        ...sec('indavam', 12, 'ต ต ช ร', ['ตัวอย่างสำหรับท่องจำ: ' + 'ยา เทวตา สนฺติวิหารวาสินี']), ...sec('vamsat', 12, 'ช ต ช ร', ['ตัวอย่างสำหรับท่องจำ: ' + 'ย เทวตา สนฺติวิหารวาสินี']),
         ...sec('vasanta', 14, 'ต ภ ช ช ค ค', ['คำแม่แบบ: มาราริ มารชิ มุนินฺท มุนินฺท คาโค', 'ตัวอย่าง (ชยมังคลคาถา): พาหุํ สหสฺสมภินิมฺมิตสาวุธนฺตํ', 'นิยมหยุดวรรค (ยติ) หลังพยางค์ที่ ๘'])];
       const top = t.blocks.findIndex(b => b.h && b.h <= 2); t.blocks.splice(top + 1, 0, ...metres);
       // which metres take ปาทันตครุ, after the book's paragraph on it (the same as the check: P.METRES[k].pg)
       const ipg = t.blocks.findIndex(b => b.h && b.t.trim() === 'ปาทันตครุ');
       if (ipg >= 0) { let j = ipg + 1; while (t.blocks[j] && (t.blocks[j].p || t.blocks[j].li)) j++;
         const ks = ['indav', 'upendav', 'indavam', 'vamsat', 'vasanta'], nm = k => P.METRES[k].name;
-        t.blocks.splice(j, 0, { li: ['อนุโลมปาทันตครุ: ' + ks.filter(k => P.METRES[k].pg).map(nm).join(' '), 'ไม่อนุโลม: ' + ks.filter(k => !P.METRES[k].pg).map(nm).join(' '), 'ปัฐยาวัตร: พยางค์ที่ ๘ เป็นครุหรือลหุก็ได้อยู่แล้ว'] }); }
+        t.blocks.splice(j, 0, { li: ['เครื่องหมาย ◐ คือพยางค์ท้ายบาทที่อนุโลมปาทันตครุ เป็นครุหรือลหุก็ได้', 'อนุโลมปาทันตครุ: ' + ks.filter(k => P.METRES[k].pg).map(nm).join(' '), 'ไม่อนุโลม: ' + ks.filter(k => !P.METRES[k].pg).map(nm).join(' '), 'ปัฐยาวัตร: พยางค์ที่ ๘ เป็นครุหรือลหุก็ได้อยู่แล้ว'] }); }
       let nx = t.blocks.findIndex((b, j) => j > top && b.h && b.h <= 2); if (nx < 0) nx = t.blocks.length;
       t.blocks.splice(nx, 0, { h: 2, t: 'เคล็ดลับ: ฉันท์พี่ฉันท์น้องท้อง (ไส้) เดียวกัน' }, ...sis);
     }
@@ -3119,7 +3124,7 @@ async function chandaOpen() { homeBar();
       <label>เริ่มพยางค์ที่ <select id="chAt"${chM ? '' : ' disabled'}><option value="0">ทุกพยางค์</option>${chM ? Array.from({ length: CH_MN.find(x => x[0] === chM)[2] }, (_, i) => `<option value="${i + 1}"${i + 1 === chAt ? ' selected' : ''}>${bkNum(i + 1)}</option>`).join('') : ''}</select></label></div>
     <p class="ch-n" id="chN" aria-live="polite"></p>
     <div class="row" style="margin:0 0 6px"><button type="button" class="btn" id="cpOpen2">แต่งฉันท์ ตรวจคณะ เสนอศัพท์ →</button></div>
-    <p class="how" style="margin:2px 0 8px">● = ครุ (ยาว) · ○ = ลหุ (สั้น) · ตัวเลขในตารางศัพท์คือพยางค์ที่เริ่มวางคำได้ · – คือลงไม่ได้ · * คือใช้ปาทันตครุ · แตะคำบาลีเพื่อดูความหมาย</p>
+    <p class="how" style="margin:2px 0 8px">● = ครุ (ยาว) · ○ = ลหุ (สั้น) · ◐ = พยางค์ท้ายบาท อนุโลมเป็นลหุได้ (ปาทันตครุ) · ตัวเลขในตารางศัพท์คือพยางค์ที่เริ่มวางคำได้ · – คือลงไม่ได้ · * คือใช้ปาทันตครุ · แตะคำบาลีเพื่อดูความหมาย</p>
     <div id="chOut">${chBoxes().map((x, i) => `<details class="ch-tab"${i ? '' : ' open'}><summary>${esc(x.name)}</summary>${x.blocks.map(chBlock).join('')}</details>`).join('')}</div>`;
   const q = $('#chq'); let tm;
   q.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { chQ = q.value; chFilter(); }, 200); });
@@ -3161,7 +3166,7 @@ function cpLineHtml(line) {
   for (let i = 0; i < Math.max(n, v.slots.length); i++) {
     const sl = v.slots[i], nd = i < n ? v.need[i] : '';
     const cls = (sl ? (sl.ok ? ' ok' : ' bad') : '') + (cur === i + 1 && !sl ? ' cur' : '') + (sl && i && sl.s.w !== v.slots[i - 1].s.w ? ' ws' : '') + (P.METRES[CP.m].yati === i ? ' yt' : '');
-    slots += `<button type="button" class="cp-s${cls}" data-cps="${line}:${i + 1}" aria-label="พยางค์ที่ ${i + 1}"><span class="n">${nd === '?' ? '·' : nd || '+'}</span><span class="t">${sl ? esc(P.romanToThai(sl.s.t)) : '&nbsp;'}</span><span class="i">${bkNum(i + 1)}</span></button>`;
+    slots += `<button type="button" class="cp-s${cls}" data-cps="${line}:${i + 1}" aria-label="พยางค์ที่ ${i + 1}"><span class="n">${nd === '?' ? '·' : i === n - 1 && nd === '●' && P.METRES[CP.m].pg ? '◐' : nd || '+'}</span><span class="t">${sl ? esc(P.romanToThai(sl.s.t)) : '&nbsp;'}</span><span class="i">${bkNum(i + 1)}</span></button>`;
   }
   let msg, mc = '';
   if (!text.trim()) msg = `พิมพ์บาทที่ ${bkNum(line)} (${n} พยางค์) เป็นอักษรไทยมีพินทุ หรืออักษรโรมันก็ได้`;
@@ -3183,7 +3188,7 @@ function cpSugHtml() {
   const shown = list.slice(0, 80);
   return `<h3>ศัพท์ที่เริ่มวางที่พยางค์ ${bkNum(cur)} ของบาทที่ ${bkNum(line)} ได้ <small>${bkNum(list.length)} คำ</small></h3>
     <div class="rt-tools" style="margin:0"><input id="cpq" type="search" aria-label="กรองศัพท์" autocomplete="off" placeholder="กรองด้วยศัพท์ คำแปล หรือแบบ เช่น พระพุทธเจ้า" value="${esc(cpQ)}"></div>
-    <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(v.need.slice(cur - 1))} · แตะศัพท์เพื่อเติมท้ายบาท · * ใช้ปาทันตครุ${cur !== Math.min(v.syl.length + 1, n) ? ' · แตะช่องว่างถัดไปเพื่อกลับมาดูพยางค์ที่จะเติม' : ''}</p>
+    <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(chPg(CP.m, v.need).slice(cur - 1))} · แตะศัพท์เพื่อเติมท้ายบาท · * ใช้ปาทันตครุ${cur !== Math.min(v.syl.length + 1, n) ? ' · แตะช่องว่างถัดไปเพื่อกลับมาดูพยางค์ที่จะเติม' : ''}</p>
     <div class="cp-ws">${shown.map(x => `<button type="button" class="cp-w" data-cpw="${esc(x.w)}"><b>${esc(x.w)}</b>${x.cols[col].get(cur) ? '*' : ''}<span class="p">${esc(x.p)}</span>${x.m ? `<span class="m">${esc(x.m)}</span>` : ''}</button>`).join('') || '<span class="how">ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้ได้</span>'}</div>
     ${list.length > shown.length ? `<p class="how">แสดง ${bkNum(shown.length)} คำแรก พิมพ์กรองเพื่อหาคำอื่น</p>` : ''}`;
 }
@@ -3209,7 +3214,7 @@ async function composeOpen() { homeBar();
   const M = P.METRES;
   out.innerHTML = `<h2 class="nosrch">แต่งฉันท์</h2>
     <div class="bkf" role="group" aria-label="เลือกฉันท์">${Object.keys(M).map(k => `<button type="button" data-cpm="${k}" aria-pressed="${k === CP.m}">${M[k].name}</button>`).join('')}</div>
-    <p class="how" style="margin:6px 0 0">● ครุ · ○ ลหุ · · ครุหรือลหุก็ได้ · พยางค์ท้ายบาทที่เป็นลหุนับเป็นครุได้ (ปาทันตครุ) ในอินทรวิเชียร อุเปนทรวิเชียร และวสันตดิลก · แตะช่องพยางค์เพื่อดูศัพท์ที่เริ่มตรงนั้น${CP.m === 'pathya' ? ' · ปัฐยาวัตร: พยางค์ ๒–๔ ห้ามเป็น น (○○○) และ ส (○○●) · ชื่อธรรมะควรอยู่บาทซ้าย (บาท ๑ และ ๓) · ชื่อเฉพาะที่มีในข้อสอบ ให้บาทซ้ายมี ๙ พยางค์ได้ (นวักขริก) และผิดคณะ น ส ได้' : ''}${CP.m === 'vasanta' ? ' · วสันตดิลก ๑๔ พยางค์: ต ภ ช ช ค ค นิยมหยุดวรรคหลังพยางค์ที่ ๘' : ''}</p>
+    <p class="how" style="margin:6px 0 0">● ครุ · ○ ลหุ · · ครุหรือลหุก็ได้ · ◐ พยางค์ท้ายบาท อนุโลมให้เป็นลหุได้ (ปาทันตครุ) ในอินทรวิเชียร อุเปนทรวิเชียร และวสันตดิลก · แตะช่องพยางค์เพื่อดูศัพท์ที่เริ่มตรงนั้น${CP.m === 'pathya' ? ' · ปัฐยาวัตร: พยางค์ ๒–๔ ห้ามเป็น น (○○○) และ ส (○○●) · ชื่อธรรมะควรอยู่บาทซ้าย (บาท ๑ และ ๓) · ชื่อเฉพาะที่มีในข้อสอบ ให้บาทซ้ายมี ๙ พยางค์ได้ (นวักขริก) และผิดคณะ น ส ได้' : ''}${CP.m === 'vasanta' ? ' · วสันตดิลก ๑๔ พยางค์: ต ภ ช ช ค ค นิยมหยุดวรรคหลังพยางค์ที่ ๘' : ''}</p>
     ${[1, 2, 3, 4].map(l => `<div class="cp-line" data-l="${l}"><label for="cpl${l}">บาทที่ ${bkNum(l)}${CP.m === 'pathya' ? (l % 2 ? ' (บาทซ้าย)' : ' (บาทขวา)') : ''}</label>
       <input class="cp-in" id="cpl${l}" data-cpl="${l}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CP.l[l - 1] || '')}">
       <div class="cp-slots"></div><p class="cp-msg" aria-live="polite"></p></div>`).join('')}
@@ -3837,7 +3842,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.74.0';
+$('#ver').textContent = 'เวอร์ชัน 1.74.1';
 }
 </script>
 </body>
