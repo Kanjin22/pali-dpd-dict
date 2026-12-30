@@ -50,3 +50,12 @@ test('the verses Thai students know by heart scan as their metres', () => {
   for (const [k, l, v] of [['pathya', 1, 'มโน ปุพฺพงฺคมา ธมฺมา'], ['pathya', 2, 'มโนเสฏฺฐา มโนมยา'], ['indav', 1, 'โย จกฺขุมา โมหมลา ปกฏฺโฐ'], ['upendav', 1, 'ย จกฺขุมา โมหมลา ปกฏฺโฐ'],
     ['indavam', 1, 'ยา เทวตา สนฺติวิหารวาสินี'], ['vamsat', 1, 'ย เทวตา สนฺติวิหารวาสินี']]) assert.ok(P.verse(k, l, P.thaiToRoman(v)).ok, v);
 });
+test('a gap "_" is an empty syllable: no error, the line is not done; a short syllable before it waits', () => {
+  const v = P.verse('indav', 1, P.thaiToRoman('_ _ _ _ _ สิริสา'));   // ○○● at 6–8
+  assert.deepStrictEqual(v.gaps, [1, 2, 3, 4, 5]); assert.deepStrictEqual(v.errs, []); assert.ok(!v.ok && !v.done);
+  assert.ok(v.slots[0].empty); assert.strictEqual(v.syl.length, 8);
+  assert.ok(P.verse('indav', 1, P.thaiToRoman('_ _ สิริสา')).errs.some(e => e.at === 4));   // ○○● at 3–5, where ○●● is asked
+  const r = P.verse('indav', 1, P.thaiToRoman('ลาภํ ลภนฺโต ลภ อ _'));   // อ at 8 asks ●, short before a gap: it waits
+  assert.ok(r.slots[7].wait); assert.deepStrictEqual(r.errs, []); assert.ok(!r.ok);
+  assert.ok(P.verse('indav', 1, P.thaiToRoman('ลาภํ ลภนฺโต ลภเต อลาภํ')).ok);
+});

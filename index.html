@@ -358,6 +358,10 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .cp-s{font:inherit;display:flex;flex-direction:column;align-items:center;min-width:40px;min-height:44px;padding:2px 5px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
 .cp-s .n{font-size:13px;line-height:1.3;color:var(--mute)}.cp-s .t{font:500 16px/1.4 "Noto Serif Thai",serif}.cp-s .i{font-size:11px;color:var(--mute)}
 .cp-s.ok{border-color:color-mix(in srgb,var(--robe) 55%,transparent);background:color-mix(in srgb,var(--robe) 8%,var(--bg))}
+.cp-s.gap{border-style:dashed}.cp-s.wait{border-color:var(--saff);background:color-mix(in srgb,var(--saff) 12%,var(--bg))}
+.cp-idea{margin:14px 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--saff) 45%,var(--line));border-radius:12px;background:var(--card)}.cp-idea label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
+.cp-pl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}.cp-pl>span{font-size:14px;color:var(--mute);min-width:96px}.cp-pb{font-family:inherit;font-size:16px;font-weight:500;line-height:1.2;min-height:40px;min-width:52px;padding:4px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--robe);cursor:pointer}.cp-pb.rep{border-style:dashed}.cp-pb small{font-size:12px;color:var(--mute)}
+.cp-here{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:15px;margin-bottom:6px}.cp-fit{margin:6px 0 4px;padding:6px 10px 10px;border-radius:10px;background:color-mix(in srgb,var(--saff) 8%,transparent)}
 .cp-s.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 12%,var(--bg))}.cp-s.cur{outline:2px solid var(--saff);outline-offset:1px}.cp-s.ws{margin-left:8px}.cp-s.yt{margin-left:18px}
 .cp-msg{font-size:15px;margin:4px 0 0}.cp-msg.ok{color:var(--robe);font-weight:600}.cp-msg.bad{color:light-dark(#a8321f,#f08a7a)}
 .cp-sug{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.cp-sug h3{margin:0 0 6px;font-size:16px;color:var(--robe)}
@@ -3190,16 +3194,61 @@ function cpWords() {
 }
 const cpCol = (m, line) => m === 'pathya' ? 'pathya' + (line % 2 ? 1 : 2) : m;
 const cpRoman = t => P.isThai(t) ? P.thaiToRoman(t) : t;
+// a line as its words, each with the syllables it takes ("_" a syllable not yet written); cells: the word of each syllable
+function cpToks(text) {
+  const toks = String(text || '').trim().split(/\s+/).flatMap(t => t.split(/(_)/)).filter(Boolean)
+    .map(w => ({ w, k: w === '_' ? 1 : P.syllables(cpRoman(w)).length })).filter(x => x.k);
+  const cells = []; toks.forEach((t, j) => { for (let i = 0; i < t.k; i++) cells.push(j); });
+  return { toks, cells };
+}
+// write a line back from its cells: a word once, at its first syllable; a gap as "_"; no gap at the end; Thai if the line is Thai
+function cpWrite(line, out) {
+  while (out.length && out[out.length - 1] === '_') out.pop();
+  const old = CP.l[line - 1] || '', thai = !old.trim() || P.isThai(old);
+  CP.l[line - 1] = out.map(w => w === '_' ? '_' : thai ? (P.isThai(w) ? w : P.romanToThai(w)) : cpRoman(w)).join(' ');
+  const inp = $('#cpl' + line); if (inp) inp.value = CP.l[line - 1];
+}
+// put a word at syllable at: the words it lands on go, their other syllables become gaps; past the end, gaps fill the way
+function cpPlace(line, at, word) {
+  const { toks, cells } = cpToks(CP.l[line - 1]), k = P.syllables(cpRoman(word)).length; if (!k || at < 1) return;
+  const gone = new Set(); for (let i = at - 1; i < at - 1 + k && i < cells.length; i++) gone.add(cells[i]);
+  const out = [], len = Math.max(cells.length, at - 1 + k);
+  for (let i = 0; i < len;) {
+    if (i === at - 1) { out.push(word); i += k; continue; }
+    if (i >= cells.length) { out.push('_'); i++; continue; }
+    const j = cells[i];
+    if (gone.has(j) || toks[j].w === '_') { out.push('_'); i++; continue; }
+    out.push(toks[j].w); i += toks[j].k;
+  }
+  cpWrite(line, out);
+}
+// take away the word at syllable at: its syllables become gaps
+function cpUnplace(line, at) {
+  const { toks, cells } = cpToks(CP.l[line - 1]), j = cells[at - 1]; if (j == null) return '';
+  const out = []; toks.forEach((t, i) => { for (let s = 0; s < (i === j ? t.k : 1); s++) out.push(i === j ? '_' : t.w); });
+  cpWrite(line, out); return toks[j].w;
+}
+// the word at a syllable: { w, from, to } or null
+function cpWordAt(line, at) {
+  const { toks, cells } = cpToks(CP.l[line - 1]), j = cells[at - 1]; if (j == null || toks[j].w === '_') return null;
+  const from = cells.indexOf(j) + 1; return { w: toks[j].w, from, to: from + toks[j].k - 1 };
+}
+const cpRange = a => { const r = []; for (const x of a) { const l = r[r.length - 1]; if (l && x === l[1] + 1) l[1] = x; else r.push([x, x]); }
+  return r.map(([a, b]) => a === b ? bkNum(a) : `${bkNum(a)}–${bkNum(b)}`).join(', '); };
+const cpShow = t => P.romanToThai(cpRoman(t)).replace(/_(\s*_)*/g, '…');   // a line to read: gaps as …
+function cpEmpty(v) { const n = v.need.length, e = v.gaps.filter(i => i <= n); for (let i = v.syl.length + 1; i <= n; i++) e.push(i); return e; }
 function cpLineHtml(line) {
-  const text = CP.l[line - 1] || '', v = P.verse(CP.m, line, cpRoman(text)), n = v.need.length, cur = CP.on === line ? (cpAt || Math.min(v.syl.length + 1, n)) : 0;
+  const text = CP.l[line - 1] || '', v = P.verse(CP.m, line, cpRoman(text)), n = v.need.length, empty = cpEmpty(v);
+  const cur = CP.on === line ? (cpAt || empty[0] || 0) : 0;
   let slots = '';
   for (let i = 0; i < Math.max(n, v.slots.length); i++) {
-    const sl = v.slots[i], nd = i < n ? v.need[i] : '';
-    const cls = (sl ? (sl.ok ? ' ok' : ' bad') : '') + (cur === i + 1 && !sl ? ' cur' : '') + (sl && i && sl.s.w !== v.slots[i - 1].s.w ? ' ws' : '') + (P.METRES[CP.m].yati === i ? ' yt' : '');
-    slots += `<button type="button" class="cp-s${cls}" data-cps="${line}:${i + 1}" aria-label="พยางค์ที่ ${i + 1}"><span class="n">${nd === '?' ? '·' : i === n - 1 && nd === '●' && P.METRES[CP.m].pg ? '◐' : nd || '+'}</span><span class="t">${sl ? esc(P.romanToThai(sl.s.t)) : '&nbsp;'}</span><span class="i">${bkNum(i + 1)}</span></button>`;
+    const sl = v.slots[i], nd = i < n ? v.need[i] : '', gap = !sl || sl.empty;
+    const cls = (sl ? (sl.empty ? ' gap' : sl.wait ? ' wait' : sl.ok ? ' ok' : ' bad') : '') + (cur === i + 1 ? ' cur' : '') + (sl && i && v.slots[i - 1] && sl.s.w !== v.slots[i - 1].s.w ? ' ws' : '') + (P.METRES[CP.m].yati === i ? ' yt' : '');
+    slots += `<button type="button" class="cp-s${cls}" data-cps="${line}:${i + 1}" aria-label="พยางค์ที่ ${i + 1}${gap ? ' ว่าง' : ''}"><span class="n">${nd === '?' ? '·' : i === n - 1 && nd === '●' && P.METRES[CP.m].pg ? '◐' : nd || '+'}</span><span class="t">${gap ? '&nbsp;' : esc(P.romanToThai(sl.s.t))}</span><span class="i">${bkNum(i + 1)}</span></button>`;
   }
   let msg, mc = '';
-  if (!text.trim()) msg = `พิมพ์บาทที่ ${bkNum(line)} (${n} พยางค์) เป็นอักษรไทยมีพินทุ หรืออักษรโรมันก็ได้`;
+  const waits = v.slots.map((s, i) => s.wait ? i + 1 : 0).filter(Boolean);
+  if (!text.trim()) msg = `พิมพ์บาทที่ ${bkNum(line)} (${n} พยางค์) เป็นอักษรไทยมีพินทุ หรืออักษรโรมันก็ได้ หรือวางคำที่นึกออกลงช่องที่ลงคณะก่อน`;
   else if (v.errs.length) { mc = 'bad'; msg = v.errs.map(e => {
       const th = v.slots[e.at - 1] ? P.romanToThai(v.slots[e.at - 1].s.t) : '';
       return e.why === '●' ? `พยางค์ที่ ${bkNum(e.at)} ต้องเป็นครุ (●) แต่ “${th}” เป็นลหุ` : e.why === '○' ? `พยางค์ที่ ${bkNum(e.at)} ต้องเป็นลหุ (○) แต่ “${th}” เป็นครุ`
@@ -3207,34 +3256,59 @@ function cpLineHtml(line) {
     }).filter((x, i, a) => a.indexOf(x) === i).join(' · '); }
   else if (v.nine) msg = 'บาทนี้มี ๙ พยางค์ (นวักขริก) ใช้ได้เฉพาะบาทซ้ายที่มีชื่อเฉพาะซึ่งปรากฏในข้อสอบ เช่น ชื่อคน สถานที่ ธรรมะ ตัวตรวจไม่ได้ตรวจคณะของบาทนี้';
   else if (v.ok) { mc = 'ok'; msg = `ถูกคณะ ครบ ${bkNum(n)} พยางค์${v.slots.some(s => s.end) ? ' (พยางค์ท้ายเป็นลหุ ใช้ปาทันตครุ)' : ''}`; }
-  else msg = `ถูกถึงพยางค์ที่ ${bkNum(v.syl.length)} เหลืออีก ${bkNum(n - v.syl.length)} พยางค์`;
-  return { slots, msg, mc, v, cur };
+  else msg = [empty.length ? `คำที่วางไว้ลงคณะ ยังว่างพยางค์ที่ ${cpRange(empty)}` : '', waits.length ? `พยางค์ที่ ${cpRange(waits)} ต้องเป็นครุ รอดูคำถัดไป (ถ้าคำถัดไปขึ้นต้นด้วยพยัญชนะซ้อนจะเป็นครุ)` : ''].filter(Boolean).join(' · ');
+  return { slots, msg, mc, v, cur, empty };
 }
 // the verse as written: ปัฐยาวัตร two บาท a row as it is printed (บาท ๑ ๒ above, ๓ ๔ below), the other metres a บาท a line; a บาท not yet right is underlined
 function cpVerseHtml() {
   const L = [1, 2, 3, 4].map(l => { const t = (CP.l[l - 1] || '').trim(); if (!t) return { h: '…', c: 'no' };
-    const r = P.verse(CP.m, l, cpRoman(t)); return { h: esc(P.romanToThai(cpRoman(t))), c: r.ok || r.nine ? '' : 'bad', ok: r.ok || r.nine }; });
+    const r = P.verse(CP.m, l, cpRoman(t)); return { h: esc(cpShow(t)), c: r.ok || r.nine ? '' : 'bad', ok: r.ok || r.nine }; });
   if (L.every(x => x.c === 'no')) return '';
   const bad = L.filter(x => x.c === 'bad').length, left = L.filter(x => x.c === 'no').length;
   const msg = !bad && !left ? 'ถูกคณะครบทั้ง ๔ บาท' : [bad ? 'บาทที่ขีดเส้นใต้ยังไม่ครบหรือยังผิดคณะ' : '', left ? `ยังเหลืออีก ${bkNum(left)} บาท` : ''].filter(Boolean).join(' · ');
   return `<h3>คาถาที่แต่ง</h3><div class="cp-vg${CP.m === 'pathya' ? ' pv' : ''}" lang="pi">${L.map((x, i) => `<span class="${x.c}" aria-label="บาทที่ ${bkNum(i + 1)}">${x.h}</span>`).join('')}</div>
     <p class="cp-msg ${!bad && !left ? 'ok' : ''}">${msg}</p>`;
 }
+// คำที่นึกออก: a word typed is weighed, and every syllable of every line it may start at is offered; a tap puts it there
+let cpIdea = '';
+function cpIdeaHtml() {
+  const w = cpIdea.trim(); if (!w) return '';
+  const syl = P.syllables(cpRoman(w)); if (!syl.length) return '<p class="how">พิมพ์คำเป็นอักษรไทยมีพินทุ หรืออักษรโรมัน</p>';
+  const pat = syl.map(s => s.g ? '●' : '○').join(''), rows = [];
+  for (let l = 1; l <= 4; l++) {
+    const st = P.metreStarts(CP.m, l, pat); if (!st.length) continue;
+    rows.push(`<div class="cp-pl"><span>บาทที่ ${bkNum(l)} พยางค์</span>${st.map(o => { const taken = [...Array(pat.length).keys()].some(k => cpWordAt(l, o.n + k));
+      return `<button type="button" class="cp-pb${taken ? ' rep' : ''}" data-cpi="${l}:${o.n}" aria-label="บาทที่ ${bkNum(l)} พยางค์ที่ ${bkNum(o.n)}${taken ? ' แทนคำที่วางไว้' : ''}">${bkNum(o.n)}${pat.length > 1 ? `–${bkNum(o.n + pat.length - 1)}` : ''}${o.star ? '*' : ''}${taken ? ' <small>แทน</small>' : ''}</button>`; }).join('')}</div>`);
+  }
+  const tail = /[aiu]$/.test(syl[syl.length - 1].t) ? ' · พยางค์ท้ายเป็นลหุ ถ้าคำถัดไปขึ้นต้นด้วยพยัญชนะซ้อนจะกลายเป็นครุ' : '';
+  return `<p class="how" style="margin:6px 0 0">“${esc(P.romanToThai(cpRoman(w)))}” ${bkNum(pat.length)} พยางค์ ${pat}${tail}</p>` +
+    (rows.length ? `<p class="how" style="margin:2px 0 0">แตะตำแหน่งที่จะวาง · * ใช้ปาทันตครุ · ขอบเส้นประ: จะแทนคำที่วางไว้</p>${rows.join('')}` : `<p class="cp-msg bad">คำนี้ลงใน${P.METRES[CP.m].name}ไม่ได้ ไม่มีตำแหน่งที่ลงคณะ</p>`);
+}
 function cpSugHtml() {
-  const line = CP.on, { v, cur } = cpLineHtml(line), n = v.need.length;
-  if (!cur || cur > n || (!cpAt && v.syl.length >= n)) return '';   // a full line asks for no word, unless a syllable was tapped
-  const col = cpCol(CP.m, line), q = cpQ.trim();
-  const list = cpWords().filter(x => x.cols[col] && x.cols[col].has(cur) && (!q || x.w.includes(q) || x.m.includes(q) || x.p === q));
-  const groups = new Map(); for (const x of list) { if (!groups.has(x.g)) groups.set(x.g, []); groups.get(x.g).push(x); }
+  const line = CP.on, { v, cur, empty } = cpLineHtml(line), n = v.need.length;
+  if (!cur || cur > n) return '';   // a full line asks for no word, unless a syllable was tapped
+  const col = cpCol(CP.m, line), q = cpQ.trim(), here = cpWordAt(line, cur);
+  // the room from here: the empty syllables in a run (to the end of the line past what is written); a written syllable: to the end
+  let room = 0; if (!here) while (cur + room <= n && empty.includes(cur + room)) room++;
+  const bounded = room && cur + room <= n;   // a word comes after the gap
+  const fits = x => here || x.p.length <= room;
+  const list = cpWords().filter(x => x.cols[col] && x.cols[col].has(cur) && fits(x) && (!q || x.w.includes(q) || x.m.includes(q) || x.p === q));
   const btn = x => `<button type="button" class="cp-w" data-cpw="${esc(x.w)}"><b>${esc(x.w)}</b>${x.cols[col].get(cur) ? '*' : ''}<span class="p">${esc(x.p)}</span>${x.m ? `<span class="m">${esc(x.m)}</span>` : ''}</button>`;
+  // a gap before a word: the words that fill it just so come first
+  const exact = bounded ? list.filter(x => x.p.length === room).filter((x, i, a) => a.findIndex(y => y.w === x.w && y.p === x.p) === i) : [];
+  const groups = new Map(); for (const x of list) { if (!groups.has(x.g)) groups.set(x.g, []); groups.get(x.g).push(x); }
   // every word, by its group; a group's words are drawn only when it is open (all open while filtering)
   let last = '';
   const body = [...groups].map(([g, xs]) => { const open = q || cpOpenG.has(g), set = xs[0].set, sh = set !== last ? `<h4 class="cp-set">${esc(set)}</h4>` : ''; last = set;
     return `${sh}<details class="cp-g"${open ? ' open' : ''}><summary data-cpg="${esc(g)}">${esc(g)} <small>${bkNum(xs.length)} คำ</small></summary>${open ? `<div class="cp-ws">${xs.map(btn).join('')}</div>` : ''}</details>`; }).join('');
-  return `<h3>ศัพท์ที่เริ่มวางที่พยางค์ ${bkNum(cur)} ของบาทที่ ${bkNum(line)} ได้ <small>${bkNum(list.length)} คำ</small></h3>
+  const head = here ? `<div class="cp-here">คำ “${esc(cpShow(here.w))}” พยางค์ที่ ${cpRange(Array.from({ length: here.to - here.from + 1 }, (_, i) => here.from + i))}
+      <button type="button" class="btn" data-cpmv="${line}:${here.from}">ย้ายคำนี้</button><button type="button" class="btn" data-cpdel="${line}:${here.from}">ลบคำนี้</button></div>
+      <p class="how" style="margin:4px 0 0">หรือเลือกศัพท์ข้างล่างมาแทนที่ตั้งแต่พยางค์นี้</p>` : '';
+  return `${head}<h3>ศัพท์ที่เริ่มวางที่พยางค์ ${bkNum(cur)} ของบาทที่ ${bkNum(line)} ได้${room ? ` ยาวไม่เกิน ${bkNum(room)} พยางค์` : ''} <small>${bkNum(list.length)} คำ</small></h3>
     <div class="rt-tools" style="margin:0"><input id="cpq" type="search" aria-label="กรองศัพท์" autocomplete="off" placeholder="กรองด้วยศัพท์ คำแปล หรือแบบ เช่น พระพุทธเจ้า" value="${esc(cpQ)}"></div>
-    <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(chPg(CP.m, v.need).slice(cur - 1))} · แตะศัพท์เพื่อเติมท้ายบาท · * ใช้ปาทันตครุ${cur !== Math.min(v.syl.length + 1, n) ? ' · แตะช่องว่างถัดไปเพื่อกลับมาดูพยางค์ที่จะเติม' : ''}</p>
-    ${body || `<p class="how">${q ? 'ไม่พบศัพท์ที่ตรงกับคำกรอง' : 'ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้ได้'}</p>`}`;
+    <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(chPg(CP.m, v.need).slice(cur - 1, room ? cur - 1 + room : undefined))} · แตะศัพท์เพื่อวางที่พยางค์ ${bkNum(cur)} · * ใช้ปาทันตครุ</p>
+    ${exact.length ? `<div class="cp-fit"><h4 class="cp-set">พอดีช่องว่าง ${bkNum(room)} พยางค์</h4><div class="cp-ws">${exact.map(btn).join('')}</div></div>` : ''}
+    ${body || `<p class="how">${q ? 'ไม่พบศัพท์ที่ตรงกับคำกรอง' : 'ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้และยาวพอดีช่องได้'}</p>`}`;
 }
 function cpRender(only) {
   for (let l = 1; l <= 4; l++) {
@@ -3243,6 +3317,7 @@ function cpRender(only) {
     const r = cpLineHtml(l); box.classList.toggle('on', CP.on === l);
     box.querySelector('.cp-slots').innerHTML = r.slots; const m = box.querySelector('.cp-msg'); m.className = 'cp-msg ' + r.mc; m.textContent = r.msg;
   }
+  const ib = $('#cpIdeaOut'); if (ib) ib.innerHTML = cpIdeaHtml();
   const vs = $('#cpVs'); if (vs) { vs.innerHTML = cpVerseHtml(); vs.hidden = !vs.innerHTML; }
   const sg = $('#cpSug'); if (!sg) return;
   const onBox = document.querySelector(`.cp-line[data-l="${CP.on}"]`); if (onBox && onBox.nextElementSibling !== sg) onBox.after(sg);   // the words under the line being written
@@ -3259,7 +3334,10 @@ async function composeOpen() { homeBar();
   const M = P.METRES;
   out.innerHTML = `<h2 class="nosrch">แต่งฉันท์</h2>
     <div class="bkf" role="group" aria-label="เลือกฉันท์">${Object.keys(M).map(k => `<button type="button" data-cpm="${k}" aria-pressed="${k === CP.m}">${M[k].name}</button>`).join('')}</div>
-    <p class="how" style="margin:6px 0 0">● ครุ · ○ ลหุ · · ครุหรือลหุก็ได้ · ◐ พยางค์ท้ายบาท อนุโลมให้เป็นลหุได้ (ปาทันตครุ) ในอินทรวิเชียร อุเปนทรวิเชียร และวสันตดิลก · แตะช่องพยางค์เพื่อดูศัพท์ที่เริ่มตรงนั้น${CP.m === 'pathya' ? ' · ปัฐยาวัตร: พยางค์ ๒–๔ ห้ามเป็น น (○○○) และ ส (○○●) · ชื่อธรรมะควรอยู่บาทซ้าย (บาท ๑ และ ๓) · ชื่อเฉพาะที่มีในข้อสอบ ให้บาทซ้ายมี ๙ พยางค์ได้ (นวักขริก) และผิดคณะ น ส ได้' : ''}${CP.m === 'vasanta' ? ' · วสันตดิลก ๑๔ พยางค์: ต ภ ช ช ค ค นิยมหยุดวรรคหลังพยางค์ที่ ๘' : ''}</p>
+    <p class="how" style="margin:6px 0 0">● ครุ · ○ ลหุ · · ครุหรือลหุก็ได้ · ◐ พยางค์ท้ายบาท อนุโลมให้เป็นลหุได้ (ปาทันตครุ) ในอินทรวิเชียร อุเปนทรวิเชียร และวสันตดิลก · แตะช่องพยางค์เพื่อดูศัพท์ที่เริ่มตรงนั้น · _ ในช่องพิมพ์คือพยางค์ที่ยังว่าง${CP.m === 'pathya' ? ' · ปัฐยาวัตร: พยางค์ ๒–๔ ห้ามเป็น น (○○○) และ ส (○○●) · ชื่อธรรมะควรอยู่บาทซ้าย (บาท ๑ และ ๓) · ชื่อเฉพาะที่มีในข้อสอบ ให้บาทซ้ายมี ๙ พยางค์ได้ (นวักขริก) และผิดคณะ น ส ได้' : ''}${CP.m === 'vasanta' ? ' · วสันตดิลก ๑๔ พยางค์: ต ภ ช ช ค ค นิยมหยุดวรรคหลังพยางค์ที่ ๘' : ''}</p>
+    <div class="cp-idea"><label for="cpIdea">คำที่นึกออก</label>
+      <input class="cp-in" id="cpIdea" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="พิมพ์คำ เช่น สิริสา แล้วเลือกที่วาง" value="${esc(cpIdea)}">
+      <div id="cpIdeaOut"></div></div>
     ${[1, 2, 3, 4].map(l => `<div class="cp-line" data-l="${l}"><label for="cpl${l}">บาทที่ ${bkNum(l)}${CP.m === 'pathya' ? (l % 2 ? ' (บาทซ้าย)' : ' (บาทขวา)') : ''}</label>
       <input class="cp-in" id="cpl${l}" data-cpl="${l}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CP.l[l - 1] || '')}">
       <div class="cp-slots"></div><p class="cp-msg" aria-live="polite"></p></div>`).join('')}
@@ -3267,23 +3345,28 @@ async function composeOpen() { homeBar();
     <div class="cp-vs" id="cpVs" hidden></div>
     <div class="row"><button type="button" class="btn" id="cpCopy">คัดลอกคาถา</button><button type="button" class="btn" id="cpClear">ล้างทั้งหมด</button><button type="button" class="btn" id="chOpen">คลังฉันท์สำเร็จรูป</button></div>
     <p class="how">ตัวตรวจนับครุ-ลหุตามกฎ: สระยาว (อา อี อู เอ โอ) นิคหิต และสระที่มีพยัญชนะซ้อนตามหลัง (ข้ามคำได้) เป็นครุ นอกนั้นลหุ ศัพท์ที่เสนอมาจากคลังฉันท์สำเร็จรูป ควรให้อาจารย์ตรวจสำนวนก่อนใช้</p>`;
-  out.querySelectorAll('.cp-in').forEach(inp => {
+  out.querySelectorAll('[data-cpl]').forEach(inp => {
     const l = +inp.dataset.cpl;
     inp.addEventListener('focus', () => { if (CP.on !== l) { CP.on = l; cpAt = null; cpQ = ''; cpSave(); cpRender(); } });
     inp.addEventListener('input', () => { CP.l[l - 1] = inp.value; CP.on = l; cpAt = null; cpSave(); cpRender(); });
   });
   cpRender();
 }
-document.addEventListener('input', e => { if (e.target.id === 'cpq') { cpQ = e.target.value; cpRender(-1); } });
+document.addEventListener('input', e => { if (e.target.id === 'cpq') { cpQ = e.target.value; cpRender(-1); } if (e.target.id === 'cpIdea') { cpIdea = e.target.value; $('#cpIdeaOut').innerHTML = cpIdeaHtml(); } });
 document.addEventListener('click', e => {
   if (e.target.closest('#cpOpen,#cpOpen2')) { foldLeaf(); retLeave(); composeOpen(); window.scrollTo({ top: 0 }); return; }
   if (!CP || !view || view.k !== 'compose') return;
   const m = e.target.closest('[data-cpm]'); if (m) { CP.m = m.dataset.cpm; cpAt = null; cpSave(); composeOpen(); return; }
   const s = e.target.closest('[data-cps]'); if (s) { const [l, i] = s.dataset.cps.split(':').map(Number); CP.on = l; cpAt = i; cpQ = ''; cpSave(); cpRender(); $('#cpSug').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   const gs = e.target.closest('[data-cpg]'); if (gs) { e.preventDefault(); if (cpQ.trim()) return; const g = gs.dataset.cpg; cpOpenG.has(g) ? cpOpenG.delete(g) : cpOpenG.add(g); cpRender(-1); return; }
-  const w = e.target.closest('[data-cpw]'); if (w) { const l = CP.on, t = (CP.l[l - 1] || '').trim(); CP.l[l - 1] = (t ? t + ' ' : '') + w.dataset.cpw; const inp = $('#cpl' + l); if (inp) inp.value = CP.l[l - 1]; cpAt = null; cpQ = ''; cpSave(); cpRender(); return; }
+  const w = e.target.closest('[data-cpw]'); if (w) { const l = CP.on, { cur } = cpLineHtml(l); if (!cur) return; cpPlace(l, cur, w.dataset.cpw); cpAt = null; cpQ = ''; cpSave(); cpRender(); return; }
+  const pl = e.target.closest('[data-cpi]'); if (pl) { const [l, at] = pl.dataset.cpi.split(':').map(Number); cpPlace(l, at, cpIdea.trim()); CP.on = l; cpAt = null; cpQ = '';
+    cpIdea = ''; const ii = $('#cpIdea'); if (ii) ii.value = ''; cpSave(); cpRender(); const bx = document.querySelector(`.cp-line[data-l="${l}"]`); if (bx) bx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); toast(`วางที่บาทที่ ${bkNum(l)} พยางค์ที่ ${bkNum(at)} แล้ว`); return; }
+  const dl = e.target.closest('[data-cpdel]'); if (dl) { const [l, at] = dl.dataset.cpdel.split(':').map(Number); cpUnplace(l, at); cpAt = at; cpSave(); cpRender(); return; }
+  const mv = e.target.closest('[data-cpmv]'); if (mv) { const [l, at] = mv.dataset.cpmv.split(':').map(Number); cpIdea = cpShow(cpUnplace(l, at)); cpAt = null; cpSave(); cpRender();
+    const ii = $('#cpIdea'); if (ii) { ii.value = cpIdea; $('#cpIdeaOut').innerHTML = cpIdeaHtml(); ii.scrollIntoView({ block: 'center', behavior: 'smooth' }); } return; }
   if (e.target.closest('#cpClear')) { if (!confirm('ล้างทั้งสี่บาท?')) return; CP.l = ['', '', '', '']; CP.on = 1; cpAt = null; cpSave(); composeOpen(); return; }
-  if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const txt = CP.m === 'pathya' ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')].filter(Boolean).join('\n') : t.join('\n');
+  if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const t2 = t.map(cpShow), txt = CP.m === 'pathya' ? [t2.slice(0, 2).join(' '), t2.slice(2).join(' ')].filter(Boolean).join('\n') : t2.join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอกคาถาแล้ว'), () => toast('คัดลอกไม่ได้')); }
 });
 function bookOpen() { homeBarOff();
@@ -3889,7 +3972,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.75.2';
+$('#ver').textContent = 'เวอร์ชัน 1.76.0';
 }
 </script>
 </body>

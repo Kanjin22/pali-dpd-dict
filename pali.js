@@ -554,6 +554,8 @@
   // syllables(roman): each vowel makes one syllable, counted across the words of the line. A syllable is ครุ (heavy, g: true) when its
   // vowel is long (ā ī ū e o), when the niggahita follows it, or when two consonants follow it (the first closes it: la-bhan-to, and
   // across words: ... ca brahmā); else ลหุ. An aspirate (kh, bh ...) is one consonant. t: its letters, the closing consonant with it.
+  // "_" is a syllable not yet written (gap: true), a word of its own; a short open syllable before it may yet turn ครุ (q: true), as
+  // the word to come may start with two consonants.
   const SY_C = /^(kh|gh|ch|jh|ṭh|ḍh|th|dh|ph|bh|[kgṅcjñṭḍṇtdnpbmyrlḷvsh])/, SY_LONG = new Set(['ā', 'ī', 'ū', 'e', 'o']);
   function syllables(text) {
     const s = String(text).toLowerCase().replace(/ṁ/g, 'ṃ').normalize('NFC'), u = []; let w = 0, gap = false, m;
@@ -562,10 +564,12 @@
       if ((m = r.match(SY_C))) { if (gap && u.length) w++; gap = false; u.push({ k: 'c', t: m[0], w }); i += m[0].length; }
       else if (/^[aāiīuūeo]/.test(r)) { if (gap && u.length) w++; gap = false; u.push({ k: 'v', t: r[0], w }); i++; }
       else if (r[0] === 'ṃ') { u.push({ k: 'n', t: 'ṃ', w }); i++; }
+      else if (r[0] === '_') { if (u.length) w++; u.push({ k: 'g', w }); gap = true; i++; }
       else { gap = true; i++; }
     }
     const out = []; let on = '';
     for (let i = 0; i < u.length; i++) {
+      if (u[i].k === 'g') { out.push({ t: '', g: false, gap: true, w: u[i].w }); on = ''; continue; }
       if (u[i].k !== 'v') { if (!out.length || u[i].k === 'c') on += u[i].t; continue; }
       const v = u[i]; let t = on + v.t, g = SY_LONG.has(v.t), j = i + 1; on = '';
       if (u[j] && u[j].k === 'n') { t += 'ṃ'; g = true; j++; }
@@ -574,7 +578,8 @@
       if (!next) { t += cs.join(''); if (cs.length) g = true; }
       else if (cs.length >= 2) { t += cs[0]; g = true; on = cs.slice(1).join(''); }
       else on = cs.join('');
-      out.push({ t, g, w: v.w });
+      const o = { t, g, w: v.w }; if (!g && !cs.length && u[j] && u[j].k === 'g') o.q = true;
+      out.push(o);
       i = j - 1;
     }
     return out;
@@ -591,24 +596,29 @@
     vasanta: { name: 'วสันตดิลก', pat: '●●○●○○○●○○●○●●', pg: true, yati: 8 },
   };
   const metrePat = (key, line) => key === 'pathya' ? '????' + (line % 2 ? '○●●' : '○●○') + '?' : METRES[key].pat;
-  // verse(key, line, roman): { syl, need, slots: [{ s, need, ok, end }], ok, done, errs: [{ at, why }] }; line counts from 1
+  // verse(key, line, roman): { syl, need, slots: [{ s, need, ok, end, empty, wait }], ok, done, errs: [{ at, why }], gaps }; line counts
+  // from 1. A gap ("_") is an empty slot, a short syllable before a gap where ● is asked waits for the next word: neither is an error.
   function verse(key, line, text) {
     const syl = syllables(text), need = metrePat(key, line), n = need.length, errs = [];
     // ปัฐยาวัตร: a left line (1, 3) of 9 syllables (นวักขริก) is allowed for a proper name found in the exam (a person, a place, a dhamma);
     // the page cannot tell a name, so such a line is neither passed nor failed: nine: true
-    if (key === 'pathya' && line % 2 && syl.length === 9) return { syl, need: '?'.repeat(9), slots: syl.map(s => ({ s, need: '?', ok: true })), ok: false, done: true, nine: true, errs };
+    const gaps = syl.reduce((a, s, i) => (s.gap && a.push(i + 1), a), []);
+    if (key === 'pathya' && line % 2 && syl.length === 9 && !gaps.length) return { syl, need: '?'.repeat(9), slots: syl.map(s => ({ s, need: '?', ok: true })), ok: false, done: true, nine: true, errs };
     const slots = syl.map((s, i) => {
       if (i >= n) { errs.push({ at: i + 1, why: 'เกิน' }); return { s, need: '', ok: false }; }
       const nd = need[i], end = i === n - 1;
+      if (s.gap) return { s, need: nd, ok: false, empty: true };
+      if (s.q && nd === '●' && !end) return { s, need: nd, ok: false, wait: true };
       const pg = end && !!METRES[key].pg, ok = nd === '?' || (nd === '●' ? s.g || pg : !s.g);
       if (!ok) errs.push({ at: i + 1, why: nd });
       return { s, need: nd, ok, end: pg && nd === '●' && !s.g };
     });
-    if (key === 'pathya' && syl.length >= 4) {
+    if (key === 'pathya' && syl.length >= 4 && !syl.slice(1, 4).some(s => s.gap || s.q)) {
       const g = syl.slice(1, 4).map(s => s.g ? '●' : '○').join('');
       if (g === '○○○' || g === '○○●') errs.push({ at: 2, why: g === '○○○' ? 'น' : 'ส' });
     }
-    return { syl, need, slots, ok: !errs.length && syl.length === n, done: syl.length >= n, errs };
+    const open = slots.some(x => x.empty || x.wait);
+    return { syl, need, slots, ok: !errs.length && !open && syl.length === n, done: syl.length >= n && !gaps.length, errs, gaps };
   }
   // metreStarts(key, line, '●○●'): the syllables a word of that weight may start at, [{ n, star }] (star: with ปาทันตครุ)
   function metreStarts(key, line, w) {
