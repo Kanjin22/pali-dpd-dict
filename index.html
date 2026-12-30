@@ -361,7 +361,8 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .cp-s.bad{border-color:#c0392b;background:color-mix(in srgb,#c0392b 12%,var(--bg))}.cp-s.cur{outline:2px solid var(--saff);outline-offset:1px}.cp-s.ws{margin-left:8px}.cp-s.yt{margin-left:18px}
 .cp-msg{font-size:15px;margin:4px 0 0}.cp-msg.ok{color:var(--robe);font-weight:600}.cp-msg.bad{color:light-dark(#a8321f,#f08a7a)}
 .cp-sug{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.cp-sug h3{margin:0 0 6px;font-size:16px;color:var(--robe)}
-.cp-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cp-w{font:inherit;text-align:start;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 10px;min-height:44px;cursor:pointer;max-width:100%}
+.cp-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cp-set{margin:14px 0 2px;font-size:14px;color:var(--mute);font-weight:600}.cp-g{border-top:1px solid var(--line);padding:2px 0}.cp-g:first-of-type{margin-top:8px}.cp-g>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-weight:600;color:var(--robe)}.cp-g>summary small{font-weight:400;color:var(--mute)}.cp-g[open]>.cp-ws{margin-bottom:10px}.cp-w{font:inherit;text-align:start;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 10px;min-height:44px;cursor:pointer;max-width:100%}
 .cp-vs{margin:16px 0 12px;padding:14px 12px 10px;border:1px solid color-mix(in srgb,var(--saff) 45%,var(--line));border-radius:12px;background:var(--card)}.cp-vs h3{margin:0 0 8px;font-size:16px;color:var(--robe)}
 .cp-vg{display:grid;grid-template-columns:1fr;gap:4px 20px;font:500 21px/1.6 "Noto Serif Thai","Noto Serif",serif;color:var(--ink)}
 .cp-vg.pv{grid-template-columns:1fr 1fr}.cp-vg span{min-height:1.6em}.cp-vg span.bad{text-decoration:underline wavy #c0392b;text-decoration-thickness:1px;text-underline-offset:5px}.cp-vg span.no{color:var(--mute)}
@@ -3164,22 +3165,27 @@ document.addEventListener('click', e => { if (e.target.closest('#chOpen')) { fol
    word may start at: "3, 9*", * = with ปาทันตครุ). A syllable tapped asks for words that start there. The lines are kept on the phone ---------- */
 const CP_COL = { 'อินทรวิเชียร': 'indav', 'อุเปนทรวิเชียร': 'upendav', 'อินทรวงศ์': 'indavam', 'วังสัฏฐะ': 'vamsat', 'ปัฐยา ซ้าย': 'pathya1', 'ปัฐยา ขวา': 'pathya2', 'วสันตดิลก': 'vasanta' };
 let CPW = null, cpAt = null, cpQ = '';
+const cpOpenG = new Set();   // the word groups opened under แต่งฉันท์
 const cpDraft = () => { const d = store.get('pali-chanda-draft', null); return d && P.METRES[d.m] && Array.isArray(d.l) ? d : { m: 'indav', l: ['', '', '', ''], on: 1 }; };
 let CP = null;
 const cpSave = () => store.set('pali-chanda-draft', CP);
 function cpWords() {
   if (CPW) return CPW;
   CPW = []; const seen = new Map();
-  for (const t of CH) for (const b of t.blocks) {
-    if (!b.tb) continue; const h = b.tb[0].map(x => x.trim()), iw = h.indexOf('ศัพท์'), im = h.indexOf('แปล'), ip = h.indexOf('แบบ');
+  for (const t of CH) { let h2 = t.name || '', h3 = '';
+  for (const b of t.blocks) {
+    if (b.h) { if (b.h <= 2) { h2 = b.t.trim(); h3 = ''; } else if (b.h === 3) h3 = b.t.trim(); continue; }
+    if (!b.tb) continue; const g = (h3 || h2).replace(/\s*\(ต่อ\)$/, '');   // a word's group: the heading over its table
+    const h = b.tb[0].map(x => x.trim()), iw = h.indexOf('ศัพท์'), im = h.indexOf('แปล'), ip = h.indexOf('แบบ');
     if (iw < 0 || ip < 0) continue;
     for (const r of b.tb.slice(1)) {
       const w = (r[iw] || '').trim(); if (!w || !/[ก-ฮ]/.test(w)) continue;
       const cols = {}; h.forEach((x, j) => { const k = CP_COL[x]; if (!k) return; const o = new Map(); for (const m of String(r[j] || '').matchAll(/(\d+)(\*)?/g)) o.set(+m[1], !!m[2]); cols[k] = o; });
-      const key = w + '|' + r[ip]; if (seen.has(key)) continue;
-      const x = { w, m: im >= 0 ? (r[im] || '') : '', p: r[ip] || '', cols }; seen.set(key, x); CPW.push(x);
+      const key = g + '|' + w + '|' + r[ip]; if (seen.has(key)) continue;
+      const set = /^ศัพท์(ไวพจน์|วิเสสนะ)/.test(g) ? 'ศัพท์ไวพจน์ (หนังสือของพงศ์ภัค ถนอมเมือง)' : (t.name || '').split(':')[0];   // the set it came from
+      const x = { w, g, set, m: im >= 0 ? (r[im] || '') : '', p: r[ip] || '', cols }; seen.set(key, x); CPW.push(x);
     }
-  }
+  } }
   return CPW;
 }
 const cpCol = (m, line) => m === 'pathya' ? 'pathya' + (line % 2 ? 1 : 2) : m;
@@ -3219,12 +3225,16 @@ function cpSugHtml() {
   if (!cur || cur > n || (!cpAt && v.syl.length >= n)) return '';   // a full line asks for no word, unless a syllable was tapped
   const col = cpCol(CP.m, line), q = cpQ.trim();
   const list = cpWords().filter(x => x.cols[col] && x.cols[col].has(cur) && (!q || x.w.includes(q) || x.m.includes(q) || x.p === q));
-  const shown = list.slice(0, 80);
+  const groups = new Map(); for (const x of list) { if (!groups.has(x.g)) groups.set(x.g, []); groups.get(x.g).push(x); }
+  const btn = x => `<button type="button" class="cp-w" data-cpw="${esc(x.w)}"><b>${esc(x.w)}</b>${x.cols[col].get(cur) ? '*' : ''}<span class="p">${esc(x.p)}</span>${x.m ? `<span class="m">${esc(x.m)}</span>` : ''}</button>`;
+  // every word, by its group; a group's words are drawn only when it is open (all open while filtering)
+  let last = '';
+  const body = [...groups].map(([g, xs]) => { const open = q || cpOpenG.has(g), set = xs[0].set, sh = set !== last ? `<h4 class="cp-set">${esc(set)}</h4>` : ''; last = set;
+    return `${sh}<details class="cp-g"${open ? ' open' : ''}><summary data-cpg="${esc(g)}">${esc(g)} <small>${bkNum(xs.length)} คำ</small></summary>${open ? `<div class="cp-ws">${xs.map(btn).join('')}</div>` : ''}</details>`; }).join('');
   return `<h3>ศัพท์ที่เริ่มวางที่พยางค์ ${bkNum(cur)} ของบาทที่ ${bkNum(line)} ได้ <small>${bkNum(list.length)} คำ</small></h3>
     <div class="rt-tools" style="margin:0"><input id="cpq" type="search" aria-label="กรองศัพท์" autocomplete="off" placeholder="กรองด้วยศัพท์ คำแปล หรือแบบ เช่น พระพุทธเจ้า" value="${esc(cpQ)}"></div>
     <p class="how" style="margin:4px 0 0">ผังที่ต้องการจากพยางค์นี้: ${esc(chPg(CP.m, v.need).slice(cur - 1))} · แตะศัพท์เพื่อเติมท้ายบาท · * ใช้ปาทันตครุ${cur !== Math.min(v.syl.length + 1, n) ? ' · แตะช่องว่างถัดไปเพื่อกลับมาดูพยางค์ที่จะเติม' : ''}</p>
-    <div class="cp-ws">${shown.map(x => `<button type="button" class="cp-w" data-cpw="${esc(x.w)}"><b>${esc(x.w)}</b>${x.cols[col].get(cur) ? '*' : ''}<span class="p">${esc(x.p)}</span>${x.m ? `<span class="m">${esc(x.m)}</span>` : ''}</button>`).join('') || '<span class="how">ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้ได้</span>'}</div>
-    ${list.length > shown.length ? `<p class="how">แสดง ${bkNum(shown.length)} คำแรก พิมพ์กรองเพื่อหาคำอื่น</p>` : ''}`;
+    ${body || `<p class="how">${q ? 'ไม่พบศัพท์ที่ตรงกับคำกรอง' : 'ยังไม่มีศัพท์ในคลังที่เริ่มที่พยางค์นี้ได้'}</p>`}`;
 }
 function cpRender(only) {
   for (let l = 1; l <= 4; l++) {
@@ -3270,6 +3280,7 @@ document.addEventListener('click', e => {
   if (!CP || !view || view.k !== 'compose') return;
   const m = e.target.closest('[data-cpm]'); if (m) { CP.m = m.dataset.cpm; cpAt = null; cpSave(); composeOpen(); return; }
   const s = e.target.closest('[data-cps]'); if (s) { const [l, i] = s.dataset.cps.split(':').map(Number); CP.on = l; cpAt = i; cpQ = ''; cpSave(); cpRender(); $('#cpSug').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+  const gs = e.target.closest('[data-cpg]'); if (gs) { e.preventDefault(); if (cpQ.trim()) return; const g = gs.dataset.cpg; cpOpenG.has(g) ? cpOpenG.delete(g) : cpOpenG.add(g); cpRender(-1); return; }
   const w = e.target.closest('[data-cpw]'); if (w) { const l = CP.on, t = (CP.l[l - 1] || '').trim(); CP.l[l - 1] = (t ? t + ' ' : '') + w.dataset.cpw; const inp = $('#cpl' + l); if (inp) inp.value = CP.l[l - 1]; cpAt = null; cpQ = ''; cpSave(); cpRender(); return; }
   if (e.target.closest('#cpClear')) { if (!confirm('ล้างทั้งสี่บาท?')) return; CP.l = ['', '', '', '']; CP.on = 1; cpAt = null; cpSave(); composeOpen(); return; }
   if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const txt = CP.m === 'pathya' ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')].filter(Boolean).join('\n') : t.join('\n');
@@ -3878,7 +3889,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.75.1';
+$('#ver').textContent = 'เวอร์ชัน 1.75.2';
 }
 </script>
 </body>
