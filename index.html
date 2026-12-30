@@ -362,6 +362,10 @@ hr.bkr{border:0;border-top:1px solid var(--line);margin:.6em 0}
 .cp-msg{font-size:15px;margin:4px 0 0}.cp-msg.ok{color:var(--robe);font-weight:600}.cp-msg.bad{color:light-dark(#a8321f,#f08a7a)}
 .cp-sug{margin:12px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}.cp-sug h3{margin:0 0 6px;font-size:16px;color:var(--robe)}
 .cp-ws{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.cp-w{font:inherit;text-align:start;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:4px 10px;min-height:44px;cursor:pointer;max-width:100%}
+.cp-vs{margin:16px 0 12px;padding:14px 12px 10px;border:1px solid color-mix(in srgb,var(--saff) 45%,var(--line));border-radius:12px;background:var(--card)}.cp-vs h3{margin:0 0 8px;font-size:16px;color:var(--robe)}
+.cp-vg{display:grid;grid-template-columns:1fr;gap:4px 20px;font:500 21px/1.6 "Noto Serif Thai","Noto Serif",serif;color:var(--ink)}
+.cp-vg.pv{grid-template-columns:1fr 1fr}.cp-vg span{min-height:1.6em}.cp-vg span.bad{text-decoration:underline wavy #c0392b;text-decoration-thickness:1px;text-underline-offset:5px}.cp-vg span.no{color:var(--mute)}
+@media (max-width:520px){.cp-vg{font-size:19px}.cp-vg.pv{grid-template-columns:1fr;gap:0}.cp-vg.pv span:nth-child(even){padding-left:1.6em}.cp-vg.pv span:nth-child(2){margin-bottom:8px}}   /* a phone: ปัฐยาวัตร one บาท a line, the right บาท in */
 .cp-w b{font:600 17px "Noto Serif Thai",serif;color:var(--robe)}.cp-w .p{margin-left:6px;letter-spacing:1px}.cp-w .m{display:block;font-size:13px;color:var(--mute)}
 /* the boxed tables (ตารางแจก, คลังฉันท์): rounded corners. Collapsed borders take no radius, so the cells draw only their right and bottom lines and the corner cells are rounded */
 :is(table.inf,.ch-t){border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:10px}
@@ -3200,6 +3204,16 @@ function cpLineHtml(line) {
   else msg = `ถูกถึงพยางค์ที่ ${bkNum(v.syl.length)} เหลืออีก ${bkNum(n - v.syl.length)} พยางค์`;
   return { slots, msg, mc, v, cur };
 }
+// the verse as written: ปัฐยาวัตร two บาท a row as it is printed (บาท ๑ ๒ above, ๓ ๔ below), the other metres a บาท a line; a บาท not yet right is underlined
+function cpVerseHtml() {
+  const L = [1, 2, 3, 4].map(l => { const t = (CP.l[l - 1] || '').trim(); if (!t) return { h: '…', c: 'no' };
+    const r = P.verse(CP.m, l, cpRoman(t)); return { h: esc(P.romanToThai(cpRoman(t))), c: r.ok || r.nine ? '' : 'bad', ok: r.ok || r.nine }; });
+  if (L.every(x => x.c === 'no')) return '';
+  const bad = L.filter(x => x.c === 'bad').length, left = L.filter(x => x.c === 'no').length;
+  const msg = !bad && !left ? 'ถูกคณะครบทั้ง ๔ บาท' : [bad ? 'บาทที่ขีดเส้นใต้ยังไม่ครบหรือยังผิดคณะ' : '', left ? `ยังเหลืออีก ${bkNum(left)} บาท` : ''].filter(Boolean).join(' · ');
+  return `<h3>คาถาที่แต่ง</h3><div class="cp-vg${CP.m === 'pathya' ? ' pv' : ''}" lang="pi">${L.map((x, i) => `<span class="${x.c}" aria-label="บาทที่ ${bkNum(i + 1)}">${x.h}</span>`).join('')}</div>
+    <p class="cp-msg ${!bad && !left ? 'ok' : ''}">${msg}</p>`;
+}
 function cpSugHtml() {
   const line = CP.on, { v, cur } = cpLineHtml(line), n = v.need.length;
   if (!cur || cur > n || (!cpAt && v.syl.length >= n)) return '';   // a full line asks for no word, unless a syllable was tapped
@@ -3219,6 +3233,7 @@ function cpRender(only) {
     const r = cpLineHtml(l); box.classList.toggle('on', CP.on === l);
     box.querySelector('.cp-slots').innerHTML = r.slots; const m = box.querySelector('.cp-msg'); m.className = 'cp-msg ' + r.mc; m.textContent = r.msg;
   }
+  const vs = $('#cpVs'); if (vs) { vs.innerHTML = cpVerseHtml(); vs.hidden = !vs.innerHTML; }
   const sg = $('#cpSug'); if (!sg) return;
   const onBox = document.querySelector(`.cp-line[data-l="${CP.on}"]`); if (onBox && onBox.nextElementSibling !== sg) onBox.after(sg);   // the words under the line being written
   const had = document.activeElement && document.activeElement.id === 'cpq', pos = had ? document.activeElement.selectionStart : 0;
@@ -3239,6 +3254,7 @@ async function composeOpen() { homeBar();
       <input class="cp-in" id="cpl${l}" data-cpl="${l}" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CP.l[l - 1] || '')}">
       <div class="cp-slots"></div><p class="cp-msg" aria-live="polite"></p></div>`).join('')}
     <div class="cp-sug" id="cpSug"></div>
+    <div class="cp-vs" id="cpVs" hidden></div>
     <div class="row"><button type="button" class="btn" id="cpCopy">คัดลอกคาถา</button><button type="button" class="btn" id="cpClear">ล้างทั้งหมด</button><button type="button" class="btn" id="chOpen">คลังฉันท์สำเร็จรูป</button></div>
     <p class="how">ตัวตรวจนับครุ-ลหุตามกฎ: สระยาว (อา อี อู เอ โอ) นิคหิต และสระที่มีพยัญชนะซ้อนตามหลัง (ข้ามคำได้) เป็นครุ นอกนั้นลหุ ศัพท์ที่เสนอมาจากคลังฉันท์สำเร็จรูป ควรให้อาจารย์ตรวจสำนวนก่อนใช้</p>`;
   out.querySelectorAll('.cp-in').forEach(inp => {
@@ -3256,7 +3272,7 @@ document.addEventListener('click', e => {
   const s = e.target.closest('[data-cps]'); if (s) { const [l, i] = s.dataset.cps.split(':').map(Number); CP.on = l; cpAt = i; cpQ = ''; cpSave(); cpRender(); $('#cpSug').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
   const w = e.target.closest('[data-cpw]'); if (w) { const l = CP.on, t = (CP.l[l - 1] || '').trim(); CP.l[l - 1] = (t ? t + ' ' : '') + w.dataset.cpw; const inp = $('#cpl' + l); if (inp) inp.value = CP.l[l - 1]; cpAt = null; cpQ = ''; cpSave(); cpRender(); return; }
   if (e.target.closest('#cpClear')) { if (!confirm('ล้างทั้งสี่บาท?')) return; CP.l = ['', '', '', '']; CP.on = 1; cpAt = null; cpSave(); composeOpen(); return; }
-  if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const txt = CP.m === 'pathya' || P.METRES[CP.m] ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')].filter(Boolean).join('\n') : t.join('\n');
+  if (e.target.closest('#cpCopy')) { const t = CP.l.map(x => x.trim()).filter(Boolean); if (!t.length) return toast('ยังไม่มีบาทที่พิมพ์'); const txt = CP.m === 'pathya' ? [t.slice(0, 2).join(' '), t.slice(2).join(' ')].filter(Boolean).join('\n') : t.join('\n');
     (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('คัดลอกคาถาแล้ว'), () => toast('คัดลอกไม่ได้')); }
 });
 function bookOpen() { homeBarOff();
@@ -3755,7 +3771,7 @@ $('#toSearch').onclick = () => { window.scrollTo({ top: 0 }); const q = $('#q');
 function search(force) {
   qMark();   // code sets the field in many places, then searches
   if (view) requestAnimationFrame(fabCheck);
-  if (view && force) { view.k === 'cards' ? cardsShow() : view.k === 'set' ? setShow(view.set) : view.k === 'bm' ? bmOpen() : view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : rootView(view.rk, view.kf); return; }   // data arrived while on a table page: refresh it
+  if (view && force) { view.k === 'cards' ? cardsShow() : view.k === 'set' ? setShow(view.set) : view.k === 'bm' ? bmOpen() : view.k === 'roots' ? rootsTable() : view.k === 'infl' ? inflShow() : view.k === 'vig' ? vigShow() : view.k === 'read' ? readerRefresh() : view.k === 'book' ? (view.id ? bookShow(view.id, view.n) : bookOpen()) : view.k === 'root' ? rootView(view.rk, view.kf) : 0; return; }   // คลังฉันท์ and แต่งฉันท์ need no DPD   // data arrived while on a table page: refresh it
   homeBarOff();
   const q = $('#q').value;
   document.body.classList.toggle('hasq', !!q.trim()); requestAnimationFrame(fabCheck);
@@ -3862,7 +3878,7 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   } catch (e) {}
 }
-$('#ver').textContent = 'เวอร์ชัน 1.75.0';
+$('#ver').textContent = 'เวอร์ชัน 1.75.1';
 }
 </script>
 </body>
