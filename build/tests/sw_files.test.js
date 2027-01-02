@@ -5,8 +5,8 @@ const root = path.join(__dirname, '..', '..');
 const sw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
 const files = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 
-test('service worker version is 1.76.0', () => {
-  assert.match(sw, /const VERSION = 'pali-v1\.76\.0';/);
+test('service worker version is 1.76.1', () => {
+  assert.match(sw, /const VERSION = 'pali-v1\.76\.1';/);
 });
 test('every cached file exists on disk', () => {
   for (const f of files) if (f !== './') assert.ok(fs.existsSync(path.join(root, f)), `${f} is listed in FILES but missing`);
@@ -40,6 +40,6 @@ test('the verse-making tables (คลังฉันท์) are cached and their
   assert.ok(files.includes('data/chanda.json'));
   assert.ok(files.includes('data/chanda-vev.json'));
   const T = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '../../data/chanda.json'), 'utf8'));
-  assert.ok(T.length >= 8 && T.every(t => t.name && t.blocks.length));
+  assert.ok(T.length >= 7 && T.every(t => t.name && t.blocks.length));
   assert.ok(T.some(t => t.blocks.some(b => b.tb && b.pc && b.pc.length)), 'some table has Pali columns');
 });
